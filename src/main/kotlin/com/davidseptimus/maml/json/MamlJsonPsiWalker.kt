@@ -2,6 +2,7 @@ package com.davidseptimus.maml.json
 
 import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.*
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.json.pointer.JsonPointerPosition
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
@@ -121,20 +122,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun isValidIdentifier(string: String, project: Project?): Boolean =
         MamlIdentifiers.isValidUnquotedKey(string)
 
-    override fun escapeInvalidIdentifier(identifier: String): String = buildString {
-        append('"')
-        for (c in identifier) {
-            when (c) {
-                '"' -> append("\\\"")
-                '\\' -> append("\\\\")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
-                else -> if (c < ' ') append("\\u{").append(Integer.toHexString(c.code)).append('}') else append(c)
-            }
-        }
-        append('"')
-    }
+    override fun escapeInvalidIdentifier(identifier: String): String = "\"" + MamlStringUtil.escape(identifier) + "\""
 
     override fun isQuotedString(element: PsiElement): Boolean =
         (element is MamlKey || element is MamlValue || element is MamlInvalidKey || element is MamlInvalidValue) &&
