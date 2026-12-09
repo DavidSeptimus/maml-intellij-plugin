@@ -1,0 +1,46 @@
+package com.davidseptimus.maml.json
+
+import com.davidseptimus.maml.inspections.MamlJsonSchemaComplianceInspection
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+
+/**
+ * Raw strings are validated by their content, not by their text with the triple quotes (JSN-4).
+ */
+class MamlSchemaRawStringValidationTest : BasePlatformTestCase() {
+
+    override fun setUp() {
+        super.setUp()
+        myFixture.enableInspections(MamlJsonSchemaComplianceInspection())
+        myFixture.bindMamlSchema(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "color": { "enum": ["red", "two\nlines"] },
+                "code": { "type": "string", "pattern": "^[a-z]+${'$'}" },
+                "short": { "type": "string", "maxLength": 3 }
+              }
+            }
+            """.trimIndent()
+        )
+    }
+
+    fun testRawStringsMatchingTheSchemaAreValid() {
+        assertEmpty(schemaProblems("{\n  color: \"\"\"red\"\"\"\n  code: \"\"\"abc\"\"\"\n  short: \"\"\"abc\"\"\"\n}"))
+    }
+
+    fun testLeadingNewlineIsNotPartOfTheValue() {
+        assertEmpty(schemaProblems("{\n  color: \"\"\"\ntwo\nlines\"\"\"\n}"))
+    }
+
+    fun testRawStringsViolatingTheSchemaAreReported() {
+        assertSize(3, schemaProblems("{\n  color: \"\"\"blue\"\"\"\n  code: \"\"\"ABC\"\"\"\n  short: \"\"\"abcd\"\"\"\n}"))
+    }
+
+    private fun schemaProblems(text: String): List<String> {
+        myFixture.configureByText("test.maml", text)
+        return myFixture.doHighlighting()
+            .filter { it.inspectionToolId == "MamlSchemaCompliance" }
+            .map { it.description }
+    }
+}

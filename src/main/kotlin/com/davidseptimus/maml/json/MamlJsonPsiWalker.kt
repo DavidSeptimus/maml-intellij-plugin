@@ -128,5 +128,20 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         (element is MamlKey || element is MamlValue || element is MamlInvalidKey || element is MamlInvalidValue) &&
             element.node.firstChildNode?.elementType in QUOTED_STRINGS
 
-    private val QUOTED_STRINGS = TokenSet.create(MamlTypes.STRING, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_STRING)
+    /**
+     * Raw strings are handed to the validator as their content in double quotes, unescaped. That is
+     * the form the platform compares enum values against, and it strips one quote per side for
+     * pattern and length checks. The newline right after the opening quotes is not content.
+     */
+    override fun getNodeTextForValidation(element: PsiElement): String {
+        val token = if (element is MamlValue) element.firstChild else element
+        val text = token?.text ?: return element.text
+        if (token.node.elementType != MamlTypes.MULTILINE_STRING || text.length < 6 || !text.endsWith("\"\"\"")) {
+            return element.text
+        }
+        val content = text.substring(3, text.length - 3).removePrefix("\n")
+        return "\"" + content + "\""
+    }
+
+    private val QUOTED_STRINGS =TokenSet.create(MamlTypes.STRING, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_STRING)
 }
