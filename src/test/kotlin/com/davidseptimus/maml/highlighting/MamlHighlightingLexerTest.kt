@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.highlighting
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.davidseptimus.maml.testing.MamlTestData
 import com.intellij.testFramework.EditorTestUtil
@@ -11,7 +10,6 @@ import com.intellij.testFramework.EditorTestUtil
  */
 class MamlHighlightingLexerTest : MamlCodeInsightTestCase() {
 
-    @KnownBroken("HL-4", note = "punctuation falls back to OPERATION_SIGN and bad characters to INVALID_STRING_ESCAPE")
     fun testAllTokens() {
         val file = myFixture.configureByFile("highlighting/allTokens.maml")
         val golden = MamlTestData.path("highlighting/allTokens.txt")
