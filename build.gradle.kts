@@ -129,6 +129,13 @@ intellijPlatform {
         ides {
             recommended()
         }
+        // No untilBuild cap, so every future IDE gets the plugin: fail on anything that would break it there.
+        failureLevel = listOf(
+            FailureLevel.COMPATIBILITY_PROBLEMS,
+            FailureLevel.INVALID_PLUGIN,
+            FailureLevel.SCHEDULED_FOR_REMOVAL_API_USAGES,
+            FailureLevel.OVERRIDE_ONLY_API_USAGES,
+        )
     }
 }
 
@@ -141,6 +148,20 @@ changelog {
 // Configure Gradle Kover Plugin - read more: https://github.com/Kotlin/kotlinx-kover#configuration
 kover {
     reports {
+        // Grammar-Kit and JFlex output under src/main/java
+        filters {
+            excludes {
+                classes(
+                    "com.davidseptimus.maml.lang.MamlLexer",
+                    "com.davidseptimus.maml.lang.parser.MamlParser",
+                    "com.davidseptimus.maml.lang.parser.MamlParser\$*",
+                    "com.davidseptimus.maml.lang.psi.MamlTypes",
+                    "com.davidseptimus.maml.lang.psi.MamlTypes\$*",
+                    "com.davidseptimus.maml.lang.psi.MamlVisitor",
+                    "com.davidseptimus.maml.lang.psi.impl.*",
+                )
+            }
+        }
         total {
             xml {
                 onCheck = true
@@ -157,25 +178,11 @@ tasks {
     publishPlugin {
         dependsOn(patchChangelog)
     }
-}
 
-intellijPlatformTesting {
-    runIde {
-        register("runIdeForUiTests") {
-            task {
-                jvmArgumentProviders += CommandLineArgumentProvider {
-                    listOf(
-                        "-Drobot-server.port=8082",
-                        "-Dide.mac.message.dialogs.as.sheets=false",
-                        "-Djb.privacy.policy.text=<!--999.999-->",
-                        "-Djb.consents.confirmation.enabled=false",
-                    )
-                }
-            }
-
-            plugins {
-                robotServerPlugin()
-            }
-        }
+    // Unit tests load every bundled plugin through one classloader. Vue's LSP service then fails
+    // to locate its own lib/ directory (PluginManagerCore.getPluginDistDirByClass) on a pooled
+    // thread, and the logged error fails whichever MAML test is running at that moment.
+    prepareTestSandbox {
+        disabledPlugins.add("org.jetbrains.plugins.vue")
     }
 }
