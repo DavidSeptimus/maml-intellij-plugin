@@ -99,7 +99,8 @@ private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPre
     override fun getLocationString(): String? {
         val value = keyValue.value ?: return null
         if (value.container() != null) return null
-        val oneLine = value.text.trim().replace(WHITESPACE, " ")
+        // Bounded prefix so a huge raw string is not scanned on every repaint.
+        val oneLine = value.text.trim().take(LOCATION_MAX_LENGTH * 4).replace(WHITESPACE, " ")
         return StringUtil.first(oneLine, LOCATION_MAX_LENGTH, true)
     }
 
