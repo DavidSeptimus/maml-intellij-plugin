@@ -46,7 +46,7 @@ class MamlStructureViewElement(
     override fun getAlphaSortKey(): String = when {
         // Zero-padded so that alphabetical sorting keeps array order (2 before 10).
         arrayIndex >= 0 -> String.format(Locale.ROOT, "%010d", arrayIndex)
-        element is MamlKeyValue -> element.key.name
+        element is MamlKeyValue -> MamlStringUtil.escape(element.key.name)
         else -> navigatable?.name ?: ""
     }
 
