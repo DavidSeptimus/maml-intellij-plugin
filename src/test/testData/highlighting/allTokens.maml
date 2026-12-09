@@ -1,0 +1,10 @@
+# comment
+{
+  key: "string",
+  "quoted": """raw"""
+  numbers: [1, -2.5e3]
+  keywords: [true, false, null]
+  identifier: value
+  unterminated: "abc
+  bad: $
+}
