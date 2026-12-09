@@ -46,4 +46,10 @@ class MamlSchemaKeyCompletionTest : MamlJsonSchemaTestCase() {
         myFixture.completeBasic()
         assertEquals("{\n  \"plain\"\n}", myFixture.editor.document.text)
     }
+
+    fun testKeyInsideQuotedStringIsEscaped() {
+        myFixture.configureByText("test.maml", "{\n  \"say<caret>\"\n}")
+        myFixture.completeBasic()
+        assertEquals("{\n  \"say \\\"hi\\\"\"\n}", myFixture.editor.document.text)
+    }
 }
