@@ -1,5 +1,7 @@
 package com.davidseptimus.maml.editor
 
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
@@ -22,8 +24,18 @@ class MamlCommentFoldingTest : BasePlatformTestCase() {
         assertEmpty(commentFolds("{\n  # alone\n  key: 1\n}"))
     }
 
+    fun testCommentsRewrittenByReformatStillFold() {
+        val file = myFixture.configureByText("test.maml", "{\n  #a\n  #b\n  key: 1\n}")
+        WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+        assertEquals(listOf("# a\n  # b"), foldsInCurrentEditor())
+    }
+
     private fun commentFolds(text: String): List<String> {
         myFixture.configureByText("test.maml", text)
+        return foldsInCurrentEditor()
+    }
+
+    private fun foldsInCurrentEditor(): List<String> {
         EditorTestUtil.buildInitialFoldingsInBackground(myFixture.editor)
         return myFixture.editor.foldingModel.allFoldRegions
             .map { myFixture.editor.document.getText(it.textRange) }

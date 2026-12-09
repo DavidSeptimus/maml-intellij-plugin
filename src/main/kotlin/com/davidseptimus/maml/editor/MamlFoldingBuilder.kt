@@ -11,10 +11,10 @@ import com.intellij.openapi.editor.Document
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.text.StringUtil
-import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.TokenType
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.util.elementType
 
 class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
@@ -66,17 +66,17 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
         descriptors: MutableList<FoldingDescriptor>
     ) {
         val inBlock = HashSet<PsiElement>()
-        PsiTreeUtil.findChildrenOfType(root, PsiComment::class.java).forEach { first ->
-            if (!inBlock.add(first)) return@forEach
+        PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java).forEach { first ->
+            if (first.elementType != MamlTypes.COMMENT || !inBlock.add(first)) return@forEach
             var last: PsiElement = first
             while (true) {
                 var lineBreaks = 0
                 var next = last.nextSibling
-                while (next is PsiWhiteSpace) {
+                while (next != null && next.elementType == TokenType.WHITE_SPACE) {
                     lineBreaks += StringUtil.countNewLines(next.text)
                     next = next.nextSibling
                 }
-                if (next !is PsiComment || lineBreaks != 1) break
+                if (next == null || next.elementType != MamlTypes.COMMENT || lineBreaks != 1) break
                 inBlock.add(next)
                 last = next
             }
