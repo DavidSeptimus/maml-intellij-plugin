@@ -118,7 +118,7 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
         // Take first N words
         val preview = firstLine.split(Regex("\\s+"))
-            .take(settings.multilineStringPreviewWords)
+            .take(settings.multilineStringPreviewWords.coerceIn(PREVIEW_WORDS_RANGE))
             .joinToString(" ")
 
         return "\"\"\"$preview...\"\"\""
@@ -140,7 +140,7 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
         // Take first N words
         val preview = content.split(Regex("\\s+"))
-            .take(settings.commentPreviewWords)
+            .take(settings.commentPreviewWords.coerceIn(PREVIEW_WORDS_RANGE))
             .joinToString(" ")
 
         return "# $preview..."
@@ -149,5 +149,10 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
     override fun isCollapsedByDefault(node: ASTNode): Boolean {
         // Don't collapse anything by default
         return false
+    }
+
+    companion object {
+        /** Allowed number of words in a folded comment or raw string preview. */
+        val PREVIEW_WORDS_RANGE = 1..50
     }
 }
