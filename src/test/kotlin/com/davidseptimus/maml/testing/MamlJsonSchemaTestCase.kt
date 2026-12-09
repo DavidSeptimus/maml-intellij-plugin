@@ -33,4 +33,21 @@ abstract class MamlJsonSchemaTestCase : MamlCodeInsightTestCase() {
         ExtensionTestUtil.maskExtensions(JsonSchemaProviderFactory.EP_NAME, listOf(factory), testRootDisposable)
         JsonSchemaService.Impl.get(project).reset()
     }
+
+    companion object {
+        /** Shared by the schema-bound inspection and completion tests. */
+        const val TEST_SCHEMA = """
+            {
+              "type": "object",
+              "required": ["name", "count"],
+              "properties": {
+                "name": { "type": "string" },
+                "count": { "type": "integer" },
+                "color": { "enum": ["red", "green"] },
+                "my key": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+        """
+    }
 }

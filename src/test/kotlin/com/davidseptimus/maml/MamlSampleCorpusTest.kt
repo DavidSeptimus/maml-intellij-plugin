@@ -34,7 +34,7 @@ class MamlSampleCorpusTest : MamlCodeInsightTestCase() {
 
     fun testEditsKeepPsiConsistentWithText() {
         myFixture.configureByFile("appConfig.maml")
-        val edits = listOf("    port: 8080\n" to "    debug: false\n", "      \"feature-d\"\n" to "    \"feature-c\"\n")
+        val edits = listOf("    port: 8080\n" to "    debug: false\n", "    \"feature-d\"\n" to "    \"feature-c\"\n")
         for ((insert, before) in edits) {
             val anchor = myFixture.editor.document.text.indexOf(before)
             assertTrue("anchor '$before' not found in appConfig.maml", anchor >= 0)

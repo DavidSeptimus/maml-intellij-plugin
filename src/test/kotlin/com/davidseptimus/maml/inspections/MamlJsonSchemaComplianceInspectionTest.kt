@@ -31,7 +31,7 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
     }
 
     fun testViolationsReported() {
-        bindSchema(SCHEMA)
+        bindSchema(TEST_SCHEMA)
         configure("{ name: \"x\", count: \"no\", color: \"blue\", extra: 2 }")
         assertSameElements(
             schemaProblems(),
@@ -42,20 +42,20 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
     }
 
     fun testValidDocumentHasNoProblems() {
-        bindSchema(SCHEMA)
+        bindSchema(TEST_SCHEMA)
         configure("{\n  name: \"x\"\n  count: 1\n  color: \"red\"\n}")
         assertEmpty(schemaProblems())
     }
 
     @KnownBroken("JSN-4", note = "a raw-string value is validated with its quotes attached")
     fun testRawStringValueValidatedWithQuotes() {
-        bindSchema(SCHEMA)
+        bindSchema(TEST_SCHEMA)
         configure("{ name: \"x\", count: 1, color: \"\"\"red\"\"\" }")
         assertEquals(listOf("\"\"\"red\"\"\": Value should be one of: \"red\", \"green\""), schemaProblems())
     }
 
     fun testAddMissingRequiredProperty() {
-        bindSchema(SCHEMA)
+        bindSchema(TEST_SCHEMA)
         configure("{\n  <caret>count: 1\n}")
         assertEquals(listOf("{\n  count: 1\n}: Missing required property 'name'"), schemaProblems())
         launch("inspection.missing.required.property.quickfix.name", "name")
@@ -64,7 +64,7 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
 
     @KnownBroken("JSN-3", note = "with two missing properties only one add fix is offered")
     fun testOnlyOneAddFixForSeveralMissingProperties() {
-        bindSchema(SCHEMA)
+        bindSchema(TEST_SCHEMA)
         configure("{<caret> color: \"red\" }")
         assertOffered("inspection.missing.required.property.quickfix.name", "count")
         assertNotOffered("inspection.missing.required.property.quickfix.name", "name")
@@ -72,7 +72,7 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
 
     @KnownBroken("JSN-3", note = "the remove fix matches a message the platform does not produce, so it never appears")
     fun testRemoveDisallowedPropertyFixNeverOffered() {
-        bindSchema(SCHEMA)
+        bindSchema(TEST_SCHEMA)
         configure("{ name: \"x\", count: 1, ex<caret>tra: 2 }")
         assertEquals(listOf("extra: Property 'extra' is not allowed"), schemaProblems())
         assertNotOffered("inspection.disallowed.property.quickfix.name", "extra")
@@ -80,19 +80,5 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
 
     companion object {
         private const val SHORT_NAME = "MamlSchemaCompliance"
-
-        const val SCHEMA = """
-            {
-              "type": "object",
-              "required": ["name", "count"],
-              "properties": {
-                "name": { "type": "string" },
-                "count": { "type": "integer" },
-                "color": { "enum": ["red", "green"] },
-                "my key": { "type": "string" }
-              },
-              "additionalProperties": false
-            }
-        """
     }
 }

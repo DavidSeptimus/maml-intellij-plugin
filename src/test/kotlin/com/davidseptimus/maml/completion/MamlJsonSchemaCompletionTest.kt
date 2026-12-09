@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.completion
 
-import com.davidseptimus.maml.inspections.MamlJsonSchemaComplianceInspectionTest
 import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 import com.intellij.codeInsight.lookup.Lookup
@@ -9,7 +8,7 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
 
     override fun setUp() {
         super.setUp()
-        bindSchema(MamlJsonSchemaComplianceInspectionTest.SCHEMA)
+        bindSchema(TEST_SCHEMA)
     }
 
     private fun pick(lookupString: String) {
