@@ -10,4 +10,6 @@ exclude:
   - name: All
     paths:
       - .qodana
-      - src/main/java
+      - src/main/java/com/davidseptimus/maml/lang/MamlLexer.java
+      - src/main/java/com/davidseptimus/maml/lang/parser/MamlParser.java
+      - src/main/java/com/davidseptimus/maml/lang/psi
