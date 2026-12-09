@@ -1,0 +1,17 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiWhiteSpace(' ')
+      MamlMembersImpl(MEMBERS)
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(MamlTokenType.IDENTIFIER)('n')
+          PsiElement(MamlTokenType.COLON)(':')
+          PsiErrorElement:<value> expected, got '+'
+            <empty list>
+        PsiWhiteSpace(' ')
+        PsiElement(BAD_CHARACTER)('+')
+        PsiElement(MamlTokenType.NUMBER)('1')
+      PsiWhiteSpace(' ')
+      PsiElement(MamlTokenType.RBRACE)('}')

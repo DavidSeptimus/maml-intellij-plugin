@@ -1,0 +1,15 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiWhiteSpace(' ')
+      MamlMembersImpl(MEMBERS)
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(MamlTokenType.IDENTIFIER)('a')
+          PsiElement(MamlTokenType.COLON)(':')
+          PsiWhiteSpace(' ')
+          MamlValueImpl(VALUE)
+            PsiElement(MamlTokenType.NUMBER)('1')
+      PsiErrorElement:<incomplete key value>, <key value>, MamlTokenType.COMMA or MamlTokenType.RBRACE expected
+        <empty list>

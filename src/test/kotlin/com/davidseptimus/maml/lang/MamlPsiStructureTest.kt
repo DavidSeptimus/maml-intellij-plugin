@@ -1,27 +1,16 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.psi.*
+import com.davidseptimus.maml.testing.MamlParsingTestCase
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.testFramework.ParsingTestCase
-import org.junit.Test
 
-class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
+class MamlPsiStructureTest : MamlParsingTestCase() {
 
-    override fun getTestDataPath(): String = "src/test/testData"
-
-    override fun skipSpaces(): Boolean = true
-
-    override fun includeRanges(): Boolean = true
-
-    private fun parse(text: String): MamlFile {
-        myFile = createPsiFile("test", text)
-        return myFile as MamlFile
-    }
+    private fun parse(text: String): MamlFile = parseText(text)
 
     // MamlFile Tests
 
-    @Test
     fun testMamlFileContainsTopLevelValue() {
         val file = parse("{ key: \"value\" }")
 
@@ -29,7 +18,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNotNull("MamlFile should contain a top-level value", value)
     }
 
-    @Test
     fun testEmptyFileHasNoValue() {
         val file = parse("")
 
@@ -37,7 +25,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNull("Empty file should have no value", value)
     }
 
-    @Test
     fun testFileToString() {
         val file = parse("{}")
 
@@ -46,7 +33,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Object Element Tests
 
-    @Test
     fun testObjectElementType() {
         val file = parse("{}")
 
@@ -55,7 +41,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Object should be PsiElement", obj is PsiElement)
     }
 
-    @Test
     fun testEmptyObjectHasNoMembers() {
         val file = parse("{}")
 
@@ -64,7 +49,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNull("Empty object should have no members", members)
     }
 
-    @Test
     fun testObjectWithMembersHasMembersElement() {
         val file = parse("{ key: \"value\" }")
 
@@ -74,7 +58,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Members should be PsiElement", members is PsiElement)
     }
 
-    @Test
     fun testObjectContainsKeyValueChildren() {
         val file = parse("{ a: 1, b: 2 }")
 
@@ -84,7 +67,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Object should contain 2 key-value pairs", 2, keyValues.size)
     }
 
-    @Test
     fun testNestedObjectStructure() {
         val file = parse("{ outer: { inner: \"value\" } }")
 
@@ -97,7 +79,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Array Element Tests
 
-    @Test
     fun testArrayElementType() {
         val file = parse("[]")
 
@@ -106,7 +87,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Array should be PsiElement", array is PsiElement)
     }
 
-    @Test
     fun testEmptyArrayHasNoItems() {
         val file = parse("[]")
 
@@ -115,7 +95,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNull("Empty array should have no items", items)
     }
 
-    @Test
     fun testArrayWithItemsHasItemsElement() {
         val file = parse("[1, 2, 3]")
 
@@ -125,7 +104,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Items should be PsiElement", items is PsiElement)
     }
 
-    @Test
     fun testArrayContainsValueChildren() {
         val file = parse("[1, 2, 3]")
 
@@ -135,7 +113,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Array should contain 3 value elements", 3, values.size)
     }
 
-    @Test
     fun testNestedArrayStructure() {
         val file = parse("[[1, 2], [3, 4]]")
 
@@ -148,7 +125,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // KeyValue Element Tests
 
-    @Test
     fun testKeyValueContainsKeyAndValue() {
         val file = parse("{ key: \"value\" }")
 
@@ -162,7 +138,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNotNull("KeyValue should have value", value)
     }
 
-    @Test
     fun testKeyValueKeyIsNotNull() {
         val file = parse("{ key: \"value\" }")
 
@@ -173,7 +148,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNotNull("Key should never be null in valid KeyValue", key)
     }
 
-    @Test
     fun testKeyValueWithQuotedKey() {
         val file = parse("{ \"quoted-key\": \"value\" }")
 
@@ -183,7 +157,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNotNull("Should have key for quoted string", key)
     }
 
-    @Test
     fun testKeyValueWithIdentifierKey() {
         val file = parse("{ unquoted: \"value\" }")
 
@@ -195,7 +168,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Key Element Tests
 
-    @Test
     fun testKeyElementType() {
         val file = parse("{ key: \"value\" }")
 
@@ -204,7 +176,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Key should be PsiElement", key is PsiElement)
     }
 
-    @Test
     fun testKeyIsNamedElement() {
         val file = parse("{ key: \"value\" }")
 
@@ -214,7 +185,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Value Element Tests
 
-    @Test
     fun testValueElementType() {
         val file = parse("\"hello\"")
 
@@ -223,7 +193,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Value should be PsiElement", value is PsiElement)
     }
 
-    @Test
     fun testValueIsValueElement() {
         val file = parse("123")
 
@@ -231,7 +200,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Value should implement MamlValueElement", value is MamlValueElement)
     }
 
-    @Test
     fun testStringValue() {
         val file = parse("\"hello\"")
 
@@ -240,7 +208,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNotNull("String value should have text", value?.text)
     }
 
-    @Test
     fun testNumberValue() {
         val file = parse("123")
 
@@ -249,7 +216,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Number value text should be '123'", "123", value?.text)
     }
 
-    @Test
     fun testBooleanValue() {
         val file = parse("true")
 
@@ -258,7 +224,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Boolean value text should be 'true'", "true", value?.text)
     }
 
-    @Test
     fun testNullValue() {
         val file = parse("null")
 
@@ -267,7 +232,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Null value text should be 'null'", "null", value?.text)
     }
 
-    @Test
     fun testObjectAsValue() {
         val file = parse("{ key: \"value\" }")
 
@@ -278,7 +242,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertNotNull("Value should contain object", obj)
     }
 
-    @Test
     fun testArrayAsValue() {
         val file = parse("[1, 2, 3]")
 
@@ -291,7 +254,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Parent-Child Relationship Tests
 
-    @Test
     fun testValueParentIsFile() {
         val file = parse("123")
 
@@ -301,7 +263,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Top-level value parent should be MamlFile", parent is MamlFile)
     }
 
-    @Test
     fun testKeyValueParentIsMembers() {
         val file = parse("{ key: \"value\" }")
 
@@ -311,7 +272,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("KeyValue parent should be MamlMembers", parent is MamlMembers)
     }
 
-    @Test
     fun testMembersParentIsObject() {
         val file = parse("{ key: \"value\" }")
 
@@ -321,7 +281,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Members parent should be MamlObject", parent is MamlObject)
     }
 
-    @Test
     fun testItemsParentIsArray() {
         val file = parse("[1, 2, 3]")
 
@@ -331,7 +290,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Items parent should be MamlArray", parent is MamlArray)
     }
 
-    @Test
     fun testNestedValueParentChain() {
         val file = parse("{ key: [1, 2] }")
 
@@ -353,7 +311,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Sibling Navigation Tests
 
-    @Test
     fun testKeyValueSiblings() {
         val file = parse("{ a: 1, b: 2, c: 3 }")
 
@@ -369,7 +326,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("All key-values should have same parent", firstParent, thirdParent)
     }
 
-    @Test
     fun testArrayValueSiblings() {
         val file = parse("[1, 2, 3]")
 
@@ -386,7 +342,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Text Range Tests
 
-    @Test
     fun testObjectTextRange() {
         val file = parse("{ key: \"value\" }")
 
@@ -397,7 +352,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Text range should have positive length", textRange!!.length > 0)
     }
 
-    @Test
     fun testKeyValueTextRange() {
         val file = parse("{ key: \"value\" }")
 
@@ -408,7 +362,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertTrue("Text range should span key and value", textRange!!.length > 0)
     }
 
-    @Test
     fun testValueTextRangeMatchesContent() {
         val file = parse("\"hello\"")
 
@@ -420,7 +373,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Element Offset Tests
 
-    @Test
     fun testNestedElementOffsets() {
         val file = parse("{ key: \"value\" }")
 
@@ -438,7 +390,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Finding Elements by Type Tests
 
-    @Test
     fun testFindAllObjectsInComplexStructure() {
         val file = parse("{ a: { b: { c: \"value\" } } }")
 
@@ -447,7 +398,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Should find 3 nested objects", 3, objects.size)
     }
 
-    @Test
     fun testFindAllArraysInComplexStructure() {
         val file = parse("{ key: [1, [2, 3], 4] }")
 
@@ -456,7 +406,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
         assertEquals("Should find 2 arrays (outer and nested)", 2, arrays.size)
     }
 
-    @Test
     fun testFindAllValuesInMixedStructure() {
         val file = parse("{ a: 1, b: \"string\", c: true }")
 
@@ -468,7 +417,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
 
     // Complex Structure Tests
 
-    @Test
     fun testDeeplyNestedPsiStructure() {
         val file = parse("{ a: { b: { c: { d: \"deep\" } } } }")
 
@@ -492,7 +440,6 @@ class MamlPsiStructureTest : ParsingTestCase("", "maml", MamlParserDefinition())
             PsiTreeUtil.isAncestor(obj1!!, obj2!!, true))
     }
 
-    @Test
     fun testMixedArrayAndObjectNesting() {
         val file = parse("{ items: [{ name: \"item1\" }, { name: \"item2\" }] }")
 

@@ -1,435 +1,186 @@
 package com.davidseptimus.maml.lang
 
-import com.davidseptimus.maml.lang.psi.MamlTypes
-import com.intellij.lexer.Lexer
-import com.intellij.psi.TokenType
-import com.intellij.psi.tree.IElementType
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlLexerTestCase
 
-class MamlLexerTest {
-
-    private fun createLexer(): Lexer = MamlLexerAdapter()
-
-    private fun doTest(text: String, vararg expectedTokens: Pair<IElementType, String>) {
-        val lexer = createLexer()
-        lexer.start(text)
-
-        val actualTokens = mutableListOf<Pair<IElementType, String>>()
-        while (lexer.tokenType != null) {
-            // Skip whitespace tokens for test simplicity
-            if (lexer.tokenType != TokenType.WHITE_SPACE) {
-                actualTokens.add(lexer.tokenType!! to lexer.tokenText)
-            }
-            lexer.advance()
-        }
-
-        assertEquals(
-            "Token mismatch.\nExpected: ${expectedTokens.toList()}\nActual: $actualTokens",
-            expectedTokens.toList(),
-            actualTokens
-        )
-    }
+class MamlLexerTest : MamlLexerTestCase() {
 
     // Basic Tokens Tests
 
-    @Test
-    fun `test left brace`() {
-        doTest("{", MamlTypes.LBRACE to "{")
-    }
+    fun testLeftBrace() = doTest("{")
 
-    @Test
-    fun `test right brace`() {
-        doTest("}", MamlTypes.RBRACE to "}")
-    }
+    fun testRightBrace() = doTest("}")
 
-    @Test
-    fun `test left bracket`() {
-        doTest("[", MamlTypes.LBRACKET to "[")
-    }
+    fun testLeftBracket() = doTest("[")
 
-    @Test
-    fun `test right bracket`() {
-        doTest("]", MamlTypes.RBRACKET to "]")
-    }
+    fun testRightBracket() = doTest("]")
 
-    @Test
-    fun `test colon`() {
-        doTest(":", MamlTypes.COLON to ":")
-    }
+    fun testColon() = doTest(":")
 
-    @Test
-    fun `test comma`() {
-        doTest(",", MamlTypes.COMMA to ",")
-    }
+    fun testComma() = doTest(",")
 
-    @Test
-    fun `test comment`() {
-        doTest("# this is a comment", MamlTypes.COMMENT to "# this is a comment")
-    }
+    fun testComment() = doTest("# this is a comment")
 
-    @Test
-    fun `test comment with special characters`() {
-        doTest("# comment with symbols: {}[],:\"",
-            MamlTypes.COMMENT to "# comment with symbols: {}[],:\"")
-    }
+    fun testCommentWithSpecialCharacters() = doTest("# comment with symbols: {}[],:\"")
 
     // String Literal Tests
 
-    @Test
-    fun `test simple quoted string`() {
-        doTest("\"hello\"", MamlTypes.STRING to "\"hello\"")
-    }
+    fun testSimpleQuotedString() = doTest("\"hello\"")
 
-    @Test
-    fun `test empty string`() {
-        doTest("\"\"", MamlTypes.STRING to "\"\"")
-    }
+    fun testEmptyString() = doTest("\"\"")
 
-    @Test
-    fun `test string with spaces`() {
-        doTest("\"hello world\"", MamlTypes.STRING to "\"hello world\"")
-    }
+    fun testStringWithSpaces() = doTest("\"hello world\"")
 
-    @Test
-    fun `test string with escape sequences`() {
-        doTest("\"hello\\nworld\"", MamlTypes.STRING to "\"hello\\nworld\"")
-    }
+    fun testStringWithEscapeSequences() = doTest("\"hello\\nworld\"")
 
-    @Test
-    fun `test string with tab escape`() {
-        doTest("\"tab\\there\"", MamlTypes.STRING to "\"tab\\there\"")
-    }
+    fun testStringWithTabEscape() = doTest("\"tab\\there\"")
 
-    @Test
-    fun `test string with backslash escape`() {
-        doTest("\"back\\\\slash\"", MamlTypes.STRING to "\"back\\\\slash\"")
-    }
+    fun testStringWithBackslashEscape() = doTest("\"back\\\\slash\"")
 
-    @Test
-    fun `test string with quote escape`() {
-        doTest("\"say \\\"hello\\\"\"", MamlTypes.STRING to "\"say \\\"hello\\\"\"")
-    }
+    fun testStringWithQuoteEscape() = doTest("\"say \\\"hello\\\"\"")
 
-    @Test
-    fun `test multiline string`() {
-        doTest("\"\"\"multiline\"\"\"", MamlTypes.MULTILINE_STRING to "\"\"\"multiline\"\"\"")
-    }
+    fun testMultilineString() = doTest("\"\"\"multiline\"\"\"")
 
-    @Test
-    fun `test multiline string with newlines`() {
-        doTest("\"\"\"line1\nline2\"\"\"",
-            MamlTypes.MULTILINE_STRING to "\"\"\"line1\nline2\"\"\"")
-    }
+    fun testMultilineStringWithNewlines() = doTest("\"\"\"line1\nline2\"\"\"")
 
-    @Test
-    fun `test multiline string empty`() {
-        doTest("\"\"\"\"\"\"", MamlTypes.MULTILINE_STRING to "\"\"\"\"\"\"")
-    }
+    fun testMultilineStringEmpty() = doTest("\"\"\"\"\"\"")
 
     // Identifier Tests
 
-    @Test
-    fun `test simple identifier`() {
-        doTest("key", MamlTypes.IDENTIFIER to "key")
-    }
+    fun testSimpleIdentifier() = doTest("key")
 
-    @Test
-    fun `test identifier with underscore`() {
-        doTest("my_key", MamlTypes.IDENTIFIER to "my_key")
-    }
+    fun testIdentifierWithUnderscore() = doTest("my_key")
 
-    @Test
-    fun `test identifier with dash`() {
-        doTest("my-key", MamlTypes.IDENTIFIER to "my-key")
-    }
+    fun testIdentifierWithDash() = doTest("my-key")
 
-    @Test
-    fun `test identifier with numbers`() {
-        doTest("key123", MamlTypes.IDENTIFIER to "key123")
-    }
+    fun testIdentifierWithNumbers() = doTest("key123")
 
-    @Test
-    fun `test camelCase identifier`() {
-        doTest("myKey", MamlTypes.IDENTIFIER to "myKey")
-    }
+    fun testCamelCaseIdentifier() = doTest("myKey")
 
-    @Test
-    fun `test identifier starting with underscore`() {
-        doTest("_private", MamlTypes.IDENTIFIER to "_private")
-    }
+    fun testIdentifierStartingWithUnderscore() = doTest("_private")
 
     // Number Tests
 
-    @Test
-    fun `test zero`() {
-        doTest("0", MamlTypes.NUMBER to "0")
-    }
+    fun testZero() = doTest("0")
 
-    @Test
-    fun `test positive integer`() {
-        doTest("123", MamlTypes.NUMBER to "123")
-    }
+    fun testPositiveInteger() = doTest("123")
 
-    @Test
-    fun `test negative integer`() {
-        doTest("-456", MamlTypes.NUMBER to "-456")
-    }
+    fun testNegativeInteger() = doTest("-456")
 
-    @Test
-    fun `test decimal number`() {
-        doTest("1.23", MamlTypes.NUMBER to "1.23")
-    }
+    fun testDecimalNumber() = doTest("1.23")
 
-    @Test
-    fun `test negative decimal`() {
-        doTest("-4.56", MamlTypes.NUMBER to "-4.56")
-    }
+    fun testNegativeDecimal() = doTest("-4.56")
 
-    @Test
-    fun `test decimal starting with zero`() {
-        doTest("0.789", MamlTypes.NUMBER to "0.789")
-    }
+    fun testDecimalStartingWithZero() = doTest("0.789")
 
-    @Test
-    fun `test scientific notation lowercase e`() {
-        doTest("1e10", MamlTypes.NUMBER to "1e10")
-    }
+    fun testScientificNotationLowercaseE() = doTest("1e10")
 
-    @Test
-    fun `test scientific notation uppercase E`() {
-        doTest("2E5", MamlTypes.NUMBER to "2E5")
-    }
+    fun testScientificNotationUppercaseE() = doTest("2E5")
 
-    @Test
-    fun `test scientific notation with negative exponent`() {
-        doTest("1.5e-3", MamlTypes.NUMBER to "1.5e-3")
-    }
+    fun testScientificNotationWithNegativeExponent() = doTest("1.5e-3")
 
-    @Test
-    fun `test scientific notation with positive exponent`() {
-        doTest("2E+5", MamlTypes.NUMBER to "2E+5")
-    }
+    fun testScientificNotationWithPositiveExponent() = doTest("2E+5")
 
-    @Test
-    fun `test large number`() {
-        doTest("999999999", MamlTypes.NUMBER to "999999999")
-    }
+    fun testLargeNumber() = doTest("999999999")
 
     // Boolean and Null Tests
 
-    @Test
-    fun `test true`() {
-        doTest("true", MamlTypes.TRUE to "true")
-    }
+    fun testTrue() = doTest("true")
 
-    @Test
-    fun `test false`() {
-        doTest("false", MamlTypes.FALSE to "false")
-    }
+    fun testFalse() = doTest("false")
 
-    @Test
-    fun `test null`() {
-        doTest("null", MamlTypes.NULL to "null")
-    }
+    fun testNull() = doTest("null")
 
     // Complex Token Sequences
 
-    @Test
-    fun `test empty object`() {
-        doTest("{}",
-            MamlTypes.LBRACE to "{",
-            MamlTypes.RBRACE to "}")
-    }
+    fun testEmptyObject() = doTest("{}")
 
-    @Test
-    fun `test empty array`() {
-        doTest("[]",
-            MamlTypes.LBRACKET to "[",
-            MamlTypes.RBRACKET to "]")
-    }
+    fun testEmptyArray() = doTest("[]")
 
-    @Test
-    fun `test simple key-value pair`() {
-        doTest("key: \"value\"",
-            MamlTypes.IDENTIFIER to "key",
-            MamlTypes.COLON to ":",
-            MamlTypes.STRING to "\"value\"")
-    }
+    fun testSimpleKeyValuePair() = doTest("key: \"value\"")
 
-    @Test
-    fun `test key-value with spaces`() {
-        doTest("key : \"value\"",
-            MamlTypes.IDENTIFIER to "key",
-            MamlTypes.COLON to ":",
-            MamlTypes.STRING to "\"value\"")
-    }
+    fun testKeyValueWithSpaces() = doTest("key : \"value\"")
 
-    @Test
-    fun `test array with numbers`() {
-        doTest("[1, 2, 3]",
-            MamlTypes.LBRACKET to "[",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.COMMA to ",",
-            MamlTypes.NUMBER to "2",
-            MamlTypes.COMMA to ",",
-            MamlTypes.NUMBER to "3",
-            MamlTypes.RBRACKET to "]")
-    }
+    fun testArrayWithNumbers() = doTest("[1, 2, 3]")
 
-    @Test
-    fun `test object with single property`() {
-        doTest("{ name: \"John\" }",
-            MamlTypes.LBRACE to "{",
-            MamlTypes.IDENTIFIER to "name",
-            MamlTypes.COLON to ":",
-            MamlTypes.STRING to "\"John\"",
-            MamlTypes.RBRACE to "}")
-    }
+    fun testObjectWithSingleProperty() = doTest("{ name: \"John\" }")
 
-    @Test
-    fun `test mixed value types`() {
-        doTest("[1, \"string\", true, false, null]",
-            MamlTypes.LBRACKET to "[",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.COMMA to ",",
-            MamlTypes.STRING to "\"string\"",
-            MamlTypes.COMMA to ",",
-            MamlTypes.TRUE to "true",
-            MamlTypes.COMMA to ",",
-            MamlTypes.FALSE to "false",
-            MamlTypes.COMMA to ",",
-            MamlTypes.NULL to "null",
-            MamlTypes.RBRACKET to "]")
-    }
+    fun testMixedValueTypes() = doTest("[1, \"string\", true, false, null]")
 
-    @Test
-    fun `test comment before value`() {
-        doTest("# comment\n123",
-            MamlTypes.COMMENT to "# comment",
-            MamlTypes.NUMBER to "123")
-    }
+    fun testCommentBeforeValue() = doTest("# comment\n123")
 
-    @Test
-    fun `test multiple properties with comma`() {
-        doTest("a: 1, b: 2",
-            MamlTypes.IDENTIFIER to "a",
-            MamlTypes.COLON to ":",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.COMMA to ",",
-            MamlTypes.IDENTIFIER to "b",
-            MamlTypes.COLON to ":",
-            MamlTypes.NUMBER to "2")
-    }
+    fun testMultiplePropertiesWithComma() = doTest("a: 1, b: 2")
 
-    @Test
-    fun `test trailing comma`() {
-        doTest("[1, 2,]",
-            MamlTypes.LBRACKET to "[",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.COMMA to ",",
-            MamlTypes.NUMBER to "2",
-            MamlTypes.COMMA to ",",
-            MamlTypes.RBRACKET to "]")
-    }
+    fun testTrailingComma() = doTest("[1, 2,]")
 
-    @Test
-    fun `test nested structures`() {
-        doTest("{a: [1, 2]}",
-            MamlTypes.LBRACE to "{",
-            MamlTypes.IDENTIFIER to "a",
-            MamlTypes.COLON to ":",
-            MamlTypes.LBRACKET to "[",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.COMMA to ",",
-            MamlTypes.NUMBER to "2",
-            MamlTypes.RBRACKET to "]",
-            MamlTypes.RBRACE to "}")
-    }
+    fun testNestedStructures() = doTest("{a: [1, 2]}")
 
-    @Test
-    fun `test quoted key vs identifier`() {
-        doTest("\"key\": value",
-            MamlTypes.STRING to "\"key\"",
-            MamlTypes.COLON to ":",
-            MamlTypes.IDENTIFIER to "value")
-    }
+    fun testQuotedKeyVsIdentifier() = doTest("\"key\": value")
 
     // Whitespace Tests
 
-    @Test
-    fun `test multiple spaces`() {
-        doTest("1    2",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.NUMBER to "2")
-    }
+    fun testMultipleSpaces() = doTest("1    2")
 
-    @Test
-    fun `test tabs`() {
-        doTest("1\t2",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.NUMBER to "2")
-    }
+    fun testTabs() = doTest("1\t2")
 
-    @Test
-    fun `test newlines`() {
-        doTest("1\n2",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.NUMBER to "2")
-    }
+    fun testNewlines() = doTest("1\n2")
 
-    @Test
-    fun `test mixed whitespace`() {
-        doTest("1 \t\n 2",
-            MamlTypes.NUMBER to "1",
-            MamlTypes.NUMBER to "2")
-    }
+    fun testMixedWhitespace() = doTest("1 \t\n 2")
 
     // Edge Cases
 
-    @Test
-    fun `test empty input`() {
-        doTest("")
-    }
+    fun testEmptyInput() = doTest("")
 
-    @Test
-    fun `test only whitespace`() {
-        doTest("   \t\n  ")
-    }
+    fun testOnlyWhitespace() = doTest("   \t\n  ")
 
-    @Test
-    fun `test only comment`() {
-        doTest("# just a comment", MamlTypes.COMMENT to "# just a comment")
-    }
+    fun testOnlyComment() = doTest("# just a comment")
 
-    @Test
-    fun `test multiple comments`() {
-        doTest("# comment 1\n# comment 2",
-            MamlTypes.COMMENT to "# comment 1",
-            MamlTypes.COMMENT to "# comment 2")
-    }
+    fun testMultipleComments() = doTest("# comment 1\n# comment 2")
 
-    @Test
-    fun `test comment at end of line`() {
-        doTest("123 # comment",
-            MamlTypes.NUMBER to "123",
-            MamlTypes.COMMENT to "# comment")
-    }
+    fun testCommentAtEndOfLine() = doTest("123 # comment")
 
-    @Test
-    fun `test special identifier characters`() {
-        doTest("my-special_key123",
-            MamlTypes.IDENTIFIER to "my-special_key123")
-    }
+    fun testSpecialIdentifierCharacters() = doTest("my-special_key123")
 
-    @Test
-    fun `test consecutive punctuation`() {
-        doTest("{}[]:,",
-            MamlTypes.LBRACE to "{",
-            MamlTypes.RBRACE to "}",
-            MamlTypes.LBRACKET to "[",
-            MamlTypes.RBRACKET to "]",
-            MamlTypes.COLON to ":",
-            MamlTypes.COMMA to ",")
-    }
+    fun testConsecutivePunctuation() = doTest("{}[]:,")
+
+    // Error Tokens
+
+    fun testBadCharacter() = doTest("{ a: \$ }")
+
+    fun testUnterminatedString() = doTest("{ a: \"abc\nb: 1 }")
+
+    fun testUnterminatedStringAtEof() = doTest("\"abc")
+
+    fun testDottedVersionNumber() = doTest("2.1.0")
+
+    fun testLeadingPlus() = doTest("+1")
+
+    fun testCarriageReturnNewlines() = doTest("{\r\n  a: 1\r\n}")
+
+    fun testUnicodeEscapeInString() = doTest("\"\\u{1F600}\"")
+
+    fun testMultilineStringWithQuotesInside() = doTest("\"\"\"say \"hi\" and \"\"twice\"\" end\"\"\"")
+
+    // Known-broken lexing (the golden file records today's tokens)
+
+    @KnownBroken("LEX-1", note = "the backslash makes the raw string run to the end of the file")
+    fun testLex1BackslashBeforeRawStringClose() = doTest("{ path: \"\"\"C:\\temp\\\"\"\", next: 1 }")
+
+    @KnownBroken("LEX-2", note = "an unterminated raw string gets the same token as a closed one")
+    fun testLex2UnterminatedRawString() = doTest("{ a: \"\"\"abc")
+
+    @KnownBroken("PAR-2", note = "keys are lexed as NUMBER and TRUE, which the parser does not accept as keys")
+    fun testPar2NumericAndKeywordKeys() = doTest("{ 200: \"OK\", true: 1 }")
+
+    // Restart
+
+    fun testRestartAcrossDocument() = doTest(
+        "# config\n" +
+            "{\n" +
+            "  name: \"maml\"\n" +
+            "  raw: \"\"\"\nmulti\nline\n\"\"\"\n" +
+            "  list: [1, -2.5e3, true, false, null, ident]\n" +
+            "  \"quoted key\": { nested: [] }\n" +
+            "}\n"
+    )
 }

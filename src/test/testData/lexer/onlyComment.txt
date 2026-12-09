@@ -1,0 +1,1 @@
+MamlTokenType.COMMENT ('# just a comment')

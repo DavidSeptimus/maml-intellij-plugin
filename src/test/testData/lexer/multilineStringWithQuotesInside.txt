@@ -1,0 +1,1 @@
+MamlTokenType.MULTILINE_STRING ('"""say "hi" and ""twice"" end"""')

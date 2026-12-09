@@ -1,0 +1,6 @@
+MamlTokenType.LBRACE ('{')
+WHITE_SPACE (' ')
+MamlTokenType.IDENTIFIER ('a')
+MamlTokenType.COLON (':')
+WHITE_SPACE (' ')
+MamlTokenType.MULTILINE_STRING ('"""abc')

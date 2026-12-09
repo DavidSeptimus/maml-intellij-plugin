@@ -1,0 +1,3 @@
+Maml file
+  MamlValueImpl(VALUE)
+    PsiElement(MamlTokenType.STRING)('"hello"')

@@ -1,0 +1,3 @@
+MamlTokenType.COMMENT ('# comment 1')
+WHITE_SPACE ('\n')
+MamlTokenType.COMMENT ('# comment 2')

@@ -1,0 +1,3 @@
+MamlTokenType.NUMBER ('1')
+WHITE_SPACE ('    ')
+MamlTokenType.NUMBER ('2')

@@ -1,0 +1,6 @@
+MamlTokenType.LBRACE ('{')
+WHITE_SPACE (' ')
+MamlTokenType.IDENTIFIER ('path')
+MamlTokenType.COLON (':')
+WHITE_SPACE (' ')
+MamlTokenType.MULTILINE_STRING ('"""C:\temp\""", next: 1 }')

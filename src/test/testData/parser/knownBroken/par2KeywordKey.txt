@@ -1,0 +1,19 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiErrorElement:MamlTokenType.RBRACE expected, got 'true'
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.TRUE)('true')
+  PsiElement(MamlTokenType.COLON)(':')
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.NUMBER)('1')
+  PsiElement(MamlTokenType.COMMA)(',')
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.IDENTIFIER)('after')
+  PsiElement(MamlTokenType.COLON)(':')
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.NUMBER)('2')
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.RBRACE)('}')

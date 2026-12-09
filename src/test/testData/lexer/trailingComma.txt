@@ -1,0 +1,7 @@
+MamlTokenType.LBRACKET ('[')
+MamlTokenType.NUMBER ('1')
+MamlTokenType.COMMA (',')
+WHITE_SPACE (' ')
+MamlTokenType.NUMBER ('2')
+MamlTokenType.COMMA (',')
+MamlTokenType.RBRACKET (']')

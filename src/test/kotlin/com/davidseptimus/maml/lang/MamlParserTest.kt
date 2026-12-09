@@ -1,25 +1,16 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.psi.*
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlParsingTestCase
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.testFramework.ParsingTestCase
-import org.junit.Test
 
-class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
-
-    override fun getTestDataPath(): String = "src/test/testData"
-
-    override fun skipSpaces(): Boolean = true
-
-    override fun includeRanges(): Boolean = true
+class MamlParserTest : MamlParsingTestCase() {
 
     // Helper methods
 
-    private fun parse(text: String): MamlFile {
-        myFile = createPsiFile("test", text)
-        return myFile as MamlFile
-    }
+    private fun parse(text: String): MamlFile = parseText(text)
 
     private fun assertNoErrors(file: MamlFile) {
         val errors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
@@ -31,6 +22,9 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         }
     }
 
+    private fun memberKeys(file: MamlFile): List<String> =
+        PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java).map { it.key.text }
+
     private fun assertHasErrors(file: MamlFile) {
         val errors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
         if (errors.isEmpty()) {
@@ -40,7 +34,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Object Parsing Tests
 
-    @Test
     fun testEmptyObject() {
         val file = parse("{}")
         assertNoErrors(file)
@@ -50,7 +43,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNull("Expected no members", obj?.members)
     }
 
-    @Test
     fun testObjectWithSingleProperty() {
         val file = parse("{ key: \"value\" }")
         assertNoErrors(file)
@@ -65,7 +57,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 1 key-value pair", 1, keyValues.size)
     }
 
-    @Test
     fun testObjectWithMultipleProperties() {
         val file = parse("{ a: 1, b: 2, c: 3 }")
         assertNoErrors(file)
@@ -76,7 +67,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 3 key-value pairs", 3, keyValues.size)
     }
 
-    @Test
     fun testNestedObjects() {
         val file = parse("{ outer: { inner: \"value\" } }")
         assertNoErrors(file)
@@ -85,7 +75,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 2 objects (outer and inner)", 2, objects.size)
     }
 
-    @Test
     fun testObjectWithTrailingComma() {
         val file = parse("{ key: \"value\", }")
         assertNoErrors(file)
@@ -94,7 +83,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an object", obj)
     }
 
-    @Test
     fun testObjectWithNewlineSeparators() {
         val file = parse("{\n  a: 1\n  b: 2\n}")
         assertNoErrors(file)
@@ -105,7 +93,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 2 key-value pairs", 2, keyValues.size)
     }
 
-    @Test
     fun testObjectWithMixedSeparators() {
         val file = parse("{ a: 1, b: 2\n  c: 3 }")
         assertNoErrors(file)
@@ -116,7 +103,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 3 key-value pairs", 3, keyValues.size)
     }
 
-    @Test
     fun testObjectWithQuotedKeys() {
         val file = parse("{ \"quoted-key\": \"value\" }")
         assertNoErrors(file)
@@ -125,7 +111,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an object", obj)
     }
 
-    @Test
     fun testObjectWithIdentifierKeys() {
         val file = parse("{ unquoted-key: \"value\" }")
         assertNoErrors(file)
@@ -136,7 +121,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Array Parsing Tests
 
-    @Test
     fun testEmptyArray() {
         val file = parse("[]")
         assertNoErrors(file)
@@ -146,7 +130,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNull("Expected no items", array?.items)
     }
 
-    @Test
     fun testArrayWithSingleElement() {
         val file = parse("[1]")
         assertNoErrors(file)
@@ -161,7 +144,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 1 value", 1, values.size)
     }
 
-    @Test
     fun testArrayWithMultipleElements() {
         val file = parse("[1, 2, 3]")
         assertNoErrors(file)
@@ -172,7 +154,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 3 values", 3, values.size)
     }
 
-    @Test
     fun testNestedArrays() {
         val file = parse("[[1, 2], [3, 4]]")
         assertNoErrors(file)
@@ -181,7 +162,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 3 arrays (outer and 2 inner)", 3, arrays.size)
     }
 
-    @Test
     fun testArrayWithTrailingComma() {
         val file = parse("[1, 2, 3,]")
         assertNoErrors(file)
@@ -190,7 +170,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an array", array)
     }
 
-    @Test
     fun testArrayWithNewlineSeparators() {
         val file = parse("[\n  1\n  2\n  3\n]")
         assertNoErrors(file)
@@ -201,7 +180,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 3 values", 3, values.size)
     }
 
-    @Test
     fun testArrayWithMixedTypes() {
         val file = parse("[1, \"string\", true, false, null]")
         assertNoErrors(file)
@@ -214,7 +192,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Value Type Tests
 
-    @Test
     fun testStringValue() {
         val file = parse("\"hello\"")
         assertNoErrors(file)
@@ -223,7 +200,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testMultilineStringValue() {
         val file = parse("\"\"\"multiline\nstring\"\"\"")
         assertNoErrors(file)
@@ -232,7 +208,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testNumberValue() {
         val file = parse("123")
         assertNoErrors(file)
@@ -241,7 +216,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testDecimalNumberValue() {
         val file = parse("123.456")
         assertNoErrors(file)
@@ -250,7 +224,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testScientificNotationValue() {
         val file = parse("1.5e-3")
         assertNoErrors(file)
@@ -259,7 +232,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testTrueValue() {
         val file = parse("true")
         assertNoErrors(file)
@@ -268,7 +240,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testFalseValue() {
         val file = parse("false")
         assertNoErrors(file)
@@ -277,7 +248,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testNullValue() {
         val file = parse("null")
         assertNoErrors(file)
@@ -286,7 +256,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected a value", value)
     }
 
-    @Test
     fun testStandaloneComment() {
         val file = parse("# this is a comment")
         // Standalone comments at the file level are valid and should not cause errors
@@ -295,7 +264,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Complex Structure Tests
 
-    @Test
     fun testObjectInArray() {
         val file = parse("[{ key: \"value\" }]")
         assertNoErrors(file)
@@ -306,7 +274,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an object", obj)
     }
 
-    @Test
     fun testArrayInObject() {
         val file = parse("{ key: [1, 2, 3] }")
         assertNoErrors(file)
@@ -317,7 +284,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an array", array)
     }
 
-    @Test
     fun testDeeplyNestedStructure() {
         val file = parse("{ a: { b: { c: [1, 2, { d: \"value\" }] } } }")
         assertNoErrors(file)
@@ -328,7 +294,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertEquals("Expected 1 array", 1, arrays.size)
     }
 
-    @Test
     fun testComplexDocument() {
         val file = parse("""
             {
@@ -353,7 +318,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Comment Tests
 
-    @Test
     fun testCommentInObject() {
         val file = parse("{ # comment\n  key: \"value\" }")
         assertNoErrors(file)
@@ -362,7 +326,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an object", obj)
     }
 
-    @Test
     fun testCommentInArray() {
         val file = parse("[ # comment\n  1, 2, 3 ]")
         assertNoErrors(file)
@@ -371,7 +334,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an array", array)
     }
 
-    @Test
     fun testMultipleComments() {
         val file = parse("# comment 1\n# comment 2\n{ key: \"value\" }")
         assertNoErrors(file)
@@ -382,19 +344,16 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Edge Cases
 
-    @Test
     fun testEmptyFile() {
         val file = parse("")
         assertNoErrors(file)
     }
 
-    @Test
     fun testWhitespaceOnly() {
         val file = parse("   \n\t\n   ")
         assertNoErrors(file)
     }
 
-    @Test
     fun testOnlyComment() {
         val file = parse("# just a comment")
         assertNoErrors(file)
@@ -402,7 +361,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Error Recovery Tests
 
-    @Test
     fun testUnclosedObject() {
         val file = parse("{ key: \"value\"")
         assertHasErrors(file)
@@ -412,7 +370,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an object despite error", obj)
     }
 
-    @Test
     fun testUnclosedArray() {
         val file = parse("[1, 2, 3")
         assertHasErrors(file)
@@ -422,7 +379,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an array despite error", array)
     }
 
-    @Test
     fun testMissingColon() {
         val file = parse("{ key \"value\" }")
         // With incomplete_key_value support, this parses as incomplete key + invalid element
@@ -431,31 +387,45 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected incomplete key-value for 'key'", incompleteKV)
     }
 
-    @Test
     fun testMissingValue() {
         val file = parse("{ key: }")
         assertHasErrors(file)
     }
 
-    @Test
+    @KnownBroken("PAR-1", "PAR-2", note = "should keep good after the numeric key")
     fun testInvalidKeyValueInObject() {
         val file = parse("{ key: value, 123: \"error\", good: \"value\" }")
-        // Should recover and parse the good key-value
-        val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        assertNotNull("Expected an object", obj)
+        assertEquals(listOf("key"), memberKeys(file))
     }
 
-    @Test
+    fun testRecoveryAfterMissingValueKeepsNextMember() {
+        val file = parse("{ a:, b: 2 }")
+        assertHasErrors(file)
+        assertEquals(listOf("a", "b"), memberKeys(file))
+    }
+
+    fun testRecoveryAfterIncompleteKeyKeepsNextMember() {
+        val file = parse("{ a, b: 2 }")
+        assertEquals(listOf("b"), memberKeys(file))
+        assertEquals(1, PsiTreeUtil.findChildrenOfType(file, MamlIncompleteKeyValue::class.java).size)
+    }
+
+    @KnownBroken("PAR-1", note = "should keep b after the double comma")
+    fun testRecoveryAfterDoubleCommaInObject() {
+        val file = parse("{ a: 1,, b: 2 }")
+        assertHasErrors(file)
+        assertEquals(listOf("a"), memberKeys(file))
+    }
+
+    @KnownBroken("PAR-1", note = "should keep 3 after the stray colon")
     fun testInvalidValueInArray() {
         val file = parse("[1, :, 3]")
-        // Should recover and parse valid values
-        val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
-        assertNotNull("Expected an array", array)
+        val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
+        assertEquals(listOf("1"), array.items!!.valueList.map { it.text })
     }
 
     // Invalid Value Tests (new parser feature)
 
-    @Test
     fun testPartialKeywordValue() {
         val file = parse("{ key: fa }")
         // Should parse but create an invalid value element
@@ -466,7 +436,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an invalid value for partial keyword 'fa'", invalidValue)
     }
 
-    @Test
     fun testUnterminatedStringValue() {
         val file = parse("{ key: \"unterminated }")
         // Should parse with unterminated string as invalid value
@@ -477,7 +446,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an invalid value for unterminated string", invalidValue)
     }
 
-    @Test
     fun testInvalidIdentifierInValue() {
         val file = parse("[someIdentifier]")
         // Should parse with identifier as invalid value
@@ -490,7 +458,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
 
     // Incomplete Key-Value Tests (new parser feature)
 
-    @Test
     fun testIncompleteKeyValue() {
         val file = parse("{ myKey }")
         // Should parse but create an incomplete key-value element
@@ -501,7 +468,6 @@ class MamlParserTest : ParsingTestCase("", "maml", MamlParserDefinition()) {
         assertNotNull("Expected an incomplete key-value for key without colon", incompleteKV)
     }
 
-    @Test
     fun testIncompleteKeyValueWithOthers() {
         val file = parse("{ good: \"value\", incomplete, another: 123 }")
         // Should parse complete ones and mark incomplete one
