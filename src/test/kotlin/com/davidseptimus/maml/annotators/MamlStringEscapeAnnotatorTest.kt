@@ -338,30 +338,6 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         assertNoErrors()
     }
 
-    fun testMultilineStringEscapedTripleQuoteAtStart() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"\\\"\"\"Starts with quotes\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringEscapedTripleQuoteInMiddle() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"Some \\\"\"\" text\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringEscapedTripleQuoteAtEnd() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"Text with \\\"\"\"\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringMultipleEscapedTripleQuotes() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"First \\\"\"\" middle \\\"\"\" last\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
     fun testMultilineStringRegularBackslashNotHighlighted() {
         // Regular backslashes in multiline strings are literal, not escape sequences
         myFixture.configureByText("test.maml", "{ key: \"\"\"Path: C:\\Users\\Test\"\"\" }")
@@ -387,15 +363,6 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.configureByText(
             "test.maml",
             "{\n  key: \"\"\"\nLine 1\nLine 2\nLine 3\n\"\"\"\n}"
-        )
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringWithEscapedQuotesAndNewlines() {
-        myFixture.configureByText(
-            "test.maml",
-            "{\n  key: \"\"\"\nFirst line\nThen \\\"\"\"\nAnd another line\n\"\"\"\n}"
         )
         myFixture.checkHighlighting()
         assertNoErrors()

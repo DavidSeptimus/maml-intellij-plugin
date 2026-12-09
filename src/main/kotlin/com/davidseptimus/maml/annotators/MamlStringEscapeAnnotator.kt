@@ -20,10 +20,7 @@ private val VALID_ESCAPES = setOf('\\', '"', 'n', 'r', 't', 'u')
 class MamlStringEscapeAnnotator : Annotator, DumbAware {
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
-        when (element.node.elementType) {
-            MamlTypes.STRING -> annotateRegularString(element, holder)
-            MamlTypes.MULTILINE_STRING -> annotateMultilineString(element, holder)
-        }
+        if (element.node.elementType == MamlTypes.STRING) annotateRegularString(element, holder)
     }
 
     /**
@@ -80,41 +77,6 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
 
                         i += 2
                     }
-                }
-            } else {
-                i++
-            }
-        }
-    }
-
-    /**
-     * Annotates escape sequences in multiline (raw) strings.
-     * In multiline strings, the only valid escape is \""" (escaped triple-quote).
-     */
-    private fun annotateMultilineString(element: PsiElement, holder: AnnotationHolder) {
-        val text = element.text
-        if (!text.startsWith("\"\"\"") || text.length < 6) return
-
-        // Remove the opening and closing triple quotes
-        val content = text.removePrefix("\"\"\"").removeSuffix("\"\"\"")
-        var i = 0
-
-        while (i < content.length) {
-            if (content[i] == '\\' && i + 3 < content.length) {
-                // Check for escaped triple-quote: \"""
-                if (content[i + 1] == '"' && content[i + 2] == '"' && content[i + 3] == '"') {
-                    // Valid escaped triple-quote
-                    val startOffset = element.textRange.startOffset + 3 + i // +3 for opening """
-                    val endOffset = startOffset + 4 // \"""
-
-                    holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
-                        .range(TextRange(startOffset, endOffset))
-                        .textAttributes(MamlTokenAttributes.VALID_ESCAPE)
-                        .create()
-
-                    i += 4 // Skip \"""
-                } else {
-                    i++
                 }
             } else {
                 i++
