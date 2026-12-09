@@ -1,5 +1,8 @@
 package com.davidseptimus.maml.refactoring
 
+import com.davidseptimus.maml.lang.psi.MamlKey
+import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -31,5 +34,9 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         myFixture.configureByText("test.maml", before)
         myFixture.renameElementAtCaret(newName)
         assertEquals(after, myFixture.editor.document.text)
+        val key = PsiTreeUtil.findChildOfType(myFixture.file, MamlKey::class.java)!!
+        assertEquals(newName, key.name)
+        val quoted = after.contains("\"$newName\"")
+        assertEquals(if (quoted) MamlTypes.STRING else MamlTypes.IDENTIFIER, key.firstChild.node.elementType)
     }
 }

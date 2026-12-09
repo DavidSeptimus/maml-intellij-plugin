@@ -36,9 +36,8 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
             } else {
                 name
             }
-
-            // Directly replace the token text
-            keyNode.replaceWithText(newText)
+            // A parsed token, so an unquoted key that gains quotes becomes a STRING, not an IDENTIFIER.
+            node.replaceChild(keyNode, MamlElementFactory.createKey(project, newText).firstChild.node)
         }
 
         return this
