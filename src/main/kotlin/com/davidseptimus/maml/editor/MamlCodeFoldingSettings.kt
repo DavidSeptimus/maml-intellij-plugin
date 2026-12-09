@@ -7,7 +7,8 @@ import com.intellij.openapi.components.*
  */
 @State(
     name = "MamlCodeFoldingSettings",
-    storages = [Storage("editor.xml")]
+    storages = [Storage("editor.xml")],
+    category = SettingsCategory.CODE,
 )
 @Service(Service.Level.APP)
 class MamlCodeFoldingSettings : SimplePersistentStateComponent<MamlCodeFoldingSettings.State>(State()) {

@@ -12,6 +12,7 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType implementationClass="com.davidseptimus.maml.lang.MamlFileType"
+                  fieldName="INSTANCE"
                   language="MAML"
                   order="first"
                   name="MAML"
@@ -23,8 +24,6 @@
         <codeCompletionConfigurable instance="com.davidseptimus.maml.settings.MamlCodeCompletionConfigurable"/>
 
         <!-- Settings -->
-        <applicationService serviceImplementation="com.davidseptimus.maml.settings.MamlSettings"/>
-        <applicationService serviceImplementation="com.davidseptimus.maml.editor.MamlCodeFoldingSettings"/>
         <applicationConfigurable parentId="language"
                                  instance="com.davidseptimus.maml.settings.MamlSettingsConfigurable"
                                  id="com.davidseptimus.maml.settings.MamlSettingsConfigurable"

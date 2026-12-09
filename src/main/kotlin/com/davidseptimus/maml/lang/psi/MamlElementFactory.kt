@@ -1,6 +1,6 @@
 package com.davidseptimus.maml.lang.psi
 
-import com.davidseptimus.maml.lang.INSTANCE
+import com.davidseptimus.maml.lang.MamlFileType
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFileFactory
 
@@ -88,6 +88,6 @@ object MamlElementFactory {
     fun createFile(project: Project, text: String): MamlFile {
         val name = "dummy.maml"
         return PsiFileFactory.getInstance(project)
-            .createFileFromText(name, INSTANCE, text) as MamlFile
+            .createFileFromText(name, MamlFileType, text) as MamlFile
     }
 }
