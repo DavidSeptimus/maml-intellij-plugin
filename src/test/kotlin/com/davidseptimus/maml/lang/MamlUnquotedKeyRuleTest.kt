@@ -2,15 +2,14 @@ package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
 import com.davidseptimus.maml.json.MamlJsonPsiWalker
-import com.davidseptimus.maml.refactoring.MamlNamesValidator
 import com.intellij.application.options.CodeStyle
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
- * The formatter, the rename validator and the JSON Schema walker agree with the lexer on which
- * keys can be written without quotes (X-1: FMT-2, REF-4, JSN-1 item 1).
+ * The formatter and the JSON Schema walker agree with the lexer on which keys can be written
+ * without quotes (X-1: FMT-2, JSN-1 item 1). Rename's use of the rule is in MamlKeyRenameTest.
  */
 class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
 
@@ -30,12 +29,6 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         myFixture.checkResult(
             "{\n  \"café\": 1\n  \"123\": 2\n  \"-5\": 3\n  \"1e3\": 4\n  \"true\": 5\n  ok-key: 6\n  1st: 7\n}"
         )
-    }
-
-    fun testNamesValidatorMatchesLexer() {
-        val validator = MamlNamesValidator()
-        for (name in lexerIdentifiers) assertTrue("'$name' should be accepted", validator.isIdentifier(name, project))
-        for (name in notIdentifiers) assertFalse("'$name' should be rejected", validator.isIdentifier(name, project))
     }
 
     fun testSchemaWalkerMatchesLexer() {
