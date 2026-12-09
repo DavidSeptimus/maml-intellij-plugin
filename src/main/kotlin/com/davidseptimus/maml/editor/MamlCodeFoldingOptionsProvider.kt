@@ -19,11 +19,11 @@ class MamlCodeFoldingOptionsProvider :
         val settings = MamlCodeFoldingSettings.getInstance()
         checkBox(
             MamlBundle.message("folding.unicode.escapes"),
-            settings.state::collapseUnicodeEscapes
+            settings::isCollapseUnicodeEscapes
         )
         checkBox(
             MamlBundle.message("folding.unicode.escapes.group"),
-            settings.state::groupUnicodeEscapes
+            settings::isGroupUnicodeEscapes
         )
     }
 

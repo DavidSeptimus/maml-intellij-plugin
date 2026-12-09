@@ -1,13 +1,14 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     id("java") // Java support
     alias(libs.plugins.kotlin) // Kotlin support
     alias(libs.plugins.intelliJPlatform) // IntelliJ Platform Gradle Plugin
     alias(libs.plugins.changelog) // Gradle Changelog Plugin
-    alias(libs.plugins.qodana) // Gradle Qodana Plugin
     alias(libs.plugins.kover) // Gradle Kover Plugin
 }
 
@@ -17,6 +18,12 @@ version = providers.gradleProperty("pluginVersion").get()
 // Set the JVM language level used to build the project.
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Emit metadata and stdlib calls the oldest supported IDE can load. 2025.3 (pluginSinceBuild 253)
+        // bundles kotlin-stdlib 2.2.20; keep these in step with pluginSinceBuild in gradle.properties.
+        languageVersion = KotlinVersion.KOTLIN_2_2
+        apiVersion = KotlinVersion.KOTLIN_2_2
+    }
 }
 
 // Configure project's dependencies
@@ -121,6 +128,13 @@ intellijPlatform {
         ides {
             recommended()
         }
+        // No untilBuild cap, so every future IDE gets the plugin: fail on anything that would break it there.
+        failureLevel = listOf(
+            FailureLevel.COMPATIBILITY_PROBLEMS,
+            FailureLevel.INVALID_PLUGIN,
+            FailureLevel.SCHEDULED_FOR_REMOVAL_API_USAGES,
+            FailureLevel.OVERRIDE_ONLY_API_USAGES,
+        )
     }
 }
 
@@ -133,6 +147,20 @@ changelog {
 // Configure Gradle Kover Plugin - read more: https://github.com/Kotlin/kotlinx-kover#configuration
 kover {
     reports {
+        // Grammar-Kit and JFlex output under src/main/java
+        filters {
+            excludes {
+                classes(
+                    "com.davidseptimus.maml.lang.MamlLexer",
+                    "com.davidseptimus.maml.lang.parser.MamlParser",
+                    "com.davidseptimus.maml.lang.parser.MamlParser\$*",
+                    "com.davidseptimus.maml.lang.psi.MamlTypes",
+                    "com.davidseptimus.maml.lang.psi.MamlTypes\$*",
+                    "com.davidseptimus.maml.lang.psi.MamlVisitor",
+                    "com.davidseptimus.maml.lang.psi.impl.*",
+                )
+            }
+        }
         total {
             xml {
                 onCheck = true
@@ -149,25 +177,11 @@ tasks {
     publishPlugin {
         dependsOn(patchChangelog)
     }
-}
 
-intellijPlatformTesting {
-    runIde {
-        register("runIdeForUiTests") {
-            task {
-                jvmArgumentProviders += CommandLineArgumentProvider {
-                    listOf(
-                        "-Drobot-server.port=8082",
-                        "-Dide.mac.message.dialogs.as.sheets=false",
-                        "-Djb.privacy.policy.text=<!--999.999-->",
-                        "-Djb.consents.confirmation.enabled=false",
-                    )
-                }
-            }
-
-            plugins {
-                robotServerPlugin()
-            }
-        }
+    // Unit tests load every bundled plugin through one classloader. Vue's LSP service then fails
+    // to locate its own lib/ directory (PluginManagerCore.getPluginDistDirByClass) on a pooled
+    // thread, and the logged error fails whichever MAML test is running at that moment.
+    prepareTestSandbox {
+        disabledPlugins.add("org.jetbrains.plugins.vue")
     }
 }
