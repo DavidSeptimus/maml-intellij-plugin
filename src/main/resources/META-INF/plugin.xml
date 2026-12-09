@@ -79,7 +79,7 @@
                          bundle="messages.MamlBundle"
                          shortName="MamlSchemaCompliance"
                          enabledByDefault="true"
-                         level="ERROR"
+                         level="WARNING"
                          implementationClass="com.davidseptimus.maml.inspections.MamlJsonSchemaComplianceInspection"/>
 
         <!-- Duplicate keys detection -->
