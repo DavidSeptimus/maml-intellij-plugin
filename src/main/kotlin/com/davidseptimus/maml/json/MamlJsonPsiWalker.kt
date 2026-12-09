@@ -6,6 +6,7 @@ import com.intellij.json.pointer.JsonPointerPosition
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ThreeState
 import com.jetbrains.jsonSchema.extension.JsonLikePsiWalker
@@ -119,4 +120,13 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
     override fun isValidIdentifier(string: String, project: Project?): Boolean =
         MamlIdentifiers.isValidUnquotedKey(string)
+
+    override fun escapeInvalidIdentifier(identifier: String): String =
+        "\"" + identifier.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+    override fun isQuotedString(element: PsiElement): Boolean =
+        (element is MamlKey || element is MamlValue || element is MamlInvalidKey || element is MamlInvalidValue) &&
+            element.node.firstChildNode?.elementType in QUOTED_STRINGS
+
+    private val QUOTED_STRINGS = TokenSet.create(MamlTypes.STRING, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_STRING)
 }
