@@ -38,10 +38,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
         val keyValues = members.keyValueList
 
         // Group key-value pairs by their key text
-        val keyGroups = keyValues.groupBy { kv ->
-            // Remove surrounding quotes from keys to get the actual key name
-            kv.key.text.removeSurrounding("\"")
-        }
+        val keyGroups = keyValues.groupBy { it.key.name }
 
         // Report duplicates
         for ((keyName, duplicates) in keyGroups) {

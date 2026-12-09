@@ -178,7 +178,7 @@ class MamlJsonSchemaComplianceInspection : LocalInspectionTool() {
                 ?: element.parent as? com.davidseptimus.maml.lang.psi.MamlKeyValue
                 ?: return null
 
-            val propertyName = keyValue.key.name ?: return null
+            val propertyName = keyValue.key.name
             return MamlRemoveDisallowedPropertyQuickFix(propertyName)
         }
 

@@ -14,9 +14,7 @@ abstract class MamlValueMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlV
 
     override fun getReference(): PsiReference? {
         // Only provide references for string values, not objects or arrays
-        val child = firstChild
-        if (child !is LeafPsiElement) return null
-        if (child.elementType != MamlTypes.STRING && child.elementType != MamlTypes.MULTILINE_STRING) return null
+        if (!isStringLiteral()) return null
 
         val refValue = ref
         if (refValue.isEmpty()) return null
@@ -49,10 +47,14 @@ abstract class MamlValueMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlV
         return if (reference != null) arrayOf(reference) else PsiReference.EMPTY_ARRAY
     }
 
-    override fun getName(): String? {
-        return ref
-    }
+    /** Only string values have a name; containers and other literals return null. */
+    override fun getName(): String? = if (isStringLiteral()) ref else null
 
+    private fun isStringLiteral(): Boolean {
+        val child = firstChild
+        return child is LeafPsiElement &&
+            (child.elementType == MamlTypes.STRING || child.elementType == MamlTypes.MULTILINE_STRING)
+    }
 
     override val ref: String
         get() = text.trim().removeSurrounding("\"")

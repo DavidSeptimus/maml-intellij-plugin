@@ -44,7 +44,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
                         // Skip the current key if we're not forcing the last transition
                         // (used in completion where the key might be incomplete)
                     } else {
-                        position.addPrecedingStep(current.text.removeSurrounding("\""))
+                        position.addPrecedingStep(current.name)
                     }
                 }
 
@@ -64,7 +64,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
                 // KeyValue in Members
                 current is MamlKeyValue && parent is MamlMembers -> {
-                    val key = current.key.text.removeSurrounding("\"")
+                    val key = current.key.name
                     if (current != element || forceLastTransition) {
                         position.addPrecedingStep(key)
                     }
@@ -81,7 +81,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         val obj = originalPosition.parentOfType<MamlObject>() ?: return emptySet()
         val members = obj.members ?: return emptySet()
         return members.keyValueList.mapNotNullTo(HashSet()) { kv ->
-            kv.key.text.removeSurrounding("\"")
+            kv.key.name
         }
     }
 

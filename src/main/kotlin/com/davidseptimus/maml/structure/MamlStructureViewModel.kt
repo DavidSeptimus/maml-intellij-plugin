@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.structure
 
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlFile
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlObject
@@ -19,7 +20,7 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
     StructureViewModel.ElementInfoProvider {
 
     init {
-        withSuitableClasses(MamlFile::class.java, MamlKeyValue::class.java, MamlObject::class.java)
+        withSuitableClasses(MamlFile::class.java, MamlKeyValue::class.java, MamlObject::class.java, MamlArray::class.java)
     }
 
     override fun getSorters(): Array<Sorter> {
@@ -37,7 +38,6 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
 
     private fun hasObjectOrArrayValue(keyValue: MamlKeyValue): Boolean {
         val value = keyValue.value ?: return false
-        val content = value.firstChild
-        return content is MamlObject || content is com.davidseptimus.maml.lang.psi.MamlArray
+        return value.`object` != null || value.array != null
     }
 }

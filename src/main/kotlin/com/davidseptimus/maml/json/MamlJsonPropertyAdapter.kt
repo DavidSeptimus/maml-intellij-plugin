@@ -10,7 +10,7 @@ import com.jetbrains.jsonSchema.extension.adapters.JsonValueAdapter
 
 class MamlJsonPropertyAdapter(private val keyValue: MamlKeyValue) : JsonPropertyAdapter {
     override fun getName(): String {
-        return keyValue.key.text.removeSurrounding("\"")
+        return keyValue.key.name
     }
 
     override fun getNameValueAdapter(): JsonValueAdapter {

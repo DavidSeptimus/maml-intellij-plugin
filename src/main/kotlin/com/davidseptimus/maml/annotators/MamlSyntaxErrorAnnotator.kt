@@ -73,6 +73,6 @@ class MamlSyntaxErrorAnnotator : Annotator, DumbAware {
     private fun extractToken(errorDescription: String): String {
         // Try to extract the token from error message
         val match = Regex("'([^']+)'").find(errorDescription)
-        return match?.groupValues?.get(1) ?: "unknown"
+        return match?.groupValues?.get(1) ?: MamlBundle.message("syntax.error.unknown.token")
     }
 }

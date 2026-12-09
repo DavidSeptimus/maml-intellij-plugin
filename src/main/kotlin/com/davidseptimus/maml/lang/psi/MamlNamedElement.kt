@@ -8,9 +8,9 @@ import com.intellij.psi.PsiNamedElement
  */
 interface MamlNamedElement : PsiNamedElement {
     /**
-     * Returns the name of this element without quotes.
+     * Returns the name of this element without quotes, with escape sequences decoded.
      */
-    override fun getName(): String?
+    override fun getName(): String
 
     /**
      * Sets a new name for this element.

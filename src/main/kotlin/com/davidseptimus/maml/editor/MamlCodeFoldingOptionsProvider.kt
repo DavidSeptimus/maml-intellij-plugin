@@ -12,7 +12,10 @@ import com.intellij.openapi.options.BeanConfigurable
  * Provides MAML-specific folding options in the IDE's Code Folding settings page.
  */
 class MamlCodeFoldingOptionsProvider :
-    BeanConfigurable<MamlCodeFoldingSettings.State>(MamlCodeFoldingSettings.getInstance().state, "MAML"),
+    BeanConfigurable<MamlCodeFoldingSettings.State>(
+        MamlCodeFoldingSettings.getInstance().state,
+        MamlBundle.message("settings.displayName")
+    ),
     CodeFoldingOptionsProvider {
 
     init {

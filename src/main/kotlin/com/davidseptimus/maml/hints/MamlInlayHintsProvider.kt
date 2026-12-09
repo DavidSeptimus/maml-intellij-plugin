@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.hints
 
+import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlArray
 import com.intellij.codeInsight.hints.declarative.*
 import com.intellij.openapi.editor.Editor
@@ -26,7 +27,7 @@ class MamlInlayHintsProvider : InlayHintsProvider {
                 if (itemCount > 0) {
                     val closingBracket = element.lastChild
                     if (closingBracket?.text == "]") {
-                        val text = if (itemCount == 1) "1 item" else "$itemCount items"
+                        val text = MamlBundle.message("inlayHints.arrayItemCount.text", itemCount)
                         sink.addPresentation(
                             InlineInlayPosition(closingBracket.textRange.endOffset, relatedToPrevious = true),
                             hintFormat = HintFormat(

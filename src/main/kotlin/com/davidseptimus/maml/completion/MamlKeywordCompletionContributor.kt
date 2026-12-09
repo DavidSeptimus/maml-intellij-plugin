@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.completion
 
+import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.settings.MamlSettings
@@ -36,17 +37,17 @@ class MamlKeywordCompletionContributor : CompletionContributor(), DumbAware {
 
             result.addElement(
                 LookupElementBuilder.create("true")
-                    .withTypeText("boolean")
+                    .withTypeText(MamlBundle.message("completion.type.boolean"))
                     .bold()
             )
             result.addElement(
                 LookupElementBuilder.create("false")
-                    .withTypeText("boolean")
+                    .withTypeText(MamlBundle.message("completion.type.boolean"))
                     .bold()
             )
             result.addElement(
                 LookupElementBuilder.create("null")
-                    .withTypeText("null")
+                    .withTypeText(MamlBundle.message("completion.type.null"))
                     .bold()
             )
         }
