@@ -1,0 +1,36 @@
+{
+  # Application configuration
+  app: {
+    name: "My Application"
+    version: "2.1.0"
+    debug: false
+  }
+
+  # Database settings
+  database: {
+    host: "localhost"
+    port: 5432
+    credentials: {
+      username: "admin"
+      password: "secret"
+    }
+  }
+
+  # Feature flags
+  features: [
+    "feature-a"
+    "feature-b"
+    "feature-c"
+  ]
+
+  # Nested configuration
+  services: {
+    api: {
+      enabled: true
+      endpoints: [
+        { path: "/users", method: "GET" }
+        { path: "/posts", method: "POST" }
+      ]
+    }
+  }
+}

@@ -184,4 +184,9 @@ tasks {
     prepareTestSandbox {
         disabledPlugins.add("org.jetbrains.plugins.vue")
     }
+
+    // Golden files are read at test time, so a change to them alone must rerun the tests.
+    test {
+        inputs.dir("src/test/testData").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
 }

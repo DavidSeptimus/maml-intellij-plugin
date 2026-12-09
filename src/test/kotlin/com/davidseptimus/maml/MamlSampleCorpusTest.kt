@@ -1,0 +1,32 @@
+package com.davidseptimus.maml
+
+import com.davidseptimus.maml.inspections.MamlDuplicateKeysInspection
+import com.davidseptimus.maml.inspections.MamlInvalidKeyInspection
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.davidseptimus.maml.testing.MamlTestData
+import com.intellij.psi.PsiErrorElement
+import com.intellij.psi.util.PsiTreeUtil
+import java.io.File
+
+/**
+ * Every file under `testData/samples` is valid MAML: it must parse without error elements and
+ * highlight without errors or warnings from the MAML annotators and inspections.
+ * Add a sample by dropping a `.maml` file into that folder.
+ */
+class MamlSampleCorpusTest : MamlCodeInsightTestCase() {
+
+    override fun getTestDataPath(): String = MamlTestData.path("samples")
+
+    fun testSamplesParseAndHighlightCleanly() {
+        myFixture.enableInspections(MamlDuplicateKeysInspection(), MamlInvalidKeyInspection())
+        val samples = File(testDataPath).listFiles { f -> f.extension == "maml" }!!.map { it.name }.sorted()
+        assertNotEmpty(samples)
+        for (name in samples) {
+            val file = myFixture.configureByFile(name)
+            val errors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
+                .map { "${it.textOffset}: ${it.errorDescription}" }
+            assertEmpty("$name has parse errors", errors)
+            myFixture.checkHighlighting(true, false, true)
+        }
+    }
+}

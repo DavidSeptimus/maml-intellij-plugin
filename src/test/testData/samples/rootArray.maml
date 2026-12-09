@@ -1,0 +1,7 @@
+# A file whose root value is an array
+[
+  { id: 1, tags: ["a", "b"] }
+  { id: 2, tags: [] }
+  "plain string"
+  null
+]
