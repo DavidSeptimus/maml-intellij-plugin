@@ -4,7 +4,8 @@ import com.davidseptimus.maml.inspections.MamlJsonSchemaComplianceInspection
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 
 /**
- * Raw strings are validated by their content, not by their text with the triple quotes (JSN-4).
+ * String values are validated by their content: raw strings without the triple quotes (JSN-4), and
+ * quoted strings with their escapes decoded.
  */
 class MamlSchemaRawStringValidationTest : MamlJsonSchemaTestCase() {
 
@@ -35,6 +36,10 @@ class MamlSchemaRawStringValidationTest : MamlJsonSchemaTestCase() {
 
     fun testQuotesAndBackslashesInRawStringsAreContent() {
         assertEmpty(schemaProblems("{\n  color: \"\"\"a\"b\\c\"\"\"\n}"))
+    }
+
+    fun testEscapesInQuotedStringsAreDecoded() {
+        assertEmpty(schemaProblems("{\n  color: \"a\\\"b\\\\c\"\n  short: \"\\u{41}bc\"\n}"))
     }
 
     fun testRawStringsViolatingTheSchemaAreReported() {
