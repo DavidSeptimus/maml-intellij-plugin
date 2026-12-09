@@ -5,6 +5,8 @@ import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.ide.util.treeView.smartTree.SortableTreeElement
 import com.intellij.ide.util.treeView.smartTree.Sorter
 import com.intellij.ide.util.treeView.smartTree.TreeElement
+import com.intellij.openapi.util.Disposer
+import com.intellij.psi.PsiElement
 import com.intellij.testFramework.PlatformTestUtil
 
 class MamlStructureViewTest : MamlCodeInsightTestCase() {
@@ -86,4 +88,23 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
         val sorted = array.children.sortedWith(comparator).map { (it as SortableTreeElement).alphaSortKey }
         assertEquals(keys, sorted)
     }
+
+    private fun editorElementText(text: String): String? {
+        val file = myFixture.configureByText("test.maml", text) as MamlFile
+        val model = MamlStructureViewModel(file, myFixture.editor)
+        try {
+            return (model.currentEditorElement as? PsiElement)?.text
+        } finally {
+            Disposer.dispose(model)
+        }
+    }
+
+    fun testCaretInPrimitiveArraySelectsItsKeyValue() {
+        assertEquals("tags: [\"dev\", \"test\"]", editorElementText("{tags: [\"dev\", \"t<caret>est\"]}"))
+    }
+
+    fun testCaretInObjectValueSelectsItsKeyValue() {
+        assertEquals("a: {b: 1,  }", editorElementText("{a: {b: 1, <caret> }}"))
+    }
+
 }

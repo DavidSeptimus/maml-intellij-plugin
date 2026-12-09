@@ -75,17 +75,18 @@ class MamlStructureViewElement(
         }
     }
 
-    private fun arrayItemElement(item: MamlValue, index: Int): TreeElement? {
-        val obj = item.`object`
-        if (obj != null && !obj.members?.keyValueList.isNullOrEmpty()) {
-            return MamlStructureViewElement(obj, index)
-        }
-        val array = item.array
-        if (array != null && PsiTreeUtil.findChildOfType(array, MamlKeyValue::class.java) != null) {
-            return MamlStructureViewElement(array, index)
-        }
-        return null
-    }
+    private fun arrayItemElement(item: MamlValue, index: Int): TreeElement? =
+        item.container()?.takeIf { isShownArrayItem(it) }?.let { MamlStructureViewElement(it, index) }
+}
+
+/**
+ * Whether [container], an object or array directly inside an array, gets its own node: objects with members and
+ * arrays that contain key-value pairs, as in the JSON structure view.
+ */
+internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
+    is MamlObject -> !container.members?.keyValueList.isNullOrEmpty()
+    is MamlArray -> PsiTreeUtil.findChildOfType(container, MamlKeyValue::class.java) != null
+    else -> false
 }
 
 private fun MamlValue.container(): PsiElement? = `object` ?: array

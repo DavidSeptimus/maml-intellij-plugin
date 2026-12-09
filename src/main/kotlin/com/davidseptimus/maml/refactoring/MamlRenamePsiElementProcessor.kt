@@ -3,6 +3,7 @@ package com.davidseptimus.maml.refactoring
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlNamedElement
 import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.search.SearchScope
@@ -86,7 +87,7 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
                     result.add(MamlKeyCollisionUsageInfo(
                         existingKey,
                         conflictingKey,
-                        MamlBundle.message("refactoring.rename.conflict.key.exists", newName)
+                        MamlBundle.message("refactoring.rename.conflict.key.exists", MamlStringUtil.escape(newName))
                     ))
                 }
             }

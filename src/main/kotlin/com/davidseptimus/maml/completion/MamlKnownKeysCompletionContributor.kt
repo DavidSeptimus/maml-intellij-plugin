@@ -107,7 +107,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
             val availableKeys = keyOccurrences.keys - keysToExclude
 
             // Add completion items for each available key
-            // Key names are decoded; the lookup string is the escaped form typed and inserted inside quotes.
+            // Key names are decoded; the lookup string is the escaped form, which is what is typed inside quotes.
             for (key in availableKeys.sorted()) {
                 result.addElement(
                     LookupElementBuilder.create(MamlStringUtil.escape(key))
