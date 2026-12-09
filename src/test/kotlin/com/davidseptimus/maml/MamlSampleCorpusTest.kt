@@ -36,10 +36,12 @@ class MamlSampleCorpusTest : MamlCodeInsightTestCase() {
         myFixture.configureByFile("appConfig.maml")
         val edits = listOf("    port: 8080\n" to "    debug: false\n", "      \"feature-d\"\n" to "    \"feature-c\"\n")
         for ((insert, before) in edits) {
-            val offset = myFixture.editor.document.text.indexOf(before) + before.length
-            myFixture.editor.caretModel.moveToOffset(offset)
+            val anchor = myFixture.editor.document.text.indexOf(before)
+            assertTrue("anchor '$before' not found in appConfig.maml", anchor >= 0)
+            myFixture.editor.caretModel.moveToOffset(anchor + before.length)
             myFixture.type(insert)
             PsiDocumentManager.getInstance(project).commitAllDocuments()
+            assertTrue("typed text is not where intended", myFixture.editor.document.text.contains(before + insert))
             PsiTestUtil.checkFileStructure(myFixture.file)
             assertEmpty(PsiTreeUtil.findChildrenOfType(myFixture.file, PsiErrorElement::class.java))
         }

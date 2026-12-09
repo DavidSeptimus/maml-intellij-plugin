@@ -404,6 +404,19 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("a", "b"), memberKeys(file))
     }
 
+    fun testLargeDocumentParsesWithoutErrors() {
+        val text = buildString {
+            append("{\n  data: [\n")
+            for (i in 1..1000) append("    { id: $i, name: \"item$i\" }\n")
+            append("  ]\n")
+            for (i in 1..100) append("  key$i: \"value$i\"\n")
+            append("}\n")
+        }
+        val file = parse(text)
+        assertNoErrors(file)
+        assertEquals(1000 * 2 + 101, memberKeys(file).size)
+    }
+
     fun testRecoveryAfterIncompleteKeyKeepsNextMember() {
         val file = parse("{ a, b: 2 }")
         assertEquals(listOf("b"), memberKeys(file))
