@@ -16,7 +16,7 @@ class MamlSchemaRawStringValidationTest : MamlJsonSchemaTestCase() {
             {
               "type": "object",
               "properties": {
-                "color": { "enum": ["red", "two\nlines"] },
+                "color": { "enum": ["red", "two\nlines", "a\"b\\c"] },
                 "code": { "type": "string", "pattern": "^[a-z]+${'$'}" },
                 "short": { "type": "string", "maxLength": 3 }
               }
@@ -31,6 +31,10 @@ class MamlSchemaRawStringValidationTest : MamlJsonSchemaTestCase() {
 
     fun testLeadingNewlineIsNotPartOfTheValue() {
         assertEmpty(schemaProblems("{\n  color: \"\"\"\ntwo\nlines\"\"\"\n}"))
+    }
+
+    fun testQuotesAndBackslashesInRawStringsAreContent() {
+        assertEmpty(schemaProblems("{\n  color: \"\"\"a\"b\\c\"\"\"\n}"))
     }
 
     fun testRawStringsViolatingTheSchemaAreReported() {
