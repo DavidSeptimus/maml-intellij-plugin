@@ -132,6 +132,9 @@
             <categoryKey>intention.category.maml.key</categoryKey>
         </intentionAction>
 
+        <!-- Navigation -->
+        <breadcrumbsInfoProvider implementation="com.davidseptimus.maml.navigation.MamlBreadcrumbsProvider"/>
+
         <!-- Refactoring -->
         <renamePsiElementProcessor implementation="com.davidseptimus.maml.refactoring.MamlRenamePsiElementProcessor"/>
 
