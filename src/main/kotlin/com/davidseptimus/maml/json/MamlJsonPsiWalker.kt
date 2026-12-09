@@ -127,8 +127,6 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
             when (c) {
                 '"' -> append("\\\"")
                 '\\' -> append("\\\\")
-                '\b' -> append("\\b")
-                '\u000C' -> append("\\f")
                 '\n' -> append("\\n")
                 '\r' -> append("\\r")
                 '\t' -> append("\\t")

@@ -19,7 +19,7 @@ class MamlSchemaKeyCompletionTest : BasePlatformTestCase() {
                 "my key": { "type": "string" },
                 "plain": { "type": "string" },
                 "say \"hi\"": { "type": "string" },
-                "tab\there\u0001": { "type": "string" },
+                "tab\there\u0001\b\f": { "type": "string" },
                 "color": { "enum": ["red", "green"] }
               }
             }
@@ -31,7 +31,7 @@ class MamlSchemaKeyCompletionTest : BasePlatformTestCase() {
         myFixture.configureByText("test.maml", "{\n  <caret>\n}")
         myFixture.completeBasic()
         val lookups = myFixture.lookupElementStrings.orEmpty()
-        assertContainsElements(lookups, "\"\$schema\"", "\"my key\"", "\"say \\\"hi\\\"\"", "\"tab\\there\\u{1}\"", "plain")
+        assertContainsElements(lookups, "\"\$schema\"", "\"my key\"", "\"say \\\"hi\\\"\"", "\"tab\\there\\u{1}\\u{8}\\u{c}\"", "plain")
         assertDoesntContain(lookups, "\$schema", "my key")
     }
 
