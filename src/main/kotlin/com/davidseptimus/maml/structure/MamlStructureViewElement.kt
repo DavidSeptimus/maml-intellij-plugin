@@ -2,6 +2,7 @@ package com.davidseptimus.maml.structure
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.*
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.icons.AllIcons
 import com.intellij.ide.projectView.PresentationData
 import com.intellij.ide.structureView.StructureViewTreeElement
@@ -92,7 +93,8 @@ internal fun isShownArrayItem(container: PsiElement): Boolean = when (container)
 private fun MamlValue.container(): PsiElement? = `object` ?: array
 
 private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPresentation {
-    override fun getPresentableText(): String = keyValue.key.name
+    // Escaped so that keys with \n or \t stay on one row.
+    override fun getPresentableText(): String = MamlStringUtil.escape(keyValue.key.name)
 
     override fun getLocationString(): String? {
         val value = keyValue.value ?: return null

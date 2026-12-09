@@ -89,6 +89,10 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
         assertEquals(keys, sorted)
     }
 
+    fun testKeyNamesWithEscapesStayOnOneRow() {
+        assertEquals("line\\nbreak (1)\nq\\\"uote (2)\n", render(root("{\"line\\nbreak\": 1, \"q\\\"uote\": 2}")))
+    }
+
     private fun editorElementText(text: String): String? {
         val file = myFixture.configureByText("test.maml", text) as MamlFile
         val model = MamlStructureViewModel(file, myFixture.editor)
