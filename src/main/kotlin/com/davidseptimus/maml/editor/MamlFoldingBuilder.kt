@@ -52,22 +52,24 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
         }
 
         // Fold consecutive comment blocks
-        foldCommentBlocks(root, descriptors)
+        foldCommentBlocks(root, document, descriptors)
 
         return descriptors.toTypedArray()
     }
 
     /**
      * Folds runs of comments that are siblings separated only by a single line break, so a fold
-     * never hides code or a blank line between comments.
+     * never hides code or a blank line between comments. A run starts only at a comment that
+     * begins its line, so a comment trailing code never folds the lines below it.
      */
     private fun foldCommentBlocks(
         root: PsiElement,
+        document: Document,
         descriptors: MutableList<FoldingDescriptor>
     ) {
         val inBlock = HashSet<PsiElement>()
         PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java).forEach { first ->
-            if (first.elementType != MamlTypes.COMMENT || !inBlock.add(first)) return@forEach
+            if (first.elementType != MamlTypes.COMMENT || !inBlock.add(first) || !startsLine(first, document)) return@forEach
             var last: PsiElement = first
             while (true) {
                 var lineBreaks = 0
@@ -84,6 +86,12 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
                 descriptors.add(FoldingDescriptor(first.node, TextRange(first.textRange.startOffset, last.textRange.endOffset)))
             }
         }
+    }
+
+    private fun startsLine(element: PsiElement, document: Document): Boolean {
+        val start = element.textRange.startOffset
+        val lineStart = document.getLineStartOffset(document.getLineNumber(start))
+        return document.charsSequence.subSequence(lineStart, start).isBlank()
     }
 
     private fun isMultiLine(range: TextRange, document: Document): Boolean {

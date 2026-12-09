@@ -6,13 +6,14 @@ import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
- * A comment fold covers only consecutive comment lines, never code between them (FLD-1).
+ * A comment fold covers only consecutive comment lines, never code between them, and never starts
+ * at a comment that trails code (FLD-1).
  */
 class MamlCommentFoldingTest : BasePlatformTestCase() {
 
     fun testCommentFoldDoesNotSpanCodeLine() {
         val text = "{\n  # header\n  name: \"x\"  # note\n  # a\n  # b\n}"
-        assertEquals(listOf("# note\n  # a\n  # b"), commentFolds(text))
+        assertEquals(listOf("# a\n  # b"), commentFolds(text))
     }
 
     fun testCommentsSeparatedByBlankLineAreSeparateBlocks() {
