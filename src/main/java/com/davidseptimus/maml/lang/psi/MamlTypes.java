@@ -19,20 +19,20 @@ public interface MamlTypes {
   IElementType OBJECT = new MamlElementType("OBJECT");
   IElementType VALUE = new MamlElementType("VALUE");
 
-  IElementType COLON = new MamlTokenType("COLON");
-  IElementType COMMA = new MamlTokenType("COMMA");
+  IElementType COLON = new MamlTokenType(":");
+  IElementType COMMA = new MamlTokenType(",");
   IElementType COMMENT = new MamlTokenType("COMMENT");
-  IElementType FALSE = new MamlTokenType("FALSE");
+  IElementType FALSE = new MamlTokenType("false");
   IElementType IDENTIFIER = new MamlTokenType("IDENTIFIER");
-  IElementType LBRACE = new MamlTokenType("LBRACE");
-  IElementType LBRACKET = new MamlTokenType("LBRACKET");
+  IElementType LBRACE = new MamlTokenType("{");
+  IElementType LBRACKET = new MamlTokenType("[");
   IElementType MULTILINE_STRING = new MamlTokenType("MULTILINE_STRING");
-  IElementType NULL = new MamlTokenType("NULL");
+  IElementType NULL = new MamlTokenType("null");
   IElementType NUMBER = new MamlTokenType("NUMBER");
-  IElementType RBRACE = new MamlTokenType("RBRACE");
-  IElementType RBRACKET = new MamlTokenType("RBRACKET");
+  IElementType RBRACE = new MamlTokenType("}");
+  IElementType RBRACKET = new MamlTokenType("]");
   IElementType STRING = new MamlTokenType("STRING");
-  IElementType TRUE = new MamlTokenType("TRUE");
+  IElementType TRUE = new MamlTokenType("true");
   IElementType UNTERMINATED_STRING = new MamlTokenType("UNTERMINATED_STRING");
 
   class Factory {
