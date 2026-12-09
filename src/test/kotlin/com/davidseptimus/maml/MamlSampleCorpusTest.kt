@@ -4,8 +4,10 @@ import com.davidseptimus.maml.inspections.MamlDuplicateKeysInspection
 import com.davidseptimus.maml.inspections.MamlInvalidKeyInspection
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.davidseptimus.maml.testing.MamlTestData
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.PsiTestUtil
 import java.io.File
 
 /**
@@ -27,6 +29,19 @@ class MamlSampleCorpusTest : MamlCodeInsightTestCase() {
                 .map { "${it.textOffset}: ${it.errorDescription}" }
             assertEmpty("$name has parse errors", errors)
             myFixture.checkHighlighting(true, false, true)
+        }
+    }
+
+    fun testEditsKeepPsiConsistentWithText() {
+        myFixture.configureByFile("appConfig.maml")
+        val edits = listOf("    port: 8080\n" to "    debug: false\n", "      \"feature-d\"\n" to "    \"feature-c\"\n")
+        for ((insert, before) in edits) {
+            val offset = myFixture.editor.document.text.indexOf(before) + before.length
+            myFixture.editor.caretModel.moveToOffset(offset)
+            myFixture.type(insert)
+            PsiDocumentManager.getInstance(project).commitAllDocuments()
+            PsiTestUtil.checkFileStructure(myFixture.file)
+            assertEmpty(PsiTreeUtil.findChildrenOfType(myFixture.file, PsiErrorElement::class.java))
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.testing
 
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.ExtensionTestUtil
 import com.jetbrains.jsonSchema.extension.JsonSchemaFileProvider
@@ -27,6 +28,8 @@ abstract class MamlJsonSchemaTestCase : MamlCodeInsightTestCase() {
         val factory = object : JsonSchemaProviderFactory {
             override fun getProviders(project: Project): List<JsonSchemaFileProvider> = listOf(provider)
         }
+        // Registered before the mask so it runs after the mask is lifted and clears the cached mapping.
+        Disposer.register(testRootDisposable) { JsonSchemaService.Impl.get(project).reset() }
         ExtensionTestUtil.maskExtensions(JsonSchemaProviderFactory.EP_NAME, listOf(factory), testRootDisposable)
         JsonSchemaService.Impl.get(project).reset()
     }

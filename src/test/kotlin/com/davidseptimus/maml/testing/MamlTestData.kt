@@ -8,7 +8,7 @@ import com.intellij.testFramework.VfsTestUtil
  * Locations of test data and the golden-file comparison every MAML golden test goes through.
  *
  * Golden files record the behaviour of the code as it is, bugs included. To regenerate them after
- * an intended change, run `MAML_OVERWRITE_TESTDATA=1 ./gradlew test --rerun` and review the diff.
+ * an intended change, run `MAML_OVERWRITE_TESTDATA=1 ./gradlew test` and review the diff.
  * A missing golden file is written on the first run and that run fails, so a new case needs two runs.
  * The `<fold>` markup files in `testData/folding` are input and expectation at once; edit them by hand.
  */
