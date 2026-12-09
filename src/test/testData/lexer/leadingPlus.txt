@@ -1,2 +1,2 @@
 BAD_CHARACTER ('+')
-MamlTokenType.NUMBER ('1')
+NUMBER ('1')

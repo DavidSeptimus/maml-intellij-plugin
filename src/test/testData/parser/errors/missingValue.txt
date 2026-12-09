@@ -1,14 +1,14 @@
 Maml file
   MamlValueImpl(VALUE)
     MamlObjectImpl(OBJECT)
-      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiElement({)('{')
       PsiWhiteSpace(' ')
       MamlMembersImpl(MEMBERS)
         MamlKeyValueImpl(KEY_VALUE)
           MamlKeyImpl(KEY)
-            PsiElement(MamlTokenType.IDENTIFIER)('key')
-          PsiElement(MamlTokenType.COLON)(':')
+            PsiElement(IDENTIFIER)('key')
+          PsiElement(:)(':')
           PsiErrorElement:<value> expected, got '}'
             <empty list>
       PsiWhiteSpace(' ')
-      PsiElement(MamlTokenType.RBRACE)('}')
+      PsiElement(})('}')

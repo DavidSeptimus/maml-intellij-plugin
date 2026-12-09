@@ -1,17 +1,17 @@
 package com.davidseptimus.maml.json
 
 import com.davidseptimus.maml.inspections.MamlJsonSchemaComplianceInspection
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 
 /**
  * Raw strings are validated by their content, not by their text with the triple quotes (JSN-4).
  */
-class MamlSchemaRawStringValidationTest : BasePlatformTestCase() {
+class MamlSchemaRawStringValidationTest : MamlJsonSchemaTestCase() {
 
     override fun setUp() {
         super.setUp()
         myFixture.enableInspections(MamlJsonSchemaComplianceInspection())
-        myFixture.bindMamlSchema(
+        bindSchema(
             """
             {
               "type": "object",

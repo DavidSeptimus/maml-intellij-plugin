@@ -1,1 +1,1 @@
-MamlTokenType.STRING ('"\u{1F600}"')
+STRING ('"\u{1F600}"')

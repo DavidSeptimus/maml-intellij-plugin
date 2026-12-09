@@ -1,1 +1,1 @@
-MamlTokenType.COMMENT ('# comment with symbols: {}[],:"')
+COMMENT ('# comment with symbols: {}[],:"')

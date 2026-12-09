@@ -36,6 +36,8 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 
     fun testRawStrings() = doCorpusTest()
 
+    fun testBackslashBeforeRawClose() = doCorpusTest()
+
     fun testRootKeywords() = doCorpusTest()
 
     fun testRootNumber() = doCorpusTest()
@@ -47,10 +49,7 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 
 /**
  * Golden PSI dumps for malformed MAML, recording today's error elements and recovery.
- *
- * Every error message in these dumps shows token debug names such as `MamlTokenType.RBRACE` (PAR-3).
  */
-@KnownBroken("PAR-3", note = "error messages show token debug names")
 class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
 
     fun testDottedVersionNumber() = doTest()
@@ -93,9 +92,6 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
  * purpose; the fix for each finding regenerates its dump. The file name starts with the finding ID.
  */
 class MamlParserKnownBrokenCorpusTest : MamlParsingTestCase("parser/knownBroken") {
-
-    @KnownBroken("LEX-1")
-    fun testLex1BackslashBeforeRawClose() = doTest()
 
     @KnownBroken("LEX-2")
     fun testLex2UnterminatedRawString() = doTest()

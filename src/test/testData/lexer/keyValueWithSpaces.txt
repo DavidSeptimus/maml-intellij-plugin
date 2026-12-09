@@ -1,5 +1,5 @@
-MamlTokenType.IDENTIFIER ('key')
+IDENTIFIER ('key')
 WHITE_SPACE (' ')
-MamlTokenType.COLON (':')
+: (':')
 WHITE_SPACE (' ')
-MamlTokenType.STRING ('"value"')
+STRING ('"value"')

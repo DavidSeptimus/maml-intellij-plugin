@@ -1,1 +1,1 @@
-MamlTokenType.COMMENT ('# this is a comment')
+COMMENT ('# this is a comment')

@@ -1,1 +1,1 @@
-MamlTokenType.STRING ('"back\\slash"')
+STRING ('"back\\slash"')

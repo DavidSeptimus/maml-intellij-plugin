@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.completion
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 import com.intellij.codeInsight.lookup.Lookup
 
@@ -19,7 +18,7 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
 
     fun testPropertyNamesInEmptyObject() {
         configure("{\n  <caret>\n}")
-        assertSameElements(completionVariants(), "color", "count", "my key", "name")
+        assertSameElements(completionVariants(), "color", "count", "\"my key\"", "name")
     }
 
     fun testEnumValues() {
@@ -34,11 +33,10 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         myFixture.checkResult("{\n  color: <caret>\n}")
     }
 
-    @KnownBroken("JSN-1", note = "a key that needs quotes is inserted unquoted, which does not parse")
     fun testInsertKeyThatNeedsQuotes() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()
-        pick("my key")
-        myFixture.checkResult("{\n  my key: <caret>\n}")
+        pick("\"my key\"")
+        myFixture.checkResult("{\n  \"my key\": <caret>\n}")
     }
 }

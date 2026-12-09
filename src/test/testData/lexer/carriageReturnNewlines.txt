@@ -1,9 +1,9 @@
-MamlTokenType.LBRACE ('{')
+{ ('{')
 WHITE_SPACE ('\n')
 WHITE_SPACE ('  ')
-MamlTokenType.IDENTIFIER ('a')
-MamlTokenType.COLON (':')
+IDENTIFIER ('a')
+: (':')
 WHITE_SPACE (' ')
-MamlTokenType.NUMBER ('1')
+NUMBER ('1')
 WHITE_SPACE ('\n')
-MamlTokenType.RBRACE ('}')
+} ('}')

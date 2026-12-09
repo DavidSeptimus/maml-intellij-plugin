@@ -1,1 +1,1 @@
-MamlTokenType.MULTILINE_STRING ('"""multiline"""')
+MULTILINE_STRING ('"""multiline"""')

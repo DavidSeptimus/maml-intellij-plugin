@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.editor
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.davidseptimus.maml.testing.MamlTestData
 
@@ -20,6 +19,5 @@ class MamlFoldingTest : MamlCodeInsightTestCase() {
 
     fun testUnicodeEscapes() = doTest()
 
-    @KnownBroken("FLD-1", note = "the comment fold spans the key-value between the two comments")
-    fun testFld1CommentFoldHidesCode() = doTest()
+    fun testCommentFoldStopsAtCode() = doTest()
 }

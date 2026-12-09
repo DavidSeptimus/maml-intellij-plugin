@@ -1,17 +1,17 @@
 Maml file
   MamlValueImpl(VALUE)
     MamlArrayImpl(ARRAY)
-      PsiElement(MamlTokenType.LBRACKET)('[')
+      PsiElement([)('[')
       MamlItemsImpl(ITEMS)
         MamlValueImpl(VALUE)
-          PsiElement(MamlTokenType.NUMBER)('1')
-        PsiElement(MamlTokenType.COMMA)(',')
+          PsiElement(NUMBER)('1')
+        PsiElement(,)(',')
         PsiWhiteSpace(' ')
         MamlValueImpl(VALUE)
-          PsiElement(MamlTokenType.NUMBER)('2')
-        PsiElement(MamlTokenType.COMMA)(',')
+          PsiElement(NUMBER)('2')
+        PsiElement(,)(',')
         PsiWhiteSpace(' ')
         MamlValueImpl(VALUE)
-          PsiElement(MamlTokenType.NUMBER)('3')
-      PsiErrorElement:<value>, MamlTokenType.COMMA or MamlTokenType.RBRACKET expected
+          PsiElement(NUMBER)('3')
+      PsiErrorElement:',', <value> or ']' expected
         <empty list>
