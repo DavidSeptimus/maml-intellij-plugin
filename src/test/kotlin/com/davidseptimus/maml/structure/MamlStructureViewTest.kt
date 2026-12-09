@@ -1,6 +1,12 @@
 package com.davidseptimus.maml.structure
 
+import com.davidseptimus.maml.lang.psi.MamlFile
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.intellij.ide.util.treeView.smartTree.SortableTreeElement
+import com.intellij.ide.util.treeView.smartTree.Sorter
+import com.intellij.ide.util.treeView.smartTree.TreeElement
+import com.intellij.openapi.util.Disposer
+import com.intellij.psi.PsiElement
 import com.intellij.testFramework.PlatformTestUtil
 
 class MamlStructureViewTest : MamlCodeInsightTestCase() {
@@ -34,4 +40,75 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
             )
         }
     }
+
+    private fun render(element: TreeElement, depth: Int = 0, out: StringBuilder = StringBuilder()): String {
+        val presentation = element.presentation
+        val location = presentation.locationString?.let { " ($it)" } ?: ""
+        if (depth > 0) out.append("  ".repeat(depth - 1)).append(presentation.presentableText).append(location).append('\n')
+        element.children.forEach { render(it, depth + 1, out) }
+        return out.toString()
+    }
+
+    private fun root(text: String): MamlStructureViewElement =
+        MamlStructureViewElement(myFixture.configureByText("test.maml", text) as MamlFile)
+
+    fun testNestedArraysAreShownAndLabelled() {
+        val tree = render(root("{items: [{a: 1}, [{b: 2}], [1, 2], 3, {}], name: \"x\"}"))
+        assertEquals(
+            """
+            items
+              object
+                a (1)
+              array
+                object
+                  b (2)
+            name ("x")
+
+            """.trimIndent(),
+            tree
+        )
+    }
+
+    fun testTopLevelArray() {
+        assertEquals("object\n  a (1)\narray\n  object\n    b (2)\n", render(root("[{a: 1}, [{b: 2}], true]")))
+    }
+
+    fun testMultilineValuesStayOnOneRow() {
+        val tree = render(root("{text: \"\"\"\nfirst line\nsecond line\n\"\"\"}"))
+        assertEquals("text (\"\"\" first line second line \"\"\")\n", tree)
+    }
+
+    fun testArrayItemsSortInArrayOrder() {
+        val items = (0..11).joinToString(", ") { "{k$it: $it}" }
+        val array = root("{list: [$items]}").children.single()
+        val keys = array.children.map { (it as SortableTreeElement).alphaSortKey }
+
+        @Suppress("UNCHECKED_CAST")
+        val comparator = Sorter.ALPHA_SORTER.comparator as Comparator<Any>
+        val sorted = array.children.sortedWith(comparator).map { (it as SortableTreeElement).alphaSortKey }
+        assertEquals(keys, sorted)
+    }
+
+    fun testKeyNamesWithEscapesStayOnOneRow() {
+        assertEquals("line\\nbreak (1)\nq\\\"uote (2)\n", render(root("{\"line\\nbreak\": 1, \"q\\\"uote\": 2}")))
+    }
+
+    private fun editorElementText(text: String): String? {
+        val file = myFixture.configureByText("test.maml", text) as MamlFile
+        val model = MamlStructureViewModel(file, myFixture.editor)
+        try {
+            return (model.currentEditorElement as? PsiElement)?.text
+        } finally {
+            Disposer.dispose(model)
+        }
+    }
+
+    fun testCaretInPrimitiveArraySelectsItsKeyValue() {
+        assertEquals("tags: [\"dev\", \"test\"]", editorElementText("{tags: [\"dev\", \"t<caret>est\"]}"))
+    }
+
+    fun testCaretInObjectValueSelectsItsKeyValue() {
+        assertEquals("a: {b: 1,  }", editorElementText("{a: {b: 1, <caret> }}"))
+    }
+
 }

@@ -3,6 +3,7 @@ package com.davidseptimus.maml.inspections
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlVisitor
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
@@ -38,10 +39,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
         val keyValues = members.keyValueList
 
         // Group key-value pairs by their key text
-        val keyGroups = keyValues.groupBy { kv ->
-            // Remove surrounding quotes from keys to get the actual key name
-            kv.key.text.removeSurrounding("\"")
-        }
+        val keyGroups = keyValues.groupBy { it.key.name }
 
         // Report duplicates
         for ((keyName, duplicates) in keyGroups) {
@@ -50,7 +48,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
                 for (duplicate in duplicates.drop(1)) {
                     holder.registerProblem(
                         duplicate.key,
-                        MamlBundle.message("inspection.duplicate.keys.message", keyName),
+                        MamlBundle.message("inspection.duplicate.keys.message", MamlStringUtil.escape(keyName)),
                         RenameKeyQuickFix()
                     )
                 }

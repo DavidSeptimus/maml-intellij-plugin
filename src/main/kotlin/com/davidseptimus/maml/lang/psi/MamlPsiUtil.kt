@@ -5,6 +5,7 @@ import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 
 object MamlPsiUtil {
@@ -27,24 +28,8 @@ object MamlPsiUtil {
         return parent is MamlItems && parent.valueList.contains(element)
     }
 
-    fun container(element: PsiElement?): PsiElement? {
-        return findAncestor(element) { it is MamlArray || it is MamlObject }
-    }
-
-    fun hasAncestor(element: PsiElement?, predicate: (PsiElement) -> Boolean): Boolean {
-        return findAncestor(element, predicate) != null
-    }
-
-    fun findAncestor(element: PsiElement?, predicate: (PsiElement) -> Boolean): PsiElement? {
-        var current = element?.parent
-        while (current != null) {
-            if (predicate(current)) {
-                return current
-            }
-            current = current.parent
-        }
-        return null
-    }
+    fun container(element: PsiElement?): PsiElement? =
+        PsiTreeUtil.getParentOfType(element, MamlArray::class.java, MamlObject::class.java)
 
     fun isPrimitiveValue(element: PsiElement): Boolean {
         return PRIMITIVE_VALUES.contains(element.node.elementType) || element.elementType == MamlTypes.STRING && element.parent is MamlValue

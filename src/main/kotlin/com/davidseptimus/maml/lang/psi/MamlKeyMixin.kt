@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.lang.psi
 
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.lang.ASTNode
 import com.intellij.openapi.util.TextRange
@@ -12,9 +13,10 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
  */
 abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNamedElement {
 
+    /** The key's name: the text of an unquoted key, or the unescaped content of a quoted one. */
     override fun getName(): String {
-        // Return the key name without quotes
-        return text.removeSurrounding("\"")
+        val string = node.findChildByType(MamlTypes.STRING) ?: return text
+        return MamlStringUtil.unescape(string.text.removeSurrounding("\""))
     }
 
     override fun setName(name: String): MamlNamedElement {
@@ -29,7 +31,7 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
 
             // Create the new text (preserve quoting style)
             val newText = if (isQuoted) {
-                "\"$name\""
+                "\"${MamlStringUtil.escape(name)}\""
             } else {
                 // For identifiers, keep unquoted
                 name

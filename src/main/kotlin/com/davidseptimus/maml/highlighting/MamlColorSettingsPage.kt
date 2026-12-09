@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.highlighting
 
+import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.MamlIcons
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.fileTypes.SyntaxHighlighter
@@ -13,108 +14,97 @@ class MamlColorSettingsPage : ColorSettingsPage {
 
     override fun getColorDescriptors(): Array<ColorDescriptor> = ColorDescriptor.EMPTY_ARRAY
 
-    override fun getDisplayName(): String = "MAML"
+    override fun getDisplayName(): String = MamlBundle.message("color.settings.display.name")
 
     override fun getIcon(): Icon = MamlIcons.FILE
 
     override fun getHighlighter(): SyntaxHighlighter = MamlSyntaxHighlighter()
 
-    override fun getDemoText(): String = """
-        # MAML Configuration File
-        # This demonstrates all syntax highlighting features
+    override fun getDemoText(): String = DEMO_TEXT
 
-        {
-          # String keys and values
-          <key>"name"</key>: "MAML Demo",
-          title: "Unquoted Key Example",
-
-          # Numbers
-          version: 1.0,
-          count: 42,
-          negative: -100,
-          scientific: 1.5e-10,
-
-          # Booleans and null
-          enabled: true,
-          disabled: false,
-          placeholder: null,
-
-          # Nested object
-          <key>"config"</key>: {
-            debug-mode: true,
-            max_retries: 3
-          },
-
-          # Arrays
-          tags: ["development", "testing", "production"],
-          ports: [8080, 8443, 9000],
-
-          # Strings with escape sequences
-          message: "Hello\nWorld\t!",
-          path: "C:\\Program Files\\App",
-          quote: "He said \"Hello\"",
-          unicode: "Star: \u2605",
-
-          # Invalid escape sequences (highlighted as errors)
-          invalid: "Bad\xescape",
-
-          # References - URLs and file paths
-          website: <url>"https://example.com"</url>,
-          config: <filepath>"../config/settings.json"</filepath>,
-
-          # Multiline string
-          description: ""${'"'}
-            This is a multiline string
-            that can span multiple lines.
-            It preserves formatting and whitespace.
-          ""${'"'},
-
-          # Mixed array
-          data: [
-            { id: 1, active: true }
-            { id: 2, active: false }
-            null
-          ]
-        }
-    """.trimIndent()
-
-    override fun getAdditionalHighlightingTagToDescriptorMap(): Map<String, TextAttributesKey> = mapOf(
-        "key" to MamlTokenAttributes.KEY,
-        "url" to MamlTokenAttributes.URL,
-        "filepath" to MamlTokenAttributes.FILE_PATH
-    )
-
+    override fun getAdditionalHighlightingTagToDescriptorMap(): Map<String, TextAttributesKey> = ADDITIONAL_TAGS
 }
 
+// Annotators do not run on this page, so everything they colour is marked with a tag.
+internal val ADDITIONAL_TAGS: Map<String, TextAttributesKey> = mapOf(
+    "key" to MamlTokenAttributes.KEY,
+    "quotedKey" to MamlTokenAttributes.QUOTED_KEY,
+    "escape" to MamlTokenAttributes.VALID_ESCAPE,
+    "invalidEscape" to MamlTokenAttributes.INVALID_ESCAPE,
+    "url" to MamlTokenAttributes.URL,
+    "filepath" to MamlTokenAttributes.FILE_PATH,
+)
+
+internal val DEMO_TEXT: String = """
+    # MAML configuration file
+    {
+      # Unquoted and quoted keys
+      <key>project</key>: "MAML Demo"
+      <quotedKey>"display name"</quotedKey>: "Quoted key example"
+
+      # Numbers, keywords and commas
+      <key>version</key>: 1.0, <key>count</key>: 42, <key>negative</key>: -100
+      <key>scientific</key>: 1.5e-10
+      <key>enabled</key>: true, <key>disabled</key>: false, <key>placeholder</key>: null
+
+      # Nested object
+      <quotedKey>"config"</quotedKey>: {
+        <key>debug-mode</key>: true
+        <key>max_retries</key>: 3
+      }
+
+      # Arrays
+      <key>tags</key>: ["development", "testing", "production"]
+      <key>ports</key>: [8080, 8443, 9000]
+
+      # Escape sequences
+      <key>message</key>: "Hello<escape>\n</escape>World<escape>\t</escape>!"
+      <key>path</key>: "C:<escape>\\</escape>Program Files<escape>\\</escape>App"
+      <key>quote</key>: "He said <escape>\"</escape>Hello<escape>\"</escape>"
+      <key>unicode</key>: "Star: <escape>\u{2605}</escape>"
+      <key>invalid</key>: "Bad<invalidEscape>\x</invalidEscape>escape"
+
+      # References
+      <key>website</key>: <url>"https://example.com"</url>
+      <key>settings</key>: <filepath>"../config/settings.json"</filepath>
+
+      # Raw string
+      <key>description</key>: ""${'"'}
+    This is a raw string
+    that can span multiple lines.
+    ""${'"'}
+
+      # Array of objects
+      <key>data</key>: [
+        { <key>id</key>: 1, <key>active</key>: true }
+        { <key>id</key>: 2, <key>active</key>: false }
+        null
+      ]
+    }
+""".trimIndent()
+
 private val DESCRIPTORS = arrayOf(
-    // Punctuation
-    AttributesDescriptor("Punctuation", MamlTokenAttributes.PUNCTUATION),
-    AttributesDescriptor("Punctuation//Braces", MamlTokenAttributes.BRACES),
-    AttributesDescriptor("Punctuation//Brackets", MamlTokenAttributes.BRACKETS),
-    AttributesDescriptor("Punctuation//Comma", MamlTokenAttributes.COMMA),
-    AttributesDescriptor("Punctuation//Colon", MamlTokenAttributes.COLON),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.braces"), MamlTokenAttributes.BRACES),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.brackets"), MamlTokenAttributes.BRACKETS),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.comma"), MamlTokenAttributes.COMMA),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.colon"), MamlTokenAttributes.COLON),
 
-    // Values
-    AttributesDescriptor("Values//String", MamlTokenAttributes.STRING),
-    AttributesDescriptor("Values//Multiline string", MamlTokenAttributes.MULTILINE_STRING),
-    AttributesDescriptor("Values//Number", MamlTokenAttributes.NUMBER),
-    AttributesDescriptor("Values//Keyword", MamlTokenAttributes.KEYWORD),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.string"), MamlTokenAttributes.STRING),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.raw.string"), MamlTokenAttributes.MULTILINE_STRING),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.number"), MamlTokenAttributes.NUMBER),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.keyword"), MamlTokenAttributes.KEYWORD),
 
-    // Identifiers
-    AttributesDescriptor("Identifiers//Identifier", MamlTokenAttributes.IDENTIFIER),
-    AttributesDescriptor("Identifiers//Key", MamlTokenAttributes.KEY),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.identifier"), MamlTokenAttributes.IDENTIFIER),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.key"), MamlTokenAttributes.KEY),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.quoted.key"), MamlTokenAttributes.QUOTED_KEY),
 
-    // Comments
-    AttributesDescriptor("Comments//Comment", MamlTokenAttributes.COMMENT),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.comment"), MamlTokenAttributes.COMMENT),
 
-    // Escape sequences
-    AttributesDescriptor("Escape sequences//Valid escape sequence", MamlTokenAttributes.VALID_ESCAPE),
-    AttributesDescriptor("Escape sequences//Invalid escape sequence", MamlTokenAttributes.INVALID_ESCAPE),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.valid.escape"), MamlTokenAttributes.VALID_ESCAPE),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.invalid.escape"), MamlTokenAttributes.INVALID_ESCAPE),
 
-    // References
-    AttributesDescriptor("References//URL", MamlTokenAttributes.URL),
-    AttributesDescriptor("References//File path", MamlTokenAttributes.FILE_PATH),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.url"), MamlTokenAttributes.URL),
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.file.path"), MamlTokenAttributes.FILE_PATH),
 
-    // Errors
-    AttributesDescriptor("Errors//Bad character", MamlTokenAttributes.BAD_CHARACTER)
+    AttributesDescriptor(MamlBundle.messagePointer("color.settings.bad.character"), MamlTokenAttributes.BAD_CHARACTER),
 )

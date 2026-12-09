@@ -1,6 +1,8 @@
 package com.davidseptimus.maml.highlighting
 
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
+import com.intellij.openapi.editor.HighlighterColors
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
@@ -180,39 +182,22 @@ class MamlSyntaxHighlighterTest {
     // Attribute Inheritance Tests
 
     @Test
-    fun testBracesInheritFromPunctuation() {
-        assertEquals(
-            "BRACES should have PUNCTUATION as fallback",
-            MamlTokenAttributes.PUNCTUATION,
-            MamlTokenAttributes.BRACES.fallbackAttributeKey
-        )
+    fun testPunctuationFallsBackToPlatformDefaults() {
+        assertEquals(DefaultLanguageHighlighterColors.BRACES, MamlTokenAttributes.BRACES.fallbackAttributeKey)
+        assertEquals(DefaultLanguageHighlighterColors.BRACKETS, MamlTokenAttributes.BRACKETS.fallbackAttributeKey)
+        assertEquals(DefaultLanguageHighlighterColors.COMMA, MamlTokenAttributes.COMMA.fallbackAttributeKey)
+        assertEquals(DefaultLanguageHighlighterColors.SEMICOLON, MamlTokenAttributes.COLON.fallbackAttributeKey)
     }
 
     @Test
-    fun testBracketsInheritFromPunctuation() {
-        assertEquals(
-            "BRACKETS should have PUNCTUATION as fallback",
-            MamlTokenAttributes.PUNCTUATION,
-            MamlTokenAttributes.BRACKETS.fallbackAttributeKey
-        )
+    fun testBadCharacterFallsBackToPlatformBadCharacter() {
+        assertEquals(HighlighterColors.BAD_CHARACTER, MamlTokenAttributes.BAD_CHARACTER.fallbackAttributeKey)
     }
 
     @Test
-    fun testCommaInheritsFromPunctuation() {
-        assertEquals(
-            "COMMA should have PUNCTUATION as fallback",
-            MamlTokenAttributes.PUNCTUATION,
-            MamlTokenAttributes.COMMA.fallbackAttributeKey
-        )
-    }
-
-    @Test
-    fun testColonInheritsFromPunctuation() {
-        assertEquals(
-            "COLON should have PUNCTUATION as fallback",
-            MamlTokenAttributes.PUNCTUATION,
-            MamlTokenAttributes.COLON.fallbackAttributeKey
-        )
+    fun testQuotedKeyInheritsFromKey() {
+        assertEquals(DefaultLanguageHighlighterColors.INSTANCE_FIELD, MamlTokenAttributes.KEY.fallbackAttributeKey)
+        assertEquals(MamlTokenAttributes.KEY, MamlTokenAttributes.QUOTED_KEY.fallbackAttributeKey)
     }
 
     // Consistency Tests
@@ -241,7 +226,6 @@ class MamlSyntaxHighlighterTest {
     @Test
     fun testAttributeKeysHaveValidExternalNames() {
         val attributes = listOf(
-            MamlTokenAttributes.PUNCTUATION,
             MamlTokenAttributes.BRACES,
             MamlTokenAttributes.BRACKETS,
             MamlTokenAttributes.COMMA,
@@ -252,6 +236,7 @@ class MamlSyntaxHighlighterTest {
             MamlTokenAttributes.KEYWORD,
             MamlTokenAttributes.IDENTIFIER,
             MamlTokenAttributes.KEY,
+            MamlTokenAttributes.QUOTED_KEY,
             MamlTokenAttributes.COMMENT,
             MamlTokenAttributes.BAD_CHARACTER
         )
@@ -269,7 +254,6 @@ class MamlSyntaxHighlighterTest {
     @Test
     fun testAllAttributeKeysAreUnique() {
         val allKeys = listOf(
-            MamlTokenAttributes.PUNCTUATION,
             MamlTokenAttributes.BRACES,
             MamlTokenAttributes.BRACKETS,
             MamlTokenAttributes.COMMA,
@@ -280,6 +264,7 @@ class MamlSyntaxHighlighterTest {
             MamlTokenAttributes.KEYWORD,
             MamlTokenAttributes.IDENTIFIER,
             MamlTokenAttributes.KEY,
+            MamlTokenAttributes.QUOTED_KEY,
             MamlTokenAttributes.COMMENT,
             MamlTokenAttributes.BAD_CHARACTER
         )

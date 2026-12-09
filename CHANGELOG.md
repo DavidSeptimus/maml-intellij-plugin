@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Unquoted keys are now highlighted as keys. The colour settings page has two entries, "Key" for unquoted keys and "Key (quoted)" for quoted keys; quoted keys keep their colour.
+- Braces, brackets, commas and colons now use the platform's own colours for those tokens instead of the operator colour. The "Punctuation" parent entry is gone, so a colour set on it no longer applies.
+- The structure view shows arrays nested in arrays, labels array items "object" or "array", keeps array items in order when sorted, and shows multiline values on one row.
+
+### Fixed
+
+- Keys with escape sequences (`"a\"b"`) are compared by their decoded name in duplicate-key checks, JSON Schema validation and completion.
+- The colour settings preview is valid MAML and colours every key and escape sequence.
+- Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
+
 ## [0.7.4] - 2026-06-30
 
 ### Removed

@@ -6,7 +6,7 @@ import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.editor.colors.TextAttributesKey
 
 /**
- * Information-level annotations that only colour text: quoted keys, URLs and file paths.
+ * Information-level annotations that only colour text: keys, URLs and file paths.
  */
 class MamlInfoAnnotatorsTest : MamlCodeInsightTestCase() {
 
@@ -15,10 +15,10 @@ class MamlInfoAnnotatorsTest : MamlCodeInsightTestCase() {
             .filter { it.severity == HighlightSeverity.INFORMATION && it.forcedTextAttributesKey == key }
             .map { it.text }
 
-    fun testQuotedKeysGetKeyColour() {
+    fun testKeysGetKeyColourByKind() {
         configure("{ \"quoted\": 1, unquoted: 2 }")
-        // Unquoted keys keep the identifier colour today; the key-colour decision changes this.
-        assertEquals(listOf("\"quoted\""), coloured(MamlTokenAttributes.KEY))
+        assertEquals(listOf("unquoted"), coloured(MamlTokenAttributes.KEY))
+        assertEquals(listOf("\"quoted\""), coloured(MamlTokenAttributes.QUOTED_KEY))
     }
 
     fun testUrlsInValuesAndComments() {

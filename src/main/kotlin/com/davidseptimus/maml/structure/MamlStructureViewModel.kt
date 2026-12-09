@@ -1,6 +1,8 @@
 package com.davidseptimus.maml.structure
 
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlFile
+import com.davidseptimus.maml.lang.psi.MamlItems
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.intellij.ide.structureView.StructureViewModel
@@ -8,6 +10,7 @@ import com.intellij.ide.structureView.StructureViewModelBase
 import com.intellij.ide.structureView.StructureViewTreeElement
 import com.intellij.ide.util.treeView.smartTree.Sorter
 import com.intellij.openapi.editor.Editor
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 
 /**
@@ -18,8 +21,11 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
     StructureViewModelBase(psiFile, editor, MamlStructureViewElement(psiFile as MamlFile)),
     StructureViewModel.ElementInfoProvider {
 
-    init {
-        withSuitableClasses(MamlFile::class.java, MamlKeyValue::class.java, MamlObject::class.java)
+    /** Only elements that have a node in the tree, so autoscroll from source selects the nearest shown one. */
+    override fun isSuitable(element: PsiElement?): Boolean = when (element) {
+        is MamlFile, is MamlKeyValue -> true
+        is MamlObject, is MamlArray -> element.parent?.parent is MamlItems && isShownArrayItem(element)
+        else -> false
     }
 
     override fun getSorters(): Array<Sorter> {
@@ -37,7 +43,6 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
 
     private fun hasObjectOrArrayValue(keyValue: MamlKeyValue): Boolean {
         val value = keyValue.value ?: return false
-        val content = value.firstChild
-        return content is MamlObject || content is com.davidseptimus.maml.lang.psi.MamlArray
+        return value.`object` != null || value.array != null
     }
 }

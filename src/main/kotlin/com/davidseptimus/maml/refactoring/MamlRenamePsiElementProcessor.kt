@@ -1,7 +1,9 @@
 package com.davidseptimus.maml.refactoring
 
+import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlNamedElement
 import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.search.SearchScope
@@ -29,7 +31,7 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
     ) {
         if (element !is MamlNamedElement) return
 
-        val keyName = element.name ?: return
+        val keyName = element.name
 
         // Find all keys with the same name within the search scope
         val scopeElements = when (scope) {
@@ -85,7 +87,7 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
                     result.add(MamlKeyCollisionUsageInfo(
                         existingKey,
                         conflictingKey,
-                        "Key '$newName' already exists in this object"
+                        MamlBundle.message("refactoring.rename.conflict.key.exists", MamlStringUtil.escape(newName))
                     ))
                 }
             }
@@ -98,7 +100,7 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
                     result.add(MamlKeyCollisionUsageInfo(
                         keysBeingRenamed.first(),
                         duplicateKey,
-                        "Renaming will create duplicate keys in the same object"
+                        MamlBundle.message("refactoring.rename.conflict.duplicate.keys")
                     ))
                 }
             }

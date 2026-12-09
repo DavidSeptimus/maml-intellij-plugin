@@ -1,20 +1,22 @@
 package com.davidseptimus.maml
 
 import com.intellij.DynamicBundle
+import org.jetbrains.annotations.Nls
 import org.jetbrains.annotations.NonNls
 import org.jetbrains.annotations.PropertyKey
+import java.util.function.Supplier
 
 @NonNls
 private const val BUNDLE = "messages.MamlBundle"
 
-object MamlBundle : DynamicBundle(BUNDLE) {
+object MamlBundle {
+    private val INSTANCE = DynamicBundle(MamlBundle::class.java, BUNDLE)
 
     @JvmStatic
-    fun message(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any) =
-        getMessage(key, *params)
+    fun message(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any): @Nls String =
+        INSTANCE.getMessage(key, *params)
 
-    @Suppress("unused")
     @JvmStatic
-    fun messagePointer(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any) =
-        getLazyMessage(key, *params)
+    fun messagePointer(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any): Supplier<@Nls String> =
+        INSTANCE.getLazyMessage(key, *params)
 }

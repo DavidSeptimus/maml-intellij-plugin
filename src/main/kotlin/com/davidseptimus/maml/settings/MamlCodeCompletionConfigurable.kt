@@ -8,14 +8,12 @@ import com.intellij.ui.dsl.builder.bindSelected
 
 class MamlCodeCompletionConfigurable : UiDslUnnamedConfigurable.Simple(), Configurable {
 
-    override fun getDisplayName(): String {
-        return "MAML"
-    }
+    override fun getDisplayName(): String = MamlBundle.message("settings.displayName")
 
     override fun Panel.createContent() {
         val settings = MamlSettings.getInstance()
 
-        group("MAML") {
+        group(MamlBundle.message("settings.displayName")) {
             row {
                 checkBox(MamlBundle.message("settings.completion.keywords"))
                     .bindSelected({ settings.enableKeywordCompletion }, { settings.enableKeywordCompletion = it })

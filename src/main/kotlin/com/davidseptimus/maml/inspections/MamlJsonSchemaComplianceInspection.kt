@@ -2,6 +2,7 @@ package com.davidseptimus.maml.inspections
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.codeInspection.*
 import com.intellij.codeInspection.options.OptPane
 import com.intellij.codeInspection.options.OptPane.checkbox
@@ -178,7 +179,7 @@ class MamlJsonSchemaComplianceInspection : LocalInspectionTool() {
                 ?: element.parent as? com.davidseptimus.maml.lang.psi.MamlKeyValue
                 ?: return null
 
-            val propertyName = keyValue.key.name ?: return null
+            val propertyName = MamlStringUtil.escape(keyValue.key.name)
             return MamlRemoveDisallowedPropertyQuickFix(propertyName)
         }
 
