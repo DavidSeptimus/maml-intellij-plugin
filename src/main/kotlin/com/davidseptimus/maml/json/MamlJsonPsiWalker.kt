@@ -121,8 +121,22 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun isValidIdentifier(string: String, project: Project?): Boolean =
         MamlIdentifiers.isValidUnquotedKey(string)
 
-    override fun escapeInvalidIdentifier(identifier: String): String =
-        "\"" + identifier.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    override fun escapeInvalidIdentifier(identifier: String): String = buildString {
+        append('"')
+        for (c in identifier) {
+            when (c) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\b' -> append("\\b")
+                '\u000C' -> append("\\f")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> if (c < ' ') append("\\u{").append(Integer.toHexString(c.code)).append('}') else append(c)
+            }
+        }
+        append('"')
+    }
 
     override fun isQuotedString(element: PsiElement): Boolean =
         (element is MamlKey || element is MamlValue || element is MamlInvalidKey || element is MamlInvalidValue) &&
