@@ -4,6 +4,7 @@ import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
 import com.davidseptimus.maml.lang.psi.*
 import com.davidseptimus.maml.settings.MamlSettings
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.application.options.CodeStyle
 import com.intellij.codeInsight.completion.*
 import com.intellij.codeInsight.lookup.LookupElement
@@ -106,9 +107,10 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
             val availableKeys = keyOccurrences.keys - keysToExclude
 
             // Add completion items for each available key
+            // Key names are decoded; the lookup string is the escaped form typed and inserted inside quotes.
             for (key in availableKeys.sorted()) {
                 result.addElement(
-                    LookupElementBuilder.create(key)
+                    LookupElementBuilder.create(MamlStringUtil.escape(key))
                         .withTypeText(MamlBundle.message("completion.type.known.key"))
                         .withInsertHandler(QuoteAwareInsertHandler())
                 )

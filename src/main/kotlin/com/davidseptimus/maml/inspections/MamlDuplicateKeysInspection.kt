@@ -3,6 +3,7 @@ package com.davidseptimus.maml.inspections
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlVisitor
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
@@ -47,7 +48,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
                 for (duplicate in duplicates.drop(1)) {
                     holder.registerProblem(
                         duplicate.key,
-                        MamlBundle.message("inspection.duplicate.keys.message", keyName),
+                        MamlBundle.message("inspection.duplicate.keys.message", MamlStringUtil.escape(keyName)),
                         RenameKeyQuickFix()
                     )
                 }
