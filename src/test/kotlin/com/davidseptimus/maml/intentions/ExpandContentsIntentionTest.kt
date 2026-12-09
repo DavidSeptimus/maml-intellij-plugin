@@ -1,13 +1,12 @@
 package com.davidseptimus.maml.intentions
 
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.application.options.CodeStyle
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import org.junit.Test
 
-class ExpandContentsIntentionTest : BasePlatformTestCase() {
+class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
 
-    @Test
     fun testIntentionAvailableOnInlineArray() {
         myFixture.configureByText(
             "test.maml", """
@@ -15,14 +14,9 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Expand contents")
-        }
-
-        assertTrue("Intention should be available on inline arrays", intentions.isNotEmpty())
+        assertOffered(TEXT)
     }
 
-    @Test
     fun testIntentionAvailableOnInlineObject() {
         myFixture.configureByText(
             "test.maml", """
@@ -30,14 +24,9 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Expand contents")
-        }
-
-        assertTrue("Intention should be available on inline objects", intentions.isNotEmpty())
+        assertOffered(TEXT)
     }
 
-    @Test
     fun testExpandSimpleArrayWithCommas() {
         myFixture.configureByText("test.maml", "{ items: [<caret>1, 2, 3] }")
 
@@ -46,12 +35,7 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         val customSettings = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         customSettings.REMOVE_COMMAS = false
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Expand contents")
-        }
-        assertNotNull("Expand contents intention should be available", intention)
-
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult(
             """
             { items: [
@@ -63,7 +47,6 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         )
     }
 
-    @Test
     fun testExpandSimpleArrayWithoutCommas() {
         myFixture.configureByText("test.maml", "{ items: [<caret>1, 2, 3] }")
 
@@ -72,12 +55,7 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         val customSettings = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         customSettings.REMOVE_COMMAS = true
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Expand contents")
-        }
-        assertNotNull("Expand contents intention should be available", intention)
-
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult(
             """
             { items: [
@@ -89,7 +67,6 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         )
     }
 
-    @Test
     fun testExpandSimpleObjectWithCommas() {
         myFixture.configureByText("test.maml", "{ config: {<caret>a: 1, b: 2} }")
 
@@ -98,12 +75,7 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         val customSettings = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         customSettings.REMOVE_COMMAS = false
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Expand contents")
-        }
-        assertNotNull("Expand contents intention should be available", intention)
-
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult(
             """
             { config: {
@@ -114,7 +86,6 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         )
     }
 
-    @Test
     fun testExpandNestedContainers() {
         myFixture.configureByText(
             "test.maml",
@@ -126,12 +97,7 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         val customSettings = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         customSettings.REMOVE_COMMAS = false
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Expand contents")
-        }
-        assertNotNull("Expand contents intention should be available", intention)
-
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult(
             """
             { config: {server: {
@@ -142,7 +108,6 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         )
     }
 
-    @Test
     fun testExpandArrayWithNestedArrays() {
         myFixture.configureByText("test.maml", "{ matrix: [<caret>[1, 2], [3, 4]] }")
 
@@ -151,12 +116,7 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         val customSettings = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         customSettings.REMOVE_COMMAS = false
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Expand contents")
-        }
-        assertNotNull("Expand contents intention should be available", intention)
-
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult(
             """
             { matrix: [
@@ -173,25 +133,26 @@ class ExpandContentsIntentionTest : BasePlatformTestCase() {
         )
     }
 
-    @Test
     fun testNotAvailableOnEmptyArray() {
         myFixture.configureByText("test.maml", "{ items: [<caret>] }")
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Expand contents")
-        }
-
-        assertTrue("Intention should not be available on empty arrays", intentions.isEmpty())
+        assertNotOffered(TEXT)
     }
 
-    @Test
     fun testNotAvailableOnPrimitiveValue() {
         myFixture.configureByText("test.maml", "{ value: 12<caret>3 }")
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Expand contents")
-        }
+        assertNotOffered(TEXT)
+    }
 
-        assertTrue("Intention should not be available on primitive values", intentions.isEmpty())
+    @KnownBroken("INT-2", note = "the comment inside the expanded object is deleted")
+    fun testExpandDeletesComments() {
+        configure("{ <caret>a: 1, b: {\n # keep me\n c: 2\n } }")
+        launch(TEXT)
+        myFixture.checkResult("{\n  a: 1,\n  b: {\n    c: 2\n  }\n}")
+    }
+
+    companion object {
+        private const val TEXT = "intention.expand.contents.text"
     }
 }

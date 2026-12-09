@@ -1,10 +1,11 @@
 package com.davidseptimus.maml.completion
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.davidseptimus.maml.testing.MamlTestData
 
-class MamlKnownKeysCompletionTest : BasePlatformTestCase() {
+class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
 
-    override fun getTestDataPath(): String = "src/test/testData/completion/knownKeys"
+    override fun getTestDataPath(): String = MamlTestData.path("completion/knownKeys")
 
     fun testKnownKeysCompletion() {
         myFixture.testCompletionVariants("knownKeysCompletion.maml", "neat")
@@ -16,12 +17,8 @@ class MamlKnownKeysCompletionTest : BasePlatformTestCase() {
 
     fun testNoDuplicateKeyCompletion() {
         myFixture.configureByFile("noDuplicateKeyCompletion.maml")
-        val completions = myFixture.completeBasic()
-
-        // 'name' and 'age' should not be suggested again since they already exist in current object
-        val lookupStrings = completions?.map { it.lookupString } ?: emptyList()
-        assertFalse("'name' should not appear in completions", lookupStrings.contains("name"))
-        assertFalse("'age' should not appear in completions", lookupStrings.contains("age"))
+        // 'name' and 'age' already exist in the current object
+        assertDoesntContain(completionVariants(), "name", "age")
     }
 
     fun testExcludeUniqueCurrentKey() {
