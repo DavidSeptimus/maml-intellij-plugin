@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.inspections
 
+import com.intellij.codeInspection.LocalInspectionEP
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -13,11 +14,12 @@ class MamlJsonSchemaComplianceInspectionTest : BasePlatformTestCase() {
     }
 
     fun testInspectionRegistered() {
-        // Verify the inspection exists and is registered
-        val inspection = MamlJsonSchemaComplianceInspection()
-        assertNotNull(inspection)
-        assertEquals("JSON schema compliance", inspection.displayName)
-        assertTrue(inspection.isEnabledByDefault)
+        // Display name and default state come from the plugin.xml registration
+        val ep = LocalInspectionEP.LOCAL_INSPECTION.extensionList.single {
+            it.implementationClass == MamlJsonSchemaComplianceInspection::class.java.name
+        }
+        assertEquals("JSON schema compliance", ep.getDisplayName())
+        assertTrue(ep.enabledByDefault)
     }
 
     fun testInspectionWithNoSchema() {

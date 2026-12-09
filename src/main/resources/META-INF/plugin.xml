@@ -141,7 +141,8 @@
                                               providerId="maml.hints.array"
                                               group="OTHER_GROUP"
                                               bundle="messages.MamlBundle"
-                                              nameKey="inlayHints.arrayItemCount.name"/>
+                                              nameKey="inlayHints.arrayItemCount.name"
+                                              descriptionKey="inlayHints.arrayItemCount.description"/>
     </extensions>
 
     <extensions defaultExtensionNs="com.intellij.lang">

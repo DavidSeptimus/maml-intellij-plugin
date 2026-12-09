@@ -212,12 +212,4 @@ class MamlJsonSchemaComplianceInspection : LocalInspectionTool() {
             checkbox("caseInsensitiveEnum", MamlBundle.message("inspection.schema.compliance.case.insensitive.enum"))
         )
     }
-
-    override fun getDisplayName(): String =
-        MamlBundle.message("inspection.schema.compliance.display.name")
-
-    override fun getGroupDisplayName(): String =
-        MamlBundle.message("inspection.schema.compliance.group.name")
-
-    override fun isEnabledByDefault(): Boolean = true
 }

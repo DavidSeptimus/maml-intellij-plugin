@@ -58,16 +58,6 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
         }
     }
 
-    override fun getDisplayName(): String =
-        MamlBundle.message("inspection.duplicate.keys.display.name")
-
-    override fun getGroupDisplayName(): String =
-        MamlBundle.message("inspection.duplicate.keys.group.name")
-
-    override fun getShortName(): String = "MamlDuplicateKeys"
-
-    override fun isEnabledByDefault(): Boolean = true
-
     /**
      * Quick fix that triggers the rename refactoring for the duplicate key.
      */
