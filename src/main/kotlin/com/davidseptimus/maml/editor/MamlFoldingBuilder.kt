@@ -152,7 +152,6 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
     }
 
     companion object {
-        /** Allowed number of words in a folded comment or raw string preview. */
         val PREVIEW_WORDS_RANGE = 1..50
     }
 }

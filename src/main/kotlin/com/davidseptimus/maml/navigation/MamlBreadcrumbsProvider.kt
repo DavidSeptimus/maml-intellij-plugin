@@ -8,10 +8,7 @@ import com.intellij.lang.Language
 import com.intellij.psi.PsiElement
 import com.intellij.ui.breadcrumbs.BreadcrumbsProvider
 
-/**
- * Breadcrumbs for keys and array items, modelled on JsonBreadcrumbsProvider. The platform also
- * builds sticky lines from these.
- */
+/** The platform builds sticky lines from these breadcrumbs too. */
 class MamlBreadcrumbsProvider : BreadcrumbsProvider {
 
     override fun getLanguages(): Array<Language> = arrayOf(MamlLanguage)
