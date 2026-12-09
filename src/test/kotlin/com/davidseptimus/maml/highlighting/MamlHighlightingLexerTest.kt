@@ -14,6 +14,7 @@ class MamlHighlightingLexerTest : MamlCodeInsightTestCase() {
     @KnownBroken("HL-4", note = "punctuation falls back to OPERATION_SIGN and bad characters to INVALID_STRING_ESCAPE")
     fun testAllTokens() {
         val file = myFixture.configureByFile("highlighting/allTokens.maml")
-        EditorTestUtil.testFileSyntaxHighlighting(file, MamlTestData.path("highlighting/allTokens.txt"), false)
+        val golden = MamlTestData.path("highlighting/allTokens.txt")
+        MamlTestData.checkGoldenFile(golden) { EditorTestUtil.testFileSyntaxHighlighting(file, golden, false) }
     }
 }

@@ -26,5 +26,7 @@ abstract class MamlLexerTestCase : LexerTestCase() {
         } else {
             MamlTestData.assertSameLinesWithFile(getPathToTestDataFile(expectedFileExtension), result)
         }
+        // The 253 LexerTestCase.doTest does not run the restart check; later platform versions do.
+        checkCorrectRestart(text)
     }
 }
