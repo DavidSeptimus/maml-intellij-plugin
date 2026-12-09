@@ -264,22 +264,11 @@ class MamlBlock(
      * @return true if the comment is inline (no newline between it and previous element)
      */
     private fun isInlineComment(commentNode: ASTNode): Boolean {
-        // Find previous non-whitespace sibling
-        var prevSibling = commentNode.treePrev
-        while (prevSibling != null && prevSibling.elementType == TokenType.WHITE_SPACE) {
-            prevSibling = prevSibling.treePrev
+        var prev = commentNode.treePrev
+        while (prev != null && prev.elementType == TokenType.WHITE_SPACE) {
+            if (prev.textContains('\n')) return false
+            prev = prev.treePrev
         }
-
-        if (prevSibling == null) return false
-
-        // Scan for a newline between the previous sibling and the comment
-        // without allocating a substring
-        val fileText = commentNode.psi.containingFile.text
-        val start = prevSibling.textRange.endOffset
-        val end = commentNode.startOffset
-        for (i in start until end) {
-            if (fileText[i] == '\n') return false
-        }
-        return true
+        return prev != null
     }
 }
