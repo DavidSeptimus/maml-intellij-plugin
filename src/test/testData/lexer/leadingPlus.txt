@@ -1,0 +1,2 @@
+BAD_CHARACTER ('+')
+MamlTokenType.NUMBER ('1')

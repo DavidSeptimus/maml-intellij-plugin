@@ -1,0 +1,9 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiElement(MamlTokenType.RBRACE)('}')
+  PsiWhiteSpace(' ')
+  PsiErrorElement:'[' unexpected
+    PsiElement(MamlTokenType.LBRACKET)('[')
+  PsiElement(MamlTokenType.RBRACKET)(']')

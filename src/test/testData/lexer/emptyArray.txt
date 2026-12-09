@@ -1,0 +1,2 @@
+MamlTokenType.LBRACKET ('[')
+MamlTokenType.RBRACKET (']')

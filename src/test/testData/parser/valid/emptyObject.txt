@@ -1,0 +1,5 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiElement(MamlTokenType.RBRACE)('}')

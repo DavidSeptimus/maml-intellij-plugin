@@ -1,11 +1,10 @@
 package com.davidseptimus.maml.annotators
 
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
-class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
-
-    override fun getTestDataPath(): String = "src/test/testData"
+class MamlMissingCommaAnnotatorTest : MamlCodeInsightTestCase() {
 
     // Array tests
     fun testArraySameLineWithoutComma() {
@@ -27,7 +26,7 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
     fun testArraySameLineWithCommaNoError() {
         myFixture.configureByText("test.maml", "[1, 2, 3]")
         val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
-        val commaErrors = highlights.filter { it.description.contains("Missing comma") }
+        val commaErrors = highlights.filter { it.description == message("annotator.missing.comma") }
         assertTrue("Should not have missing comma errors when commas present", commaErrors.isEmpty())
     }
 
@@ -42,7 +41,7 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
         """.trimIndent()
         )
         val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
-        val commaErrors = highlights.filter { it.description.contains("Missing comma") }
+        val commaErrors = highlights.filter { it.description == message("annotator.missing.comma") }
         assertTrue("Should not have missing comma errors when items on different lines", commaErrors.isEmpty())
     }
 
@@ -57,7 +56,7 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
         """.trimIndent()
         )
         val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
-        val commaErrors = highlights.filter { it.description.contains("Missing comma") }
+        val commaErrors = highlights.filter { it.description == message("annotator.missing.comma") }
         assertTrue("Should not have missing comma errors", commaErrors.isEmpty())
     }
 
@@ -81,7 +80,7 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
     fun testObjectSameLineWithCommaNoError() {
         myFixture.configureByText("test.maml", "{a: 1, b: 2, c: 3}")
         val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
-        val commaErrors = highlights.filter { it.description.contains("Missing comma") }
+        val commaErrors = highlights.filter { it.description == message("annotator.missing.comma") }
         assertTrue("Should not have missing comma errors when commas present", commaErrors.isEmpty())
     }
 
@@ -96,7 +95,7 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
         """.trimIndent()
         )
         val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
-        val commaErrors = highlights.filter { it.description.contains("Missing comma") }
+        val commaErrors = highlights.filter { it.description == message("annotator.missing.comma") }
         assertTrue("Should not have missing comma errors when items on different lines", commaErrors.isEmpty())
     }
 
@@ -111,7 +110,7 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
         """.trimIndent()
         )
         val highlights = myFixture.doHighlighting(HighlightSeverity.ERROR)
-        val commaErrors = highlights.filter { it.description.contains("Missing comma") }
+        val commaErrors = highlights.filter { it.description == message("annotator.missing.comma") }
         assertTrue("Should not have missing comma errors", commaErrors.isEmpty())
     }
 
@@ -133,23 +132,17 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
     }
 
     // Quick fix tests
+    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
     fun testInsertCommaQuickFix() {
         myFixture.configureByText("test.maml", "[1<caret> 2]")
-        val intentions = myFixture.availableIntentions
-        val insertCommaFix = intentions.find { it.text == "Insert comma" }
-        assertNotNull("Insert comma quick fix should be available", insertCommaFix)
-
-        myFixture.launchAction(insertCommaFix!!)
+        launchWithoutPreview("INT-5", "annotator.missing.comma.quickfix.insert")
         myFixture.checkResult("[1, 2]")
     }
 
+    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
     fun testBreakItemsOntoLinesQuickFix() {
         myFixture.configureByText("test.maml", "[1<caret> 2 3]")
-        val intentions = myFixture.availableIntentions
-        val breakLinesFix = intentions.find { it.text == "Break items onto separate lines" }
-        assertNotNull("Break items onto separate lines quick fix should be available", breakLinesFix)
-
-        myFixture.launchAction(breakLinesFix!!)
+        launchWithoutPreview("INT-5", "annotator.missing.comma.quickfix.break.lines")
         myFixture.checkResult(
             """
             [1
@@ -160,13 +153,10 @@ class MamlMissingCommaAnnotatorTest : BasePlatformTestCase() {
         )
     }
 
+    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
     fun testBreakObjectItemsOntoLinesQuickFix() {
         myFixture.configureByText("test.maml", "{a: 1<caret> b: 2}")
-        val intentions = myFixture.availableIntentions
-        val breakLinesFix = intentions.find { it.text == "Break items onto separate lines" }
-        assertNotNull("Break items onto separate lines quick fix should be available", breakLinesFix)
-
-        myFixture.launchAction(breakLinesFix!!)
+        launchWithoutPreview("INT-5", "annotator.missing.comma.quickfix.break.lines")
         myFixture.checkResult(
             """
             {a: 1

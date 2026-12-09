@@ -1,0 +1,11 @@
+# header
+{
+  # before key
+  a: 1 # after value
+  b: [
+    1 # in array
+    # alone
+    2
+  ]
+}
+# footer

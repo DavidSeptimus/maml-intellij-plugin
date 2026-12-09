@@ -1,0 +1,4 @@
+MamlTokenType.IDENTIFIER ('key')
+MamlTokenType.COLON (':')
+WHITE_SPACE (' ')
+MamlTokenType.STRING ('"value"')

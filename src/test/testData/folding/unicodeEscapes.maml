@@ -1,0 +1,7 @@
+<fold text='{...}' expand='true'>{
+  emoji: "<fold text='😀' expand='false'>\u{1F600}</fold>"
+  mixed: <fold text='[...]' expand='true'>[
+    "<fold text='❤★' expand='false'>\u{2764}\u{2605}</fold>"
+    "plain"
+  ]</fold>
+}</fold>

@@ -1,0 +1,6 @@
+MamlTokenType.LBRACE ('{')
+MamlTokenType.RBRACE ('}')
+MamlTokenType.LBRACKET ('[')
+MamlTokenType.RBRACKET (']')
+MamlTokenType.COLON (':')
+MamlTokenType.COMMA (',')

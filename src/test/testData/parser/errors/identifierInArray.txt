@@ -1,0 +1,9 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlArrayImpl(ARRAY)
+      PsiElement(MamlTokenType.LBRACKET)('[')
+      MamlItemsImpl(ITEMS)
+        MamlValueImpl(VALUE)
+          MamlInvalidValueImpl(INVALID_VALUE)
+            PsiElement(MamlTokenType.IDENTIFIER)('someIdentifier')
+      PsiElement(MamlTokenType.RBRACKET)(']')

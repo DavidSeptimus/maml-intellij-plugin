@@ -1,15 +1,17 @@
 package com.davidseptimus.maml.annotators
 
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.davidseptimus.maml.testing.MamlTestData
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
  * Test suite for MamlEmptyRawStringAnnotator validating detection of empty raw strings
  * that don't contain at least one newline character.
  */
-class MamlEmptyRawStringAnnotatorTest : BasePlatformTestCase() {
+class MamlEmptyRawStringAnnotatorTest : MamlCodeInsightTestCase() {
 
-    override fun getTestDataPath(): String = "src/test/testData/annotators/emptyRawString"
+    override fun getTestDataPath(): String = MamlTestData.path("annotators/emptyRawString")
 
     // ========== Valid Raw Strings (should not trigger warning) ==========
 
@@ -63,10 +65,10 @@ class MamlEmptyRawStringAnnotatorTest : BasePlatformTestCase() {
 
     // ========== Quick Fix Tests ==========
 
+    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
     fun testQuickFixCompletelyEmpty() {
         myFixture.configureByFile("quickFixCompletelyEmpty.maml")
-        val intention = myFixture.findSingleIntention("Replace with \"\"")
-        myFixture.launchAction(intention)
+        launchWithoutPreview("INT-5", "annotator.empty.raw.string.quickfix")
         myFixture.checkResultByFile("quickFixCompletelyEmpty_after.maml")
     }
 

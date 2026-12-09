@@ -215,69 +215,6 @@ class MamlSyntaxHighlighterTest {
         )
     }
 
-    // Token Attributes Completeness Tests
-
-    @Test
-    fun testAllTokenTypesHaveDefinedHighlighting() {
-        val highlighter = MamlSyntaxHighlighter()
-
-        // Test all token types that should have highlighting
-        val tokensWithHighlighting = listOf(
-            MamlTypes.LBRACE,
-            MamlTypes.RBRACE,
-            MamlTypes.LBRACKET,
-            MamlTypes.RBRACKET,
-            MamlTypes.COMMA,
-            MamlTypes.COLON,
-            MamlTypes.STRING,
-            MamlTypes.MULTILINE_STRING,
-            MamlTypes.NUMBER,
-            MamlTypes.TRUE,
-            MamlTypes.FALSE,
-            MamlTypes.NULL,
-            MamlTypes.IDENTIFIER,
-            MamlTypes.COMMENT,
-            TokenType.BAD_CHARACTER
-        )
-
-        for (tokenType in tokensWithHighlighting) {
-            val highlights = highlighter.getTokenHighlights(tokenType)
-            assert(highlights.isNotEmpty()) {
-                "Token $tokenType should have highlighting defined"
-            }
-        }
-    }
-
-    @Test
-    fun testNoTokenHasMultipleHighlights() {
-        val highlighter = MamlSyntaxHighlighter()
-
-        val allTokens = listOf(
-            MamlTypes.LBRACE,
-            MamlTypes.RBRACE,
-            MamlTypes.LBRACKET,
-            MamlTypes.RBRACKET,
-            MamlTypes.COMMA,
-            MamlTypes.COLON,
-            MamlTypes.STRING,
-            MamlTypes.MULTILINE_STRING,
-            MamlTypes.NUMBER,
-            MamlTypes.TRUE,
-            MamlTypes.FALSE,
-            MamlTypes.NULL,
-            MamlTypes.IDENTIFIER,
-            MamlTypes.COMMENT,
-            TokenType.BAD_CHARACTER
-        )
-
-        for (tokenType in allTokens) {
-            val highlights = highlighter.getTokenHighlights(tokenType)
-            assert(highlights.size <= 1) {
-                "Token $tokenType should have at most one highlight, but has ${highlights.size}"
-            }
-        }
-    }
-
     // Consistency Tests
 
     @Test

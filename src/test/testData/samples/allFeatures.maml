@@ -1,0 +1,39 @@
+{
+  # Comments
+  unquoted-key: "value"
+  "quoted-key": 123
+  "key with spaces": true
+
+  # Different value types
+  string: "hello"
+  escapes: "tab\t quote\" backslash\\ star\u{2605}"
+  multiline: """
+Multi
+line
+string
+"""
+  number: 42
+  negative: -7
+  decimal: 3.14
+  scientific: 1.5e-3
+  boolean_true: true
+  boolean_false: false
+  null_value: null
+
+  # Nested structures
+  object: {
+    nested: "value"
+  }
+  empty_object: {}
+  array: [1, 2, 3]
+  empty_array: []
+  matrix: [[1, 2], [3, 4]]
+
+  # Mixed separators and trailing commas
+  a: 1, b: 2
+  c: 3
+  d: [
+    4,
+    5,
+  ]
+}

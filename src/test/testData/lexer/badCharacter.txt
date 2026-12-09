@@ -1,0 +1,8 @@
+MamlTokenType.LBRACE ('{')
+WHITE_SPACE (' ')
+MamlTokenType.IDENTIFIER ('a')
+MamlTokenType.COLON (':')
+WHITE_SPACE (' ')
+BAD_CHARACTER ('$')
+WHITE_SPACE (' ')
+MamlTokenType.RBRACE ('}')

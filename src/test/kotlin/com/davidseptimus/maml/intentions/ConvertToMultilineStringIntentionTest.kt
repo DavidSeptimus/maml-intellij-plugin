@@ -1,46 +1,46 @@
 package com.davidseptimus.maml.intentions
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import org.junit.Test
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 
-class ConvertToMultilineStringIntentionTest : BasePlatformTestCase() {
+class ConvertToMultilineStringIntentionTest : MamlCodeInsightTestCase() {
 
-    @Test
-    fun testIntentionAvailableOnSingleLineString() {
-        myFixture.configureByText("test.maml", """
-            { text: "Hello<caret> World" }
-        """.trimIndent())
-
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Convert to raw string")
-        }
-
-        assertTrue("Intention should be available on single-line strings", intentions.isNotEmpty())
+    @KnownBroken("INT-3", note = "the space before '}' is reformatted away; this part is not in the audit")
+    fun testConvertSingleLineString() {
+        configure("""{ text: "Hello<caret> World" }""")
+        launch(TEXT)
+        myFixture.checkResult("{ text: \"\"\"Hello World\"\"\"}")
     }
 
-    @Test
-    fun testNotAvailableOnNonString() {
-        myFixture.configureByText("test.maml", """
-            { value: 12<caret>3 }
-        """.trimIndent())
-
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Convert to multiline string")
-        }
-
-        assertTrue("Intention should not be available on numbers", intentions.isEmpty())
+    fun testNotAvailableOnNumber() {
+        configure("{ value: 12<caret>3 }")
+        assertNotOffered(TEXT)
     }
 
-    @Test
-    fun testNotAvailableOnIdentifier() {
-        myFixture.configureByText("test.maml", """
-            { te<caret>xt: "value" }
-        """.trimIndent())
+    fun testNotAvailableOnIdentifierKey() {
+        configure("""{ te<caret>xt: "value" }""")
+        assertNotOffered(TEXT)
+    }
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Convert to multiline string")
-        }
+    fun testNotAvailableOnRawString() {
+        configure("{ text: \"\"\"al<caret>ready raw\"\"\" }")
+        assertNotOffered(TEXT)
+    }
 
-        assertTrue("Intention should not be available on identifiers", intentions.isEmpty())
+    @KnownBroken("INT-3", note = "the value loses its closing quote: say \"hi\" becomes say \"hi")
+    fun testEscapedQuotesChangeTheValue() {
+        configure("""{ s: "say \"hi<caret>\"" }""")
+        launch(TEXT)
+        myFixture.checkResult("{ s: \"\"\"say \"hi\"\"\"}")
+    }
+
+    @KnownBroken("INT-3", note = "offered on a quoted key, where a raw string is not a valid key")
+    fun testOfferedOnQuotedKey() {
+        configure("""{"my <caret>key": 1}""")
+        assertOffered(TEXT)
+    }
+
+    companion object {
+        private const val TEXT = "intention.convert.to.multiline.string.text"
     }
 }

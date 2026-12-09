@@ -1,10 +1,10 @@
 package com.davidseptimus.maml.formatter
 
 import com.davidseptimus.maml.lang.MamlLanguage
+import com.intellij.application.options.CodeStyle
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.codeStyle.CodeStyleSettings
-import com.intellij.psi.codeStyle.CodeStyleSettingsManager
 import com.intellij.psi.codeStyle.CommonCodeStyleSettings
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
@@ -27,9 +27,8 @@ class MamlFormatterTest : BasePlatformTestCase() {
     private lateinit var settings: CodeStyleSettings
     override fun setUp() {
         super.setUp()
-        settings = CodeStyleSettingsManager.getInstance(project).cloneSettings(
-            CodeStyleSettingsManager.getInstance(project).currentSettings
-        )
+        // The fixture installs temporary code style settings and drops them in tearDown.
+        settings = CodeStyle.getSettings(project)
         commonSettings = settings.getCommonSettings(MamlLanguage)
         mamlSettings = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         // Set defaults explicitly for test isolation
@@ -37,15 +36,6 @@ class MamlFormatterTest : BasePlatformTestCase() {
         commonSettings.KEEP_BLANK_LINES_IN_CODE = 0
         mamlSettings.OBJECT_WRAPPING = CommonCodeStyleSettings.WRAP_ALWAYS
         mamlSettings.ARRAY_WRAPPING = CommonCodeStyleSettings.WRAP_ALWAYS
-        CodeStyleSettingsManager.getInstance(project).setTemporarySettings(settings)
-    }
-
-    override fun tearDown() {
-        try {
-            CodeStyleSettingsManager.getInstance(project).dropTemporarySettings()
-        } finally {
-            super.tearDown()
-        }
     }
 
     private fun doTest(input: String, expected: String) {

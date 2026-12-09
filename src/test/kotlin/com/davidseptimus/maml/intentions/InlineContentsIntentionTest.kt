@@ -1,11 +1,9 @@
 package com.davidseptimus.maml.intentions
 
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import org.junit.Test
+import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+class InlineContentsIntentionTest : MamlCodeInsightTestCase() {
 
-class InlineContentsIntentionTest : BasePlatformTestCase() {
-
-    @Test
     fun testIntentionAvailableOnMultilineArray() {
         myFixture.configureByText(
             "test.maml", """
@@ -17,14 +15,9 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Inline contents")
-        }
-
-        assertTrue("Intention should be available on multiline arrays", intentions.isNotEmpty())
+        assertOffered(TEXT)
     }
 
-    @Test
     fun testIntentionAvailableOnMultilineObject() {
         myFixture.configureByText(
             "test.maml", """
@@ -35,14 +28,9 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Inline contents")
-        }
-
-        assertTrue("Intention should be available on multiline objects", intentions.isNotEmpty())
+        assertOffered(TEXT)
     }
 
-    @Test
     fun testInlineSimpleArray() {
         myFixture.configureByText(
             "test.maml", """
@@ -54,16 +42,10 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Inline contents")
-        }
-
-        assertNotNull("Inline contents intention should be available", intention)
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult("{ items: [1, 2, 3] }")
     }
 
-    @Test
     fun testInlineSimpleObject() {
         myFixture.configureByText(
             "test.maml", """
@@ -74,16 +56,10 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Inline contents")
-        }
-
-        assertNotNull("Inline contents intention should be available", intention)
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult("{ config: {a: 1, b: 2} }")
     }
 
-    @Test
     fun testInlineNestedContainers() {
         myFixture.configureByText(
             "test.maml", """
@@ -97,12 +73,7 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Inline contents")
-        }
-
-        assertNotNull("Inline contents intention should be available", intention)
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult(
             """
             { config: {
@@ -113,7 +84,6 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         )
     }
 
-    @Test
     fun testInlineArrayWithNestedArrays() {
         myFixture.configureByText(
             "test.maml", """
@@ -126,16 +96,10 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intention = myFixture.availableIntentions.firstOrNull {
-            it.text.contains("Inline contents")
-        }
-
-        assertNotNull("Inline contents intention should be available", intention)
-        myFixture.launchAction(intention!!)
+        launch(TEXT)
         myFixture.checkResult("{ matrix: [[1, 2], [3, 4]] }")
     }
 
-    @Test
     fun testNotAvailableOnEmptyArray() {
         myFixture.configureByText(
             "test.maml", """
@@ -143,14 +107,9 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Inline contents")
-        }
-
-        assertTrue("Intention should not be available on empty arrays", intentions.isEmpty())
+        assertNotOffered(TEXT)
     }
 
-    @Test
     fun testNotAvailableOnPrimitiveValue() {
         myFixture.configureByText(
             "test.maml", """
@@ -158,10 +117,17 @@ class InlineContentsIntentionTest : BasePlatformTestCase() {
         """.trimIndent()
         )
 
-        val intentions = myFixture.availableIntentions.filter {
-            it.text.contains("Inline contents")
-        }
+        assertNotOffered(TEXT)
+    }
 
-        assertTrue("Intention should not be available on primitive values", intentions.isEmpty())
+    @KnownBroken("INT-2", note = "the end-of-line and standalone comments are deleted")
+    fun testInlineDeletesComments() {
+        configure("{\n  <caret>a: 1, # note a\n  # standalone\n  b: 2\n}")
+        launch(TEXT)
+        myFixture.checkResult("{a: 1, b: 2}")
+    }
+
+    companion object {
+        private const val TEXT = "intention.inline.contents.text"
     }
 }

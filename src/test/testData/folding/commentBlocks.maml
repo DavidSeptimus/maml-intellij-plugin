@@ -1,0 +1,8 @@
+<fold text='# File header...' expand='true'># File header
+# spanning three
+# lines</fold>
+<fold text='{...}' expand='true'>{
+  a: 1
+  # single comment
+  b: 2
+}</fold>

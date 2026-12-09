@@ -1,0 +1,1 @@
+MamlTokenType.NUMBER ('1.23')

@@ -1,0 +1,11 @@
+<fold text='{...}' expand='true'>{
+  server: <fold text='{...}' expand='true'>{
+    host: "localhost"
+    ports: <fold text='[...]' expand='true'>[
+      80
+      443
+    ]</fold>
+  }</fold>
+  inline: { a: 1, b: [1, 2] }
+  empty: {}
+}</fold>

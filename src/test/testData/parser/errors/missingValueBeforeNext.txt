@@ -1,0 +1,23 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement(MamlTokenType.LBRACE)('{')
+      PsiWhiteSpace(' ')
+      MamlMembersImpl(MEMBERS)
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(MamlTokenType.IDENTIFIER)('a')
+          PsiElement(MamlTokenType.COLON)(':')
+          PsiErrorElement:<value> expected, got ','
+            <empty list>
+        PsiElement(MamlTokenType.COMMA)(',')
+        PsiWhiteSpace(' ')
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(MamlTokenType.IDENTIFIER)('b')
+          PsiElement(MamlTokenType.COLON)(':')
+          PsiWhiteSpace(' ')
+          MamlValueImpl(VALUE)
+            PsiElement(MamlTokenType.NUMBER)('2')
+      PsiWhiteSpace(' ')
+      PsiElement(MamlTokenType.RBRACE)('}')

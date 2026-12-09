@@ -1,0 +1,7 @@
+{
+  one: """single line"""
+  many: """
+line 1
+  line 2 with "quotes" and \\ backslash
+"""
+}

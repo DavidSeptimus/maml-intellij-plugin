@@ -1,0 +1,16 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlArrayImpl(ARRAY)
+      PsiElement(MamlTokenType.LBRACKET)('[')
+      MamlItemsImpl(ITEMS)
+        MamlValueImpl(VALUE)
+          PsiElement(MamlTokenType.NUMBER)('1')
+        PsiElement(MamlTokenType.COMMA)(',')
+      PsiErrorElement:MamlTokenType.RBRACKET expected, got ':'
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.COLON)(':')
+  PsiElement(MamlTokenType.COMMA)(',')
+  PsiWhiteSpace(' ')
+  PsiElement(MamlTokenType.NUMBER)('3')
+  PsiElement(MamlTokenType.RBRACKET)(']')
