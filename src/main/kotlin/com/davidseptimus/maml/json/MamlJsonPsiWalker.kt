@@ -1,7 +1,9 @@
 package com.davidseptimus.maml.json
 
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.*
 import com.intellij.json.pointer.JsonPointerPosition
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.util.parentOfType
@@ -114,4 +116,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun requiresNameQuotes(): Boolean = false
 
     override fun allowsSingleQuotes(): Boolean = false
+
+    override fun isValidIdentifier(string: String, project: Project?): Boolean =
+        MamlIdentifiers.isValidUnquotedKey(string)
 }
