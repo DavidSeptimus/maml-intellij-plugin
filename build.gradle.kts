@@ -1,6 +1,8 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     id("java") // Java support
@@ -17,6 +19,12 @@ version = providers.gradleProperty("pluginVersion").get()
 // Set the JVM language level used to build the project.
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Emit metadata and stdlib calls the oldest supported IDE can load. 2025.3 (pluginSinceBuild 253)
+        // bundles kotlin-stdlib 2.2.20; keep these in step with pluginSinceBuild in gradle.properties.
+        languageVersion = KotlinVersion.KOTLIN_2_2
+        apiVersion = KotlinVersion.KOTLIN_2_2
+    }
 }
 
 // Configure project's dependencies
