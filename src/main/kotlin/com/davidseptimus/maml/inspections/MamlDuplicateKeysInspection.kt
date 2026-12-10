@@ -83,7 +83,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
 
         override fun perform(project: Project, descriptor: ProblemDescriptor): ModCommand {
             val key = descriptor.psiElement as? MamlKey ?: return ModCommand.nop()
-            val others = siblingKeys(key).filter { it != key && it.name == key.name }
+            val others = siblingKeys(key).filter { it != key && it.isNameKnown && it.name == key.name }
             others.singleOrNull()?.let { return ModCommand.select(it) }
             val document = key.containingFile.fileDocument
             val steps = others.map { other ->

@@ -112,6 +112,14 @@ Keeps formatting as-is.
 }
 ```
 
+## Known limitations
+
+- A character that MAML does not allow, glued onto a number, keyword or quoted string with no space between them
+  (`{ a: 1😂 }`, `{ "k"😂: 1 }`), is reported as a missing separator or colon at that character, not as an invalid
+  value or key across the whole word.
+- Very deep nesting, past about 120 nested objects or about 75 levels of objects holding arrays, reaches the
+  parser's recursion limit: the parser stops there and reports the rest of the file as unexpected.
+
 ## Installation
 
 1. Download the plugin from the JetBrains Marketplace

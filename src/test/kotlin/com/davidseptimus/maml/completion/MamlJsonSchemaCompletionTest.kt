@@ -50,6 +50,17 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEquals("{ type: \"my value\" }", myFixture.editor.document.text)
     }
 
+    // A raw string too: its whole text before the caret, after the opening quotes and their line break, is the prefix.
+    fun testValueWithSlashCompletesInsideRawString() {
+        bindSchema("""{ "properties": { "path": { "enum": ["/usr/local", "my value"] } } }""")
+        configure("{ path: \"\"\"/usr/lo<caret>\"\"\" }")
+        myFixture.completeBasic()
+        assertEquals("{ path: \"\"\"/usr/local\"\"\" }", myFixture.editor.document.text)
+        configure("{ path: \"\"\"\nmy v<caret>\"\"\" }")
+        myFixture.completeBasic()
+        assertEquals("{ path: \"\"\"\nmy value\"\"\" }", myFixture.editor.document.text)
+    }
+
     fun testBooleanValuesAreOfferedOnce() {
         bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
         configure("{ flag: <caret> }")

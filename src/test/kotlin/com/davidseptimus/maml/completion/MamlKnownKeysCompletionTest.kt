@@ -90,4 +90,18 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         myFixture.completeBasic()
         myFixture.checkResult("{\n  inner: { 200: 1 }\n  200: <caret>\n}")
     }
+
+    // The unclosed key runs to the end of the line; completing it closes the quote and keeps the rest of the line.
+    fun testUnclosedQuotedKeyKeepsTheRestOfTheLine() {
+        myFixture.configureByText("test.maml", "{ name: 1, other: { \"na<caret>: 1 } }")
+        myFixture.completeBasic()
+        assertEquals("{ name: 1, other: { \"name\": 1 } }", myFixture.editor.document.text)
+    }
+
+    // After a bare word on the same line the parser does not read a keyword key, so completion quotes it.
+    fun testKeywordKnownKeyIsQuotedWhereItWouldNotParse() {
+        myFixture.configureByText("test.maml", "{ true: 0, x: { a: foo t<caret>: 1 } }")
+        myFixture.completeBasic()
+        assertEquals("{ true: 0, x: { a: foo \"true\": 1 } }", myFixture.editor.document.text)
+    }
 }

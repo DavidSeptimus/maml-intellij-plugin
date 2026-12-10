@@ -25,7 +25,7 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
         if (element !is MamlKey || element.name == newName) return
         val renamedObjects = (MamlPsiUtil.keysAtSamePath(element) + element).mapNotNullTo(LinkedHashSet()) { it.parent?.parent as? MamlObject }
         for (obj in renamedObjects) {
-            val existing = MamlPsiUtil.propertyKeys(obj).firstOrNull { it.name == newName } ?: continue
+            val existing = MamlPsiUtil.propertyKeys(obj).firstOrNull { it.isNameKnown && it.name == newName } ?: continue
             conflicts.putValue(
                 existing,
                 MamlBundle.message("refactoring.rename.conflict.key.exists", MamlStringUtil.escape(newName)),

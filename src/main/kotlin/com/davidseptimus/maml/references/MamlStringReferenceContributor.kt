@@ -21,8 +21,10 @@ import com.intellij.util.ProcessingContext
 
 /**
  * References in string values, over their content ([MamlStringManipulator]): a web reference for a URL, and
- * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A relative path starts at the
- * file's directory, an absolute one at the root of the file system.
+ * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A slash-separated word with no file
+ * extension and no `./`, `../`, `/` or drive in front (`text/html`) is a path only when its first part exists next to
+ * the MAML file ([isExplicitPath]). A relative path starts at the file's directory, an absolute one at the root of the
+ * file system.
  */
 class MamlStringReferenceContributor : PsiReferenceContributor() {
 
@@ -41,12 +43,16 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             }
             val range = ElementManipulators.getValueTextRange(element)
             val content = range.substring(element.text)
-            if (GlobalPathReferenceProvider.isWebReferenceUrl(content)) return arrayOf(WebReference(element, range, content))
+            // A URL opens as its value, escapes decoded: `\u{20}` is a space and `\"` a quote.
+            val url = (element as MamlValue).stringValue ?: content
+            if (GlobalPathReferenceProvider.isWebReferenceUrl(url)) return arrayOf(WebReference(element, range, url))
 
             val schemeLength = if (content.startsWith(FILE_SCHEME)) FILE_SCHEME.length else 0
             val path = content.substring(schemeLength)
             // During completion the path holds the completion's placeholder, which ends in a space.
-            if (!isPathLike(path.replace(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED, "").trimEnd())) return PsiReference.EMPTY_ARRAY
+            val typed = path.replace(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED, "").trimEnd()
+            if (!isPathLike(typed)) return PsiReference.EMPTY_ARRAY
+            if (schemeLength == 0 && !isExplicitPath(typed) && !firstSegmentExists(element, typed)) return PsiReference.EMPTY_ARRAY
             // A drive (C:/data, or /C:/data in a file: URL) is the root; the references start at the '/' after it.
             val drive = DRIVE.find(path)?.groups?.get(1)
             val pathStart = drive?.range?.last?.plus(1) ?: 0
@@ -97,5 +103,20 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
         fun isPathLike(text: String): Boolean =
             text.isNotBlank() && "://" !in text && text.none { it == '\\' || it.isISOControl() } &&
                 ('/' in text || FILE_EXTENSION.containsMatchIn(text))
+
+        private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")
+
+        /**
+         * Whether path-like [text] is a path whatever exists on disk: it starts with `./`, `../`, `/` or a drive, or
+         * ends in a file extension. Other slash-separated words (`text/html`, `utf-8/strict`) are paths only when
+         * [firstSegmentExists].
+         */
+        fun isExplicitPath(text: String): Boolean = EXPLICIT_START.containsMatchIn(text) || FILE_EXTENSION.containsMatchIn(text)
+
+        /** Whether the part of [text] before its first `/` names a file or folder next to the MAML file of [element]. */
+        private fun firstSegmentExists(element: PsiElement, text: String): Boolean {
+            val directory = element.containingFile.originalFile.virtualFile?.parent ?: return false
+            return directory.findChild(text.substringBefore('/')) != null
+        }
     }
 }

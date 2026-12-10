@@ -63,6 +63,13 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         }
     }
 
+    // "\u{263a}" (lowercase hex) has no known name, so it does not collide with a key named \u{263a}.
+    fun testKeyWhoseNameIsNotKnownIsNoConflict() = doTest(
+        """{ a<caret>: 1, "\u{263a}": 2 }""",
+        """\u{263a}""",
+        """{ "\\u{263a}": 1, "\u{263a}": 2 }""",
+    )
+
     fun testInplaceRenameDecodesWhatIsTypedInsideQuotes() {
         myFixture.configureByText("test.maml", """[{ "i<caret>d": 1 }, { id: 2 }]""")
         CodeInsightTestUtil.doInlineRename(inplaceHandler(), """a\"b""", myFixture)

@@ -29,6 +29,11 @@ class MamlBreadcrumbsTest : BasePlatformTestCase() {
         assertEquals(listOf("a", "b"), crumbs("{ a: { b<caret> } }"))
     }
 
+    // Escaped, as in the structure view, so that a crumb stays on one line.
+    fun testNameWithALineBreakIsEscaped() {
+        assertEquals(listOf("x\\ny", "b"), crumbs("{ \"x\\ny\": { b<caret>: 1 } }"))
+    }
+
     private fun crumbs(text: String): List<String> {
         myFixture.configureByText("test.maml", text)
         return myFixture.breadcrumbsAtCaret.map { it.text }

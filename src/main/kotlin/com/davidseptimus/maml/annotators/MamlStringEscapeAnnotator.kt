@@ -10,6 +10,7 @@ import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import java.util.Locale
 
 
 /**
@@ -21,21 +22,27 @@ import com.intellij.psi.PsiElement
 class MamlStringEscapeAnnotator : Annotator, DumbAware {
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
-        if (element.node.elementType == MamlTypes.STRING) annotateRegularString(element, holder)
+        when (element.node.elementType) {
+            MamlTypes.STRING, MamlTypes.UNTERMINATED_STRING -> annotateRegularString(element, holder)
+        }
     }
 
     /**
-     * Annotates escape sequences in regular (single-line) strings.
+     * Annotates escape sequences in a quoted string, closed or not: an unclosed one runs to the end of its line.
      */
     private fun annotateRegularString(element: PsiElement, holder: AnnotationHolder) {
         val text = element.text
         if (!text.startsWith("\"") || text.length < 2) return
 
-        val content = text.removeSurrounding("\"")
+        val closed = element.node.elementType == MamlTypes.STRING
+        val content = if (closed) text.substring(1, text.length - 1) else text.substring(1)
         var i = 0
 
         while (i < content.length) {
-            if (content[i] == '\\' && i + 1 < content.length) {
+            if (MamlStringUtil.isControlCharacter(content[i])) {
+                annotateControlCharacter(element, i + 1, holder)
+                i++
+            } else if (content[i] == '\\' && i + 1 < content.length) {
                 // Check if it's a valid escape
                 when (val nextChar = content[i + 1]) {
                     !in MamlStringUtil.ESCAPE_CHARS -> {
@@ -62,6 +69,16 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 i++
             }
         }
+    }
+
+    /** Reports the control character at [offsetInToken], which the lexer keeps inside the string. */
+    private fun annotateControlCharacter(element: PsiElement, offsetInToken: Int, holder: AnnotationHolder) {
+        val start = element.textRange.startOffset + offsetInToken
+        val code = String.format(Locale.ROOT, "U+%04X", element.text[offsetInToken].code)
+        holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.control.character", code))
+            .range(TextRange(start, start + 1))
+            .withFix(MamlEscapeControlCharacterQuickFix(element, offsetInToken))
+            .create()
     }
 
     /**
@@ -97,14 +114,15 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return index + 2
         }
 
-        // Find closing brace, but stop at whitespace, a quote or the next escape (these indicate the escape is malformed)
+        // Find closing brace, but stop at whitespace, a quote or the next escape (these indicate the escape is malformed).
+        // MamlHighlightingLexer stops at the same characters.
         var closingBraceIndex = index + 3
         while (closingBraceIndex < content.length) {
             val ch = content[closingBraceIndex]
             if (ch == '}') {
                 break
             }
-            if (ch.isWhitespace() || ch == '"' || ch == '\'' || ch == '\\') {
+            if (ch.isWhitespace() || ch == '"' || ch == '\\') {
                 break
             }
             closingBraceIndex++

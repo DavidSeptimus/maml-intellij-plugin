@@ -1,7 +1,6 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.psi.*
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlParsingTestCase
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -278,6 +277,18 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNotNull("Expected an array", array)
     }
 
+    // The known limit in the README: past about 120 nested objects, or about 75 levels of objects holding arrays, the
+    // parser's recursion guard stops it and the rest is reported as unexpected.
+    fun testNestingLimit() {
+        fun firstFailing(open: String, close: String) = (1..300).firstOrNull { n ->
+            errorsIn(parse(open.repeat(n) + "1" + close.repeat(n))).isNotEmpty()
+        }
+        val objects = firstFailing("{ a: ", " }")
+        assertTrue("objects stop at $objects levels", objects != null && objects in 110..140)
+        val mixed = firstFailing("{ a: [", "] }")
+        assertTrue("objects holding arrays stop at $mixed levels", mixed != null && mixed in 65..90)
+    }
+
     fun testDeeplyNestedStructure() {
         val file = parse("{ a: { b: { c: [1, 2, { d: \"value\" }] } } }")
         assertNoErrors(file)
@@ -461,9 +472,9 @@ class MamlParserTest : MamlParsingTestCase() {
     }
 
     // A ']' in an object inside an array is read as closing the array: the object is left unclosed and the
-    // members after the ']' fall out of it. Telling an extra ']' from the array's closer needs a lookahead
+    // members after the ']' fall out of it. That is one valid reading of input that is already broken, and the
+    // intended behaviour (owner, 2026-12-10). Telling an extra ']' from the array's closer would need a lookahead
     // over the rest of the file; three review rounds on one (#39) kept finding cases it got wrong or made slow.
-    @KnownBroken("PAR-1", note = "should keep name: an extra ']' in an object inside an array closes the array")
     fun testStrayBracketInObjectInArrayClosesTheArray() {
         val file = parse("[\n  {\n    tags: [1, 2]]\n    name: \"x\"\n  }\n]")
         assertEquals(listOf("tags"), memberKeys(file))

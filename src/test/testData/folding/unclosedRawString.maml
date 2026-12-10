@@ -1,0 +1,4 @@
+<fold text='{...}' expand='true'>{
+  notes: <fold text='"""first line...' expand='true'>"""first line
+second line
+}</fold></fold>

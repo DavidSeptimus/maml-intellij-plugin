@@ -92,10 +92,30 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
         """.trimIndent(),
     )
 
+    // An apostrophe is an ordinary character in MAML, so an unclosed \u{ does not stop at one.
+    fun testUnicodeEscapeDoesNotStopAtAnApostrophe() = doTest(
+        "\"\\u{41'}\"",
+        """
+        STRING ('"')
+        INVALID_UNICODE_ESCAPE_TOKEN ('\u{41'}')
+        STRING ('"')
+        """.trimIndent(),
+    )
+
     // A character outside the BMP after a backslash is one escape, not half of one.
     fun testEscapedSurrogatePairIsOneToken() = doTest(
         "\"\\\uD83D\uDE00a\"",
         "STRING ('\"')\nINVALID_CHARACTER_ESCAPE_TOKEN ('\\\uD83D\uDE00')\nSTRING ('a\"')",
+    )
+
+    // A string with no closing quote is split too; its text keeps the unclosed string's type.
+    fun testUnclosedString() = doTest(
+        "\"a\\n\\q",
+        """
+        UNTERMINATED_STRING ('"a')
+        VALID_STRING_ESCAPE_TOKEN ('\n')
+        INVALID_CHARACTER_ESCAPE_TOKEN ('\q')
+        """.trimIndent(),
     )
 
     // Keys are strings too; raw strings have no escapes.
@@ -134,6 +154,27 @@ class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
             }
         }
         assertEquals(12, invalid.size)
+        assertEquals(invalid, errors)
+    }
+
+    // The same holds in strings with no closing quote, whose own error is not an escape error.
+    fun testInvalidEscapesInUnclosedStrings() {
+        val text = "[\n  \"a\\q\n  \"\\u{zz} \\u{41'}\n  \"ok\\n\n]"
+        myFixture.configureByText("test.maml", text)
+        val errors = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.ERROR)
+            .filter { it.forcedTextAttributesKey == MamlTokenAttributes.INVALID_ESCAPE }
+            .map { it.startOffset to it.endOffset }
+        val lexer = MamlHighlightingLexer()
+        lexer.start(text)
+        val invalid = buildList {
+            while (lexer.tokenType != null) {
+                if (MamlSyntaxHighlighter().getTokenHighlights(lexer.tokenType).contentEquals(arrayOf(MamlTokenAttributes.INVALID_ESCAPE))) {
+                    add(lexer.tokenStart to lexer.tokenEnd)
+                }
+                lexer.advance()
+            }
+        }
+        assertEquals(3, invalid.size)
         assertEquals(invalid, errors)
     }
 }

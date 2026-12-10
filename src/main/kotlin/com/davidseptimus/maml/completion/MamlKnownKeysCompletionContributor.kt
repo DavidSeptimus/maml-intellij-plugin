@@ -107,11 +107,14 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
 
             // Add completion items for each available key
             // Key names are decoded; the lookup string is the escaped form, which is what is typed inside quotes.
+            // Typed unquoted, a name stays unquoted only where it parses as a key: the colon is added if missing.
             for (key in availableKeys.sorted()) {
+                val escaped = MamlStringUtil.escape(key)
+                val unquoted = currentKey != null && MamlIdentifiers.unquotedKeyTokenType(key, currentKey, hasColon = true) != null
                 result.addElement(
-                    LookupElementBuilder.create(MamlStringUtil.escape(key))
+                    LookupElementBuilder.create(escaped)
                         .withTypeText(MamlBundle.message("completion.type.known.key"))
-                        .withInsertHandler(QuoteAwareInsertHandler())
+                        .withInsertHandler(QuoteAwareInsertHandler(if (unquoted) key else "\"$escaped\""))
                 )
             }
         }
@@ -124,11 +127,13 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
  *
  * Handles cases like:
  * - "he<caret>" -> "hello" instead of ""hello""
- * - "he<caret> -> "hello" (adds closing quote for unclosed strings)
+ * - "he<caret> -> "hello" (adds closing quote for unclosed strings, and keeps the rest of the line)
  * - Adds colon + spacing when completing a new key
  * - Doesn't add colon if one already exists (when modifying existing key-value pair)
+ *
+ * [unquotedKeyText] is the key as written where it was typed without quotes: the name, or the name in quotes.
  */
-private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
+private class QuoteAwareInsertHandler(private val unquotedKeyText: String) : InsertHandler<LookupElement> {
     override fun handleInsert(context: InsertionContext, item: LookupElement) {
         val editor = context.editor
         val document = editor.document
@@ -155,11 +160,12 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
                     finalCaretOffset = quoteStartOffset + item.lookupString.length + 1
                 }
 
-                // Case 2: Unterminated string "hello
+                // Case 2: Unterminated string "hello. The token runs to the end of the line, so only the text typed
+                // before the caret and the rest of an identifier the caret was inside are replaced.
                 tokenNode.elementType == MamlTypes.UNTERMINATED_STRING -> {
-                    // Replace the content after the opening quote
                     val quoteStartOffset = tokenStartOffset + 1
-                    document.replaceString(quoteStartOffset, tokenEndOffset, item.lookupString)
+                    val identifierEnd = context.offsetMap.getOffset(CompletionInitializationContext.IDENTIFIER_END_OFFSET)
+                    document.replaceString(quoteStartOffset, maxOf(context.tailOffset, identifierEnd), item.lookupString)
                     // Add the closing quote
                     document.insertString(quoteStartOffset + item.lookupString.length, "\"")
                     finalCaretOffset = quoteStartOffset + item.lookupString.length + 1
@@ -168,7 +174,7 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
                 // Case 3: Unquoted key. The lookup string is already in the document; the rest of an
                 // identifier the caret was inside (kept when completing with Enter) is replaced too.
                 else -> {
-                    val keyText = item.lookupString.let { if (MamlIdentifiers.isValidUnquotedKey(it)) it else "\"$it\"" }
+                    val keyText = unquotedKeyText
                     val identifierEnd = context.offsetMap.getOffset(CompletionInitializationContext.IDENTIFIER_END_OFFSET)
                     document.replaceString(context.startOffset, maxOf(context.tailOffset, identifierEnd), keyText)
                     finalCaretOffset = context.startOffset + keyText.length

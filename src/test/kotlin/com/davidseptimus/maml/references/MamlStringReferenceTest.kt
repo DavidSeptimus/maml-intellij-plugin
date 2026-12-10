@@ -77,12 +77,30 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
     }
 
     fun testOnlyPathLikeStringsHaveFileReferences() {
+        myFixture.addFileToProject("sub/x.txt", "")
         for (text in listOf("config.json", "sub/dir", "./a", "../a/b.txt")) {
             assertTrue(text, fileReferences(text).isNotEmpty())
         }
         for (text in listOf("red", "two words", "1.5", "line\\nbreak", "C:\\\\temp\\\\a.txt", "")) {
             assertEmpty(text, fileReferences(text))
         }
+    }
+
+    // A slash-separated word with no extension and no ./, ../, / or drive in front is not a path unless its first part
+    // exists next to the MAML file.
+    fun testMimeTypesAndSimilarWordsHaveNoFileReferences() {
+        for (text in listOf("text/html", "application/json", "utf-8/strict", "a/b")) {
+            assertEmpty(text, fileReferences(text))
+        }
+        for (text in listOf("./text/html", "/text/html", "C:/text/html", "text/page.html")) {
+            assertTrue(text, fileReferences(text).isNotEmpty())
+        }
+    }
+
+    fun testSlashWordNamingAnExistingFileIsAPath() {
+        val target = myFixture.addFileToProject("text/html", "")
+        configure("{ p: \"text/ht<caret>ml\" }")
+        assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
     }
 
     fun testFileReferencesAreSoftAndInsideTheQuotes() {
@@ -98,6 +116,14 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         val reference = value().references.single()
         assertInstanceOf(reference, WebReference::class.java)
         assertEquals("https://example.org/x", reference.rangeInElement.substring(value().text))
+    }
+
+    // The reference covers the text as written, but opens the decoded value.
+    fun testUrlWithAnEscapeOpensItsValue() {
+        configure("{ site: \"https://example.org/a\\u{41}b\" }")
+        val reference = value().references.single() as WebReference
+        assertEquals("https://example.org/a\\u{41}b", reference.rangeInElement.substring(value().text))
+        assertEquals("https://example.org/aAb", reference.url)
     }
 
     fun testFileCompletionInsideAPath() {

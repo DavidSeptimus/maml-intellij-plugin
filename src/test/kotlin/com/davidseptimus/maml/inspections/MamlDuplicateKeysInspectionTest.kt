@@ -92,6 +92,14 @@ class MamlDuplicateKeysInspectionTest : MamlCodeInsightTestCase() {
         )
     }
 
+    // The third key's lowercase hex makes its name unknown; its text decodes to the same string but it is no duplicate.
+    fun testNavigateSkipsAKeyWhoseNameIsNotKnown() {
+        configure("{\n  \"\\\\u{263a}\": 1\n  \"\\\\u{2<caret>63a}\": 2\n  \"\\u{263a}\": 3\n}")
+        val action = findAction("inspection.duplicate.keys.quickfix.navigate").asModCommandAction()!!
+        val command = action.perform(ActionContext.from(myFixture.editor, myFixture.file))
+        assertFalse("only the first key is another occurrence", command is ModChooseAction)
+    }
+
     fun testDuplicatesInDifferentObjects() {
         configure("{\n  outer: {\n    name: \"John\"\n  }\n  inner: {\n    name: \"Jane\"\n  }\n}")
         assertEmpty(duplicateKeyHighlights())

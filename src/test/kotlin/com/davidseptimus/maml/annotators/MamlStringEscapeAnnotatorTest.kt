@@ -130,6 +130,14 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkResult("""{ "\u{1f4a9}": "a\u{263A}\u{1f600}" }""")
     }
 
+    // In a string with no closing quote too; the string stays unclosed.
+    fun testUppercaseHexQuickFixInUnclosedString() {
+        myFixture.configureByText("test.maml", "{ a: \"x\\u{e<caret>9}\n}")
+        myFixture.launchAction(myFixture.findSingleIntention(FIX))
+        myFixture.checkResult("{ a: \"x\\u{E9}\n}")
+        assertEquals(com.davidseptimus.maml.lang.psi.MamlTypes.UNTERMINATED_STRING, myFixture.file.findElementAt(5)!!.node.elementType)
+    }
+
     fun testUppercaseHexQuickFixInKey() {
         myFixture.configureByText("test.maml", """{ "\u{1f<caret>4a9}": 1 }""")
         myFixture.launchAction(myFixture.findSingleIntention(FIX))
@@ -204,9 +212,9 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     }
 
     fun testInvalidUnicodeMissingCloseBraceUnterminatedString() {
-        // This test is caught as an "Unterminated string literal" by the lexer before our annotator runs
+        // The string has no closing quote; its escapes are still checked
         val text =
-            """{ key: <error descr="Unterminated string literal">"'\u{123'</error><EOLError descr="'}' expected"></EOLError>"""
+            """{ key: <error descr="Unterminated string literal">"'<error descr="Invalid escape sequence: '\u{123'' (missing '}')">\u{123'</error></error><EOLError descr="'}' expected"></EOLError>"""
         myFixture.configureByText("test.maml", text.replace("\\u", "\\u"))
         myFixture.checkHighlighting()
     }
@@ -230,6 +238,41 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         val text = """{ key: "<error descr="Invalid escape sequence: '\u{GHIJ}' (invalid hex)">\u{GHIJ}</error>" }"""
         myFixture.configureByText("test.maml", text.replace("\\u", "\\u"))
         myFixture.checkHighlighting()
+    }
+
+    // An apostrophe is an ordinary character, so the escape runs to its closing brace and has an invalid digit.
+    fun testInvalidUnicodeWithAnApostrophe() {
+        val text = """{ key: "<error descr="Invalid escape sequence: '\u{41'}' (invalid hex)">\u{41'}</error>" }"""
+        myFixture.configureByText("test.maml", text)
+        myFixture.checkHighlighting()
+    }
+
+    // ========== Control characters ==========
+
+    // A DEL inside a string is one error over the character; the string keeps its closing quote.
+    fun testDelInAString() {
+        myFixture.configureByText(
+            "test.maml",
+            "{ key: \"x<error descr=\"$CONTROL_U007F\">\u007F</error>y\", other: 1 }",
+        )
+        myFixture.checkHighlighting()
+    }
+
+    fun testControlCharactersInAKey() {
+        myFixture.configureByText(
+            "test.maml",
+            "{ \"a<error descr=\"${control("U+0009")}\">\t</error>b<error descr=\"${control("U+0001")}\">\u0001</error>\": 1 }",
+        )
+        myFixture.checkHighlighting()
+    }
+
+    fun testControlCharacterQuickFix() {
+        myFixture.configureByText("test.maml", "{ key: \"a<caret>\u007Fb\tc\" }")
+        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX))
+        myFixture.checkResult("{ key: \"a\\u{7F}b\tc\" }")
+        myFixture.editor.caretModel.moveToOffset(myFixture.editor.document.text.indexOf('\t'))
+        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX))
+        myFixture.checkResult("{ key: \"a\\u{7F}b\\tc\" }")
     }
 
     fun testInvalidUnicodeSpaces() {
@@ -408,5 +451,10 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
 
     private companion object {
         val FIX = MamlBundle.message("annotator.invalid.escape.unicode.lowercase.hex.quickfix")
+        val CONTROL_FIX = MamlBundle.message("annotator.control.character.quickfix")
+
+        fun control(code: String) = MamlBundle.message("annotator.control.character", code)
+
+        val CONTROL_U007F = control("U+007F")
     }
 }
