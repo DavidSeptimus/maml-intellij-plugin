@@ -115,11 +115,15 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         removeFromList(property)
     }
 
-    /** The object [element] denotes; anything else (the file, a leaf in it) means the root object. */
+    /**
+     * The object [element] denotes: itself, a value's object, or for anything else (a leaf, the
+     * file) the nearest object around it, falling back to the root object.
+     */
     private fun objectOf(element: PsiElement): MamlObject? = when (element) {
         is MamlObject -> element
         is MamlValue -> element.`object`
-        else -> PsiTreeUtil.getChildOfType(element.containingFile, MamlValue::class.java)?.`object`
+        else -> PsiTreeUtil.getParentOfType(element, MamlObject::class.java)
+            ?: PsiTreeUtil.getChildOfType(element.containingFile, MamlValue::class.java)?.`object`
     }
 
     /**
@@ -177,7 +181,8 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
      * with it: the new element goes on the next line, after the comment.
      */
     private fun appendToList(list: PsiElement, last: PsiElement, newElement: PsiElement): PsiElement {
-        val comment = if (startsLine(last)) sameLineCommentAfter(last) else null
+        // A comment after the last element is either in the list or right after it.
+        val comment = if (startsLine(last)) sameLineCommentAfter(last)?.takeIf { it.parent == list || it.parent == list.parent } else null
         if (comment == null) {
             val added = list.addAfter(newElement, last)
             insertSeparator(list, last)
@@ -187,8 +192,8 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         if (usesCommas(list) && !PsiTreeUtil.skipWhitespacesAndCommentsForward(last).isComma()) {
             list.addAfter(createComma(project), last)
         }
-        val anchor = when {
-            comment.parent == list || PsiTreeUtil.isAncestor(last, comment, true) -> comment.parentsInside(list)
+        val anchor = when (comment.parent) {
+            list -> comment
             else -> {
                 // The comment follows the list inside the object or array; move it into the list.
                 // Removing first keeps the whitespace around the list from merging with the copies.
@@ -202,10 +207,6 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         list.addAfter(whitespace(project, "\n" + indentOf(last)), anchor)
         return added
     }
-
-    /** [this] or its ancestor that is a direct child of [list]. */
-    private fun PsiElement.parentsInside(list: PsiElement): PsiElement =
-        generateSequence(this) { it.parent }.first { it.parent == list }
 
     private fun sameLineCommentAfter(element: PsiElement): PsiComment? {
         var leaf = PsiTreeUtil.nextLeaf(element)

@@ -78,6 +78,19 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
         assertText("{\n  a: 1,\n  b: 3\n}")
     }
 
+    fun testAppendToAnUnclosedObjectWithACommentAtTheEnd() {
+        configure("{\n  a: 1 # note")
+        appendTo(rootObject(), "n", "0")
+        assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.contains("n: 0"))
+    }
+
+    fun testLeafAnchorAddsToItsOwnObject() {
+        configure("{inner: {}}")
+        val innerBrace = myFixture.file.findElementAt(myFixture.file.text.lastIndexOf("{"))!!
+        write { MamlJsonSyntaxAdapter.addProperty(innerBrace, MamlJsonSyntaxAdapter.createProperty("n", "0", project)) }
+        assertText("{inner: {n: 0}}")
+    }
+
     fun testCreatePropertyEscapesAQuotedStringValue() {
         configure("{}")
         val pair = MamlJsonSyntaxAdapter.createProperty("p", "\"a\"b\\c\"", project) as MamlKeyValue

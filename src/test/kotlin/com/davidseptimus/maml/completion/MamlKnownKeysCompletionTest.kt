@@ -55,4 +55,18 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
         assertEquals("{\n  other: { myKey: 1 }\n  myKey: 1\n}", myFixture.editor.document.text)
     }
+
+    fun testQuotedKnownKeyReplacesTheRestOfTheIdentifier() {
+        myFixture.configureByText("test.maml", "{\n  \"my key\": 1\n  inner: {\n    my<caret>old: 2\n  }\n}")
+        myFixture.completeBasic()
+        myFixture.lookup.currentItem = myFixture.lookupElements!!.single { it.lookupString == "my key" }
+        myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
+        assertEquals("{\n  \"my key\": 1\n  inner: {\n    \"my key\": 2\n  }\n}", myFixture.editor.document.text)
+    }
+
+    fun testKeywordKnownKeyIsQuoted() {
+        myFixture.configureByText("test.maml", "{\n  \"true\": 1\n  inner: {\n    tr<caret>\n  }\n}")
+        myFixture.completeBasic()
+        myFixture.checkResult("{\n  \"true\": 1\n  inner: {\n    \"true\": <caret>\n  }\n}")
+    }
 }

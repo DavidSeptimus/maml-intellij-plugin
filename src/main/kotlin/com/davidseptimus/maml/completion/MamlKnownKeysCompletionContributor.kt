@@ -134,16 +134,12 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
     override fun handleInsert(context: InsertionContext, item: LookupElement) {
         val editor = context.editor
         val document = editor.document
-        val element = context.file.findElementAt(context.startOffset)
-
-        val keyElement = element?.parent
-        if (keyElement !is MamlKey) return
-
         // Get code style settings
         val mamlSettings = CodeStyle.getCustomSettings(context.file, MamlCodeStyleSettings::class.java)
 
-        // Find the actual token (IDENTIFIER, STRING, or UNTERMINATED_STRING)
-        val tokenNode = keyElement.firstChild
+        // The token at the start of the inserted name. Unquoted, the name may no longer lex as a key
+        // (`true`, `123`, `my key`), so only quoted tokens are matched by type.
+        val tokenNode = context.file.findElementAt(context.startOffset)
 
         if (tokenNode is LeafPsiElement) {
             val tokenStartOffset = tokenNode.textRange.startOffset
@@ -171,12 +167,12 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
                     finalCaretOffset = quoteStartOffset + item.lookupString.length + 1
                 }
 
-                // Case 3: Unquoted identifier. The lookup string is already in the document, and a
-                // name that cannot stand unquoted (such as one with a space) spans several tokens;
-                // the rest of an identifier the caret was inside is replaced too.
+                // Case 3: Unquoted key. The lookup string is already in the document; the rest of an
+                // identifier the caret was inside (kept when completing with Enter) is replaced too.
                 else -> {
                     val keyText = item.lookupString.let { if (MamlIdentifiers.isValidUnquotedKey(it)) it else "\"$it\"" }
-                    document.replaceString(context.startOffset, maxOf(context.tailOffset, tokenEndOffset), keyText)
+                    val identifierEnd = context.offsetMap.getOffset(CompletionInitializationContext.IDENTIFIER_END_OFFSET)
+                    document.replaceString(context.startOffset, maxOf(context.tailOffset, identifierEnd), keyText)
                     finalCaretOffset = context.startOffset + keyText.length
                 }
             }
