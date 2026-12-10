@@ -9,6 +9,7 @@ import com.intellij.refactoring.rename.RenameHandlerRegistry
 import com.intellij.refactoring.rename.inplace.VariableInplaceRenameHandler
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.CodeInsightTestUtil
+import com.intellij.util.IncorrectOperationException
 
 /**
  * Renaming a key renames the keys at the same structural path in the same file, with array indices
@@ -105,6 +106,40 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
     // The template would write the decoded name over the escaped text, so the dialog is used instead.
     fun testEscapedKeyIsRenamedInTheDialog() {
         myFixture.configureByText("test.maml", """{ "a\"<caret>b": 1 }""")
+        assertFalse(RenameHandlerRegistry.getInstance().getRenameHandler(dataContext()) is VariableInplaceRenameHandler)
+    }
+
+    // "\\u{263a}" and "\u{263a}" both read as the name \u{263a}, but only the first is a valid key.
+    fun testKeyWithAnInvalidEscapeIsNotAUsage() = doTest(
+        """[{ "\\u{2<caret>63a}": 1 }, { "\u{263a}": 2 }]""",
+        "x",
+        """[{ "x": 1 }, { "\u{263a}": 2 }]""",
+    )
+
+    fun testRenamingAKeyWithAnInvalidEscapeChangesNothing() {
+        val before = """[{ "\u{2<caret>63a}": 1 }, { "\\u{263a}": 2 }]"""
+        myFixture.configureByText("test.maml", before)
+        val error = runCatching { myFixture.renameElementAtCaret("x") }.exceptionOrNull()
+        assertInstanceOf(error?.cause, IncorrectOperationException::class.java)
+        assertResult(before.replace("<caret>", ""))
+    }
+
+    // The parents read as the same name, but only the second is a valid key, so the paths differ.
+    fun testKeyUnderAParentWithAnInvalidEscapeIsNotAUsage() = doTest(
+        """[{ "\\u{263a}": { <caret>x: 1 } }, { "\u{263a}": { x: 2 } }]""",
+        "y",
+        """[{ "\\u{263a}": { y: 1 } }, { "\u{263a}": { x: 2 } }]""",
+    )
+
+    // Inside quotes the typed text is MAML; an invalid escape in it is not a name.
+    fun testInplaceRenameRefusesAnInvalidEscape() {
+        myFixture.configureByText("test.maml", """{ "i<caret>d": 1 }""")
+        CodeInsightTestUtil.doInlineRename(inplaceHandler(), """a\u{263a}""", myFixture)
+        assertResult("""{ "id": 1 }""")
+    }
+
+    fun testKeyWithAnInvalidEscapeIsNotRenamedInPlace() {
+        myFixture.configureByText("test.maml", """{ "a<caret>\u{263a}": 1 }""")
         assertFalse(RenameHandlerRegistry.getInstance().getRenameHandler(dataContext()) is VariableInplaceRenameHandler)
     }
 

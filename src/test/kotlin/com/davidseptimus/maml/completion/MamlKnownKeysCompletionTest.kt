@@ -30,6 +30,13 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         assertDoesntContain(variants, "abc: 1 }")
     }
 
+    fun testKeyWithAnInvalidEscapeIsNotOffered() {
+        myFixture.configureByText("test.maml", "[\n  { \"a\\u{263a}\": 1 }\n  { name: 1 }\n  { <caret> }\n]")
+        val variants = completionVariants()
+        assertContainsElements(variants, "name")
+        assertEmpty(variants.filter { it.startsWith("a") || it.startsWith("\"a") })
+    }
+
     fun testExcludeUniqueCurrentKey() {
         myFixture.testCompletionVariants("excludeUniqueCurrentKey.maml", "uniqueKeyWithSuffix", "uniqueKeyWithSuffix2")
     }

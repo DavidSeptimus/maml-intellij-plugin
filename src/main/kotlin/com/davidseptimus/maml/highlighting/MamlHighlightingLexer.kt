@@ -49,11 +49,6 @@ class MamlHighlightingLexer : LayeredLexer(MamlLexerAdapter()) {
     }
 }
 
-/**
- * The escapes of a quoted string: `\"`, `\\`, `\n`, `\r`, `\t` and `\u{X}`, where X is 1 to 6 hex digits naming
- * a Unicode scalar value. An unclosed `\u{` runs to the next whitespace, quote or backslash, as the annotator's
- * error does.
- */
 private class MamlStringLiteralLexer : StringLiteralLexer('"', MamlTypes.STRING, false, null, false, false) {
 
     override fun getTokenType(): IElementType? {

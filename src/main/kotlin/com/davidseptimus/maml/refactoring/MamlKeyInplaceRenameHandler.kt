@@ -3,6 +3,7 @@ package com.davidseptimus.maml.refactoring
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.util.MamlStringUtil
+import com.intellij.lang.Language
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.command.impl.StartMarkAction
 import com.intellij.openapi.util.TextRange
@@ -45,6 +46,9 @@ private class MamlKeyInplaceRenamer(
     /** The text inside a quoted key's quotes, as for its usages; the template would otherwise replace the quotes too. */
     override fun getRangeToRename(element: PsiElement): TextRange =
         if (element.elementType == MamlTypes.STRING) TextRange(1, element.textLength - 1) else super.getRangeToRename(element)
+
+    override fun isIdentifier(newName: String?, language: Language?): Boolean =
+        super.isIdentifier(newName, language) && (!quoted || MamlStringUtil.quotedStringValue("\"$newName\"") != null)
 
     override fun performRefactoringRename(newName: String, markAction: StartMarkAction) {
         super.performRefactoringRename(if (quoted) MamlStringUtil.unescape(newName) else newName, markAction)

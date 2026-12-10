@@ -12,7 +12,7 @@ class MamlStringEscapeTest {
 
     @Test
     fun unescapeKeepsMalformedEscapes() {
-        val malformed = "\\x \\u \\u{} \\u{1234567} \\u{GG} \\u{D800} \\u{110000} \\u{12"
+        val malformed = "\\x \\u \\u{} \\u{1234567} \\u{GG} \\u{263a} \\u{D800} \\u{110000} \\u{12"
         assertEquals(malformed, MamlStringUtil.unescape(malformed))
     }
 

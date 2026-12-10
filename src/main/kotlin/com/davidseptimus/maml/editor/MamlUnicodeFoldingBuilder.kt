@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.editor
 
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.lang.ASTNode
 import com.intellij.lang.folding.FoldingBuilderEx
 import com.intellij.lang.folding.FoldingDescriptor
@@ -88,8 +89,8 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
     /**
      * A run of consecutive `\u{...}` escapes: where it ends, the characters of its valid escapes, and whether
-     * it is folded (it has a character worth showing). An escape with a closing brace but invalid digits stays
-     * in the run; one without a closing brace ends it.
+     * it is folded (it has a character worth showing). An invalid escape ends the run, so a fold never hides
+     * one.
      */
     private class EscapeRun(val end: Int, val text: String, val foldable: Boolean)
 
@@ -100,14 +101,10 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
             var renderable = false
             var i = start
             while (content.startsWith("\\u{", i)) {
-                val closingBraceIndex = content.indexOf('}', i + 3)
-                if (closingBraceIndex == -1) break
-                val codePoint = parseUnicodeEscape(content.substring(i + 3, closingBraceIndex))
-                if (codePoint != null) {
-                    codePoints.add(codePoint)
-                    if (shouldFoldCodePoint(codePoint)) renderable = true
-                }
-                i = closingBraceIndex + 1
+                val (codePoint, end) = MamlStringUtil.unicodeEscapeAt(content, i) ?: break
+                codePoints.add(codePoint)
+                if (shouldFoldCodePoint(codePoint)) renderable = true
+                i = end
             }
             return EscapeRun(i, String(codePoints.toIntArray(), 0, codePoints.size), renderable)
         }
@@ -116,19 +113,6 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
         fun isEscapeFold(region: FoldRegion, text: CharSequence): Boolean {
             val run = escapeRun(text, 0)
             return run.foldable && run.end == text.length && run.text == region.placeholderText
-        }
-
-        /**
-         * Parse a hex string into a valid Unicode code point.
-         * Returns null if the escape is invalid.
-         */
-        private fun parseUnicodeEscape(hexDigits: String): Int? {
-            if (hexDigits.isEmpty() || hexDigits.length > 6) return null
-            if (!hexDigits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
-
-            val codePoint = hexDigits.toInt(16)
-            // Valid Unicode code point range (excluding surrogates)
-            return if (codePoint <= 0x10FFFF && codePoint !in 0xD800..0xDFFF) codePoint else null
         }
 
         /**

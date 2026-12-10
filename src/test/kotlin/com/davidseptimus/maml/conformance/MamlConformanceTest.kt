@@ -72,16 +72,18 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
     }
 
     private fun checkErrorCase(): CaseResult {
-        val upstream = ConformanceCorpus.upstreamLocation(case)
-        val upstreamText = if (upstream.caretColumn == null) "line ${upstream.lineNumber}" else "${upstream.lineNumber}:${upstream.caretColumn}"
+        val approved = APPROVED_DIFFERENCES[case.id]
+        val expected = approved?.location ?: ConformanceCorpus.upstreamLocation(case)
+        val expectedText = (if (expected.caretColumn == null) "line ${expected.lineNumber}" else "${expected.lineNumber}:${expected.caretColumn}") +
+            if (approved == null) " (upstream)" else " (approved difference)"
         val first = errorProblems().firstOrNull()
-            ?: return CaseResult(case, null, "no error reported; upstream reports one at $upstreamText")
+            ?: return CaseResult(case, null, "no error reported; expected one at $expectedText")
         val text = myFixture.file.text
-        val onLine = StringUtil.offsetToLineNumber(text, first.start) + 1 == upstream.lineNumber
-        val nearColumn = upstream.caretColumn == null ||
-            tokenDistance(text, first.start, StringUtil.lineColToOffset(text, upstream.lineNumber - 1, upstream.caretColumn)) <= 1
+        val onLine = StringUtil.offsetToLineNumber(text, first.start) + 1 == expected.lineNumber
+        val nearColumn = expected.caretColumn == null ||
+            tokenDistance(text, first.start, StringUtil.lineColToOffset(text, expected.lineNumber - 1, expected.caretColumn)) <= 1
         val failure = if (onLine && nearColumn) null else
-            "first error at ${upstreamPosition(first.start)} (${first.layer.label}: ${first.message}); upstream reports $upstreamText"
+            "first error at ${upstreamPosition(first.start)} (${first.layer.label}: ${first.message}); expected $expectedText"
         return CaseResult(case, first.layer, failure)
     }
 
@@ -137,31 +139,22 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
     private data class CaseResult(val case: ConformanceCase, val firstErrorLayer: Layer?, val failure: String?)
 
     private enum class Cause(val label: String) {
-        EMPTY_DOCUMENT_ACCEPTED("document without a value accepted"),
-        ESCAPE_NOT_REJECTED("escape not rejected"),
         WRONG_POSITION("error reported at a different position"),
     }
 
     private data class Broken(val cause: Cause, val reason: String)
 
+    private data class ApprovedDifference(val location: ErrorLocation, val reason: String)
+
     companion object {
 
-        private val KNOWN_BROKEN: Map<String, Broken> = mapOf(
-            "error: whitespace only" to Broken(
-                Cause.EMPTY_DOCUMENT_ACCEPTED,
-                "The grammar allows an empty file (mamlFile ::= value?). The ABNF and all five upstream parsers require a value.",
-            ),
-            "error: comment without value" to Broken(
-                Cause.EMPTY_DOCUMENT_ACCEPTED,
-                "A comment-only file parses as an empty document. The ABNF and all five upstream parsers reject it.",
-            ),
-            "error: invalid escape: lowercase hex digits not accepted" to Broken(
-                Cause.ESCAPE_NOT_REJECTED,
-                "\\u{263a} is accepted. All five upstream parsers take only 0-9 and A-F, though ABNF literals are case-insensitive.",
-            ),
-            "error: raw string without closing" to Broken(
-                Cause.WRONG_POSITION,
-                "The annotator marks the opening quotes on line 1. All five upstream parsers report the end of input on line 2.",
+        private val KNOWN_BROKEN: Map<String, Broken> = emptyMap()
+
+        private val APPROVED_DIFFERENCES: Map<String, ApprovedDifference> = mapOf(
+            "error: raw string without closing" to ApprovedDifference(
+                ErrorLocation(lineNumber = 1, caretColumn = 0),
+                "Upstream reports the end of input on line 2; the plugin marks the opening quotes. The raw string runs to " +
+                    "the end of the file, and the opening quotes show where the unclosed string starts.",
             ),
         )
 
@@ -175,6 +168,12 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
             require(repeated.isEmpty()) { "Case names repeat after numbering: $repeated" }
             val stale = KNOWN_BROKEN.keys - cases.map { it.id }.toSet()
             require(stale.isEmpty()) { "KNOWN_BROKEN names cases the corpus does not have: $stale" }
+            val notErrorCases = APPROVED_DIFFERENCES.keys - cases.filter { it.kind == CaseKind.ERROR }.map { it.id }.toSet()
+            require(notErrorCases.isEmpty()) { "APPROVED_DIFFERENCES names cases that are not error cases in the corpus: $notErrorCases" }
+            val inBoth = KNOWN_BROKEN.keys intersect APPROVED_DIFFERENCES.keys
+            require(inBoth.isEmpty()) { "Cases in both KNOWN_BROKEN and APPROVED_DIFFERENCES: $inBoth" }
+            val sameAsUpstream = cases.filter { it.id in APPROVED_DIFFERENCES && APPROVED_DIFFERENCES.getValue(it.id).location == ConformanceCorpus.upstreamLocation(it) }
+            require(sameAsUpstream.isEmpty()) { "APPROVED_DIFFERENCES gives upstream's own position for: $sameAsUpstream" }
             return cases
         }
 
@@ -188,9 +187,10 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
             for (kind in CaseKind.entries) {
                 val ofKind = results.filter { it.case.kind == kind }
                 val (listed, unlisted) = ofKind.filter { it.failure != null }.partition { it.case.id in KNOWN_BROKEN }
+                val approved = ofKind.count { it.failure == null && it.case.id in APPROVED_DIFFERENCES }
                 appendLine(
-                    "${kind.name.lowercase()}: ${ofKind.size - listed.size - unlisted.size} pass, " +
-                        "${listed.size} known-broken, ${unlisted.size} failing and not listed",
+                    "${kind.name.lowercase()}: ${ofKind.size - listed.size - unlisted.size - approved} pass, " +
+                        "$approved pass as approved differences, ${listed.size} known-broken, ${unlisted.size} failing and not listed",
                 )
                 listed.groupBy { KNOWN_BROKEN.getValue(it.case.id).cause }.forEach { (cause, group) ->
                     appendLine("  ${cause.label}: ${group.size}")
@@ -203,7 +203,8 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
             appendLine()
             appendLine("case\tlayer\tresult")
             for (result in results) {
-                appendLine("${result.case.id}\t${result.firstErrorLayer?.label ?: "-"}\t${result.failure ?: "pass"}")
+                val passText = if (result.case.id in APPROVED_DIFFERENCES) "pass (approved difference)" else "pass"
+                appendLine("${result.case.id}\t${result.firstErrorLayer?.label ?: "-"}\t${result.failure ?: passText}")
             }
         }
 

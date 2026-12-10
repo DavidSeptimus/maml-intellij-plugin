@@ -28,6 +28,12 @@ class MamlDuplicateKeysInspectionTest : MamlCodeInsightTestCase() {
         assertEquals(listOf("name@29: $message", "\"name\"@44: $message"), duplicateKeyHighlights())
     }
 
+    // "\u{263a}" has no name: it reads as \u{263a}, the name of the valid "\\u{263a}".
+    fun testKeyWithAnInvalidEscapeIsNotADuplicate() {
+        configure("{\n  \"\\u{263a}\": 1\n  \"\\\\u{263a}\": 2\n  \"\\u{263a}\": 3\n}")
+        assertEmpty(duplicateKeyHighlights())
+    }
+
     // A key typed without its colon yet is not a property (PAR-5).
     fun testKeyWithoutColonIsNotADuplicate() {
         configure("{\n  name: \"John\"\n  name\n}")

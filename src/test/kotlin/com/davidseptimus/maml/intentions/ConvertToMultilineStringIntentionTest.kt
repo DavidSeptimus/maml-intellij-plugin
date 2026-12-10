@@ -65,6 +65,11 @@ class ConvertToMultilineStringIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
+    fun testNotOfferedOnLowercaseHexEscape() {
+        configure("""{ s: "a<caret>\u{263a}" }""")
+        assertNotOffered(TEXT)
+    }
+
     fun testNotAvailableOnNumber() {
         configure("{ value: 12<caret>3 }")
         assertNotOffered(TEXT)

@@ -54,7 +54,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                         i += length
                     }
 
-                    'u' -> i = validateUnicodeScalar(content, i, element.textRange.startOffset + 1, holder)
+                    'u' -> i = validateUnicodeScalar(element, content, i, element.textRange.startOffset + 1, holder)
 
                     else -> i += 2
                 }
@@ -75,6 +75,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
      * @return the index after the escape
      */
     private fun validateUnicodeScalar(
+        element: PsiElement,
         content: String,
         index: Int,
         contentStartOffset: Int,
@@ -127,7 +128,8 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
         }
 
         // Extract hex digits
-        val hexDigits = content.substring(index + 3, closingBraceIndex)
+        val hexRange = TextRange(index + 3, closingBraceIndex)
+        val hexDigits = hexRange.substring(content)
         val escapeLength = closingBraceIndex - index + 1 // \u{...} total length
         val endOffset = startOffset + escapeLength
 
@@ -154,7 +156,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return closingBraceIndex + 1
         }
 
-        if (!hexDigits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+        if (!hexDigits.all { it in 'a'..'f' || MamlStringUtil.isEscapeHexDigit(it) }) {
             holder.newAnnotation(
                 HighlightSeverity.ERROR,
                 MamlBundle.message("annotator.invalid.escape.unicode.invalid.hex", hexDigits)
@@ -192,7 +194,18 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return closingBraceIndex + 1
         }
 
-        // Valid unicode scalar
+        // Checked last, so the fix leaves a valid escape
+        if (!hexDigits.all(MamlStringUtil::isEscapeHexDigit)) {
+            holder.newAnnotation(
+                HighlightSeverity.ERROR,
+                MamlBundle.message("annotator.invalid.escape.unicode.lowercase.hex", hexDigits)
+            )
+                .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
+                .withFix(MamlUppercaseHexQuickFix(element, hexRange.shiftRight(contentStartOffset - element.textRange.startOffset)))
+                .create()
+        }
+
         return closingBraceIndex + 1
     }
 }

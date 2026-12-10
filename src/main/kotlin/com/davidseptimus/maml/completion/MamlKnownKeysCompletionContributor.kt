@@ -75,8 +75,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
 
                 file.accept(object : MamlRecursiveElementVisitor() {
                     override fun visitElement(element: PsiElement) {
-                        // A key with no closing quote runs to the end of the line, so its name is not a key name.
-                        if (element is MamlKey && !element.isUnterminated) {
+                        if (element is MamlKey && element.isNameKnown) {
                             occurrences[element.name] = (occurrences[element.name] ?: 0) + 1
                         }
                         super.visitElement(element)

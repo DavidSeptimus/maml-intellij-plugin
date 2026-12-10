@@ -124,13 +124,15 @@ object MamlStringUtil {
         return true
     }
 
+    fun isEscapeHexDigit(c: Char): Boolean = c in '0'..'9' || c in 'A'..'F'
+
     /** Returns the code point of a valid `\u{X}` escape starting at [start] and the index after it, or null. */
     fun unicodeEscapeAt(content: CharSequence, start: Int): Pair<Int, Int>? {
         if (start + 2 >= content.length || content[start + 2] != '{') return null
         val close = content.indexOf('}', start + 3)
         if (close < 0) return null
         val hex = content.substring(start + 3, close)
-        if (hex.isEmpty() || hex.length > 6 || !hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+        if (hex.isEmpty() || hex.length > 6 || !hex.all(::isEscapeHexDigit)) return null
         val codePoint = hex.toInt(16)
         if (codePoint > Character.MAX_CODE_POINT || codePoint in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code) {
             return null
