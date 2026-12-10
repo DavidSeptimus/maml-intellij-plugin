@@ -5,13 +5,13 @@ opentest4j = "1.3.0"
 
 # Generators for the committed lexer and parser (docs/parsing/code-generation.md)
 grammarKit = "2023.3.4"
-jflex = "1.9.2"
+jflex = "1.10.17"
 
 # plugins
 changelog = "2.5.0"
-intelliJPlatform = "2.18.1"
-kotlin = "2.4.10"
-kover = "0.9.7"
+intelliJPlatform = "2.20.1"
+kotlin = "2.5.0"
+kover = "0.9.11"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
