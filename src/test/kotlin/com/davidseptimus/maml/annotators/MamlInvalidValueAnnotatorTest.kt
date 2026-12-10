@@ -1,15 +1,40 @@
 package com.davidseptimus.maml.annotators
 
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
-class MamlInvalidValueAnnotatorTest : BasePlatformTestCase() {
-
-    override fun getTestDataPath(): String = "src/test/testData"
+class MamlInvalidValueAnnotatorTest : MamlCodeInsightTestCase() {
 
     fun testPartialKeywordAnnotation() {
-        myFixture.configureByText("test.maml", "{ key: <error descr=\"Invalid value 'fa'. Did you mean 'true', 'false', or 'null'?\">fa</error> }")
+        myFixture.configureByText("test.maml", "{ key: <error descr=\"Invalid value 'fa'. Did you mean 'false'?\">fa</error> }")
         myFixture.checkHighlighting()
+    }
+
+    fun testEachKeywordPrefixNamesItsKeyword() {
+        myFixture.configureByText(
+            "test.maml",
+            "[<error descr=\"Invalid value 't'. Did you mean 'true'?\">t</error>, " +
+                "<error descr=\"Invalid value 'nul'. Did you mean 'null'?\">nul</error>, " +
+                "<error descr=\"Invalid value 'False'. Did you mean 'false'?\">False</error>]",
+        )
+        myFixture.checkHighlighting()
+    }
+
+    fun testWordThatIsNotAKeywordPrefixGetsNoSuggestion() {
+        myFixture.configureByText("test.maml", "{ mode: <error descr=\"Invalid identifier in value position: 'fast'\">fast</error> }")
+        myFixture.checkHighlighting()
+    }
+
+    fun testWrapInQuotesQuickFix() {
+        configure("{ mode: fa<caret>st }")
+        launch("annotator.invalid.value.quickfix.wrap.in.quotes")
+        myFixture.checkResult("{ mode: \"fast\" }")
+    }
+
+    fun testWrapInQuotesQuickFixInArray() {
+        configure("[1, some-<caret>word]")
+        launch("annotator.invalid.value.quickfix.wrap.in.quotes")
+        myFixture.checkResult("[1, \"some-word\"]")
     }
 
     fun testUnterminatedStringAnnotation() {

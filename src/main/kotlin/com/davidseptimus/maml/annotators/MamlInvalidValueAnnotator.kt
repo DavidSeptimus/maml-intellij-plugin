@@ -13,7 +13,8 @@ import com.intellij.psi.PsiElement
 /**
  * Annotator that highlights invalid values in MAML files.
  * This includes:
- * - Partial/incomplete keywords (e.g., "fa" instead of "false")
+ * - Partial/incomplete keywords (e.g., "fa" instead of "false"), which name the keyword they start
+ * - Other bare words, which get a fix that wraps them in quotes
  * - Unterminated strings (e.g., "hello without closing quote)
  * - Unterminated raw strings (e.g., """hello with no closing triple quote)
  * - Invalid identifiers in value positions
@@ -28,15 +29,16 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
         when (child.node.elementType) {
             MamlTypes.IDENTIFIER -> {
                 val text = child.text
-                val message = when {
-                    text.startsWith("t") || text.startsWith("f") || text.startsWith("n") ->
-                        MamlBundle.message("annotator.invalid.value.identifier", text)
-                    else ->
-                        MamlBundle.message("annotator.invalid.value.identifier.generic", text)
+                val keyword = KEYWORDS.firstOrNull { it.startsWith(text, ignoreCase = true) }
+                val message = if (keyword != null) {
+                    MamlBundle.message("annotator.invalid.value.identifier", text, keyword)
+                } else {
+                    MamlBundle.message("annotator.invalid.value.identifier.generic", text)
                 }
 
                 holder.newAnnotation(HighlightSeverity.ERROR, message)
                     .range(element.textRange)
+                    .withFix(MamlWrapInQuotesQuickFix(element))
                     .create()
             }
 
@@ -54,6 +56,10 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
                     .create()
             }
         }
+    }
+
+    private companion object {
+        val KEYWORDS = listOf("true", "false", "null")
     }
 }
 
