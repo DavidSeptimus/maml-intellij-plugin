@@ -172,10 +172,11 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
                 }
 
                 // Case 3: Unquoted identifier. The lookup string is already in the document, and a
-                // name that cannot stand unquoted (such as one with a space) spans several tokens.
+                // name that cannot stand unquoted (such as one with a space) spans several tokens;
+                // the rest of an identifier the caret was inside is replaced too.
                 else -> {
                     val keyText = item.lookupString.let { if (MamlIdentifiers.isValidUnquotedKey(it)) it else "\"$it\"" }
-                    document.replaceString(context.startOffset, context.tailOffset, keyText)
+                    document.replaceString(context.startOffset, maxOf(context.tailOffset, tokenEndOffset), keyText)
                     finalCaretOffset = context.startOffset + keyText.length
                 }
             }

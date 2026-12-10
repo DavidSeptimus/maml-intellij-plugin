@@ -25,7 +25,7 @@ import com.jetbrains.jsonSchema.impl.tree.JsonSchemaNodeExpansionRequest
  * - The platform builds string values from decoded text and inserts names and values verbatim
  *   inside a quoted string. MAML escapes them (not in a raw string, which has no escapes).
  * - Keyword and known-key suggestions still mix in. At a key, a known key the schema already
- *   offers is dropped, and so is one the object's schema does not allow.
+ *   offers is dropped, and so is one that no schema resolved for the object allows.
  */
 class MamlJsonSchemaCompletionContributor : CompletionContributor() {
     override fun fillCompletionVariants(parameters: CompletionParameters, result: CompletionResultSet) {
@@ -50,7 +50,7 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
         val objectSchemas = objectSchemas(schema, checkable!!, position)
         result.runRemainingContributors(parameters) { other ->
             val name = other.lookupElement.lookupString.removeSurrounding("\"")
-            if (name !in offeredNames && objectSchemas.all { it.allowsProperty(MamlStringUtil.unescape(name)) }) {
+            if (name !in offeredNames && (objectSchemas.isEmpty() || objectSchemas.any { it.allowsProperty(MamlStringUtil.unescape(name)) })) {
                 result.passResult(other)
             }
         }

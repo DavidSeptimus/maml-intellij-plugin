@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.completion
 
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.intellij.codeInsight.lookup.Lookup
 import com.davidseptimus.maml.testing.MamlTestData
 
 class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
@@ -45,5 +46,13 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         myFixture.configureByText("test.maml", "{\n  \"my key\": 1\n  inner: {\n    my<caret>\n  }\n}")
         myFixture.completeBasic()
         myFixture.checkResult("{\n  \"my key\": 1\n  inner: {\n    \"my key\": <caret>\n  }\n}")
+    }
+
+    fun testKnownKeyReplacesTheRestOfTheIdentifier() {
+        myFixture.configureByText("test.maml", "{\n  other: { myKey: 1 }\n  my<caret>old: 1\n}")
+        myFixture.completeBasic()
+        myFixture.lookup.currentItem = myFixture.lookupElements!!.single { it.lookupString == "myKey" }
+        myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
+        assertEquals("{\n  other: { myKey: 1 }\n  myKey: 1\n}", myFixture.editor.document.text)
     }
 }

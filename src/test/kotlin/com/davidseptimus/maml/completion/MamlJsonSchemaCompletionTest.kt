@@ -95,6 +95,26 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEquals(1, variants.count { it == "color" })
     }
 
+    fun testKnownKeyAllowedByOneAlternativeIsKept() {
+        bindSchema(
+            """
+            {
+              "properties": {
+                "o1": {
+                  "anyOf": [
+                    { "properties": { "a": {} }, "additionalProperties": false },
+                    { "patternProperties": { "^z": {} }, "additionalProperties": false }
+                  ]
+                },
+                "o2": { "type": "object" }
+              }
+            }
+            """.trimIndent()
+        )
+        configure("{\n  o2: { zed: 1 }\n  o1: {\n    <caret>\n  }\n}")
+        assertContainsElements(completionVariants(), "zed")
+    }
+
     fun testIncompletePairIsNotTakenForTheEnclosingPair() {
         bindSchema(
             """

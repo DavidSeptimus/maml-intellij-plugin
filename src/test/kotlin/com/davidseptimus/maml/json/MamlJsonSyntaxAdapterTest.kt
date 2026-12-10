@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.json
 
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
@@ -52,6 +53,29 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
         val pairs = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).toList()
         write { MamlJsonSyntaxAdapter.ensureComma(pairs[0], pairs[1]) }
         assertText("{a: 1, b: 2}")
+    }
+
+    fun testAddToTheRootObjectOfAFileThatStartsWithAComment() {
+        configure("# header\n{a: 1}")
+        write { MamlJsonSyntaxAdapter.addProperty(myFixture.file, MamlJsonSyntaxAdapter.createProperty("n", "0", project)) }
+        assertText("# header\n{a: 1, n: 0}")
+    }
+
+    fun testArrayItemIsEscapedAndFallsBackToNull() {
+        configure("{a: [1]}")
+        val array = PsiTreeUtil.findChildOfType(myFixture.file, MamlArray::class.java)!!
+        write {
+            MamlJsonSyntaxAdapter.addArrayItem(array, "\"say \"hi\"\"")
+            MamlJsonSyntaxAdapter.addArrayItem(array, "a: 1")
+        }
+        assertText("{a: [1, \"say \\\"hi\\\"\", null]}")
+    }
+
+    fun testRemoveBeforeACommaThatEndsTheLine() {
+        configure("{\n  a: 1, extra: 2,\n  b: 3\n}")
+        val extra = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).first { it.key.name == "extra" }
+        write { MamlJsonSyntaxAdapter.removeProperty(extra) }
+        assertText("{\n  a: 1,\n  b: 3\n}")
     }
 
     fun testCreatePropertyEscapesAQuotedStringValue() {

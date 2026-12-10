@@ -7,7 +7,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
-import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiParserFacade
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.source.tree.LeafPsiElement
@@ -30,18 +29,25 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
     override fun createProperty(name: String, value: String, project: Project): PsiElement {
         val key = if (MamlIdentifiers.isValidUnquotedKey(name)) name else MamlJsonPsiWalker.escapeInvalidIdentifier(name)
-        // A string default arrives wrapped in quotes but not escaped.
-        val valueText = if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+        val pair = MamlElementFactory.createKeyValue(project, key, mamlValueText(value))
+        if (pair.value != null && !hasErrors(pair)) return pair
+        return MamlElementFactory.createKeyValue(project, key, "null")
+    }
+
+    /**
+     * A string value arrives wrapped in quotes but not escaped. The platform also renders object and
+     * array defaults as YAML for languages other than JSON, and passes an empty value when the
+     * property has no type; callers fall back to `null` when the result does not parse.
+     */
+    private fun mamlValueText(value: String): String =
+        if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
             "\"" + MamlStringUtil.escape(value.substring(1, value.length - 1)) + "\""
         } else {
             value
         }
-        val pair = MamlElementFactory.createKeyValue(project, key, valueText)
-        // The platform renders object and array defaults as YAML for languages other than JSON, and
-        // passes an empty value when the property has no type; neither is a MAML value.
-        if (pair.value != null && PsiTreeUtil.findChildOfType(pair.containingFile, PsiErrorElement::class.java) == null) return pair
-        return MamlElementFactory.createKeyValue(project, key, "null")
-    }
+
+    private fun hasErrors(element: PsiElement): Boolean =
+        PsiTreeUtil.findChildOfType(element.containingFile, PsiErrorElement::class.java) != null
 
     override fun createEmptyArray(project: Project, preferInline: Boolean): PsiElement =
         MamlElementFactory.createFile(project, "[]").firstChild
@@ -49,9 +55,14 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     override fun addArrayItem(array: PsiElement, itemValue: String): PsiElement {
         val target = (array as? MamlValue)?.array ?: array as? MamlArray
             ?: throw IllegalArgumentException("Cannot add an item to a non-array element")
-        val newItems = (MamlElementFactory.createFile(array.project, "[$itemValue]").firstChild as MamlValue).array!!.items!!
+        val newItems = arrayItems(array.project, "[${mamlValueText(itemValue)}]") ?: arrayItems(array.project, "[null]")!!
         val items = target.items ?: return (target.addAfter(newItems, target.firstChild) as MamlItems).valueList.single()
         return appendToList(items, items.valueList.last(), newItems.valueList.single())
+    }
+
+    private fun arrayItems(project: Project, text: String): MamlItems? {
+        val items = (MamlElementFactory.createFile(project, text).firstChild as? MamlValue)?.array?.items ?: return null
+        return items.takeIf { it.valueList.size == 1 && !hasErrors(it) }
     }
 
     override fun removeArrayItem(item: PsiElement) {
@@ -76,7 +87,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     override fun adjustNewProperty(element: PsiElement): PsiElement = element
 
     override fun adjustPropertyAnchor(element: LeafPsiElement): PsiElement =
-        throw IncorrectOperationException("MAML properties are always inserted into an object")
+        objectOf(element) ?: throw IncorrectOperationException("No object to add a property to")
 
     /**
      * Inserts [newProperty] before [contextForInsertion] when that is a pair, or as the last pair
@@ -104,11 +115,11 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         removeFromList(property)
     }
 
+    /** The object [element] denotes; anything else (the file, a leaf in it) means the root object. */
     private fun objectOf(element: PsiElement): MamlObject? = when (element) {
         is MamlObject -> element
         is MamlValue -> element.`object`
-        is PsiFile -> (element.firstChild as? MamlValue)?.`object`
-        else -> null
+        else -> PsiTreeUtil.getChildOfType(element.containingFile, MamlValue::class.java)?.`object`
     }
 
     /**
@@ -124,10 +135,9 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         when {
             next.isComma() -> {
                 val after = whitespaceAfter(next!!)
-                if (after.isEmpty() || after.hasNewline()) {
-                    if (before.hasNewline()) before.deleteAll()
-                } else {
-                    after.deleteAll()
+                when {
+                    after.isNotEmpty() && !after.hasNewline() -> after.deleteAll()
+                    after.hasNewline() || !endsComment(before) -> before.deleteAll()
                 }
                 list.deleteChildRange(element, next)
             }
@@ -155,10 +165,12 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     private fun deleteWithWhitespaceBefore(element: PsiElement) {
         val before = whitespaceBefore(element)
         val after = whitespaceAfter(element)
-        val endsComment = before.isNotEmpty() && PsiTreeUtil.prevLeaf(before.first()) is PsiComment
-        if (endsComment && !after.hasNewline()) after.deleteAll() else before.deleteAll()
+        if (endsComment(before) && !after.hasNewline()) after.deleteAll() else before.deleteAll()
         element.delete()
     }
+
+    private fun endsComment(whitespace: List<PsiWhiteSpace>): Boolean =
+        whitespace.isNotEmpty() && PsiTreeUtil.prevLeaf(whitespace.first()) is PsiComment
 
     /**
      * Adds [newElement] after [last], the last element of [list]. A line comment after [last] stays
