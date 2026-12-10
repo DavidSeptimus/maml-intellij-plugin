@@ -1,13 +1,12 @@
 package com.davidseptimus.maml.editor
 
 import com.davidseptimus.maml.settings.MamlSettings
-import com.davidseptimus.maml.settings.MamlSettingsConfigurable
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
- * Out-of-range folding preview lengths are clamped instead of throwing on every folding pass, and the
- * settings page cannot store them (SET-1).
+ * Out-of-range folding preview lengths are clamped instead of throwing on every folding pass (SET-1).
+ * [MamlCodeFoldingOptionsProviderTest] checks that the settings page cannot store them.
  */
 class MamlFoldingPreviewLengthTest : BasePlatformTestCase() {
 
@@ -38,21 +37,6 @@ class MamlFoldingPreviewLengthTest : BasePlatformTestCase() {
             listOf("# one...", "\"\"\"alpha...\"\"\""),
             placeholders("{\n  # one two\n  # three\n  text: \"\"\"alpha beta\ngamma\"\"\"\n}")
         )
-    }
-
-    fun testSettingsPageReplacesOutOfRangeValuesOnApply() {
-        MamlSettings.getInstance().commentPreviewWords = -3
-        MamlSettings.getInstance().multilineStringPreviewWords = 500
-        val configurable = MamlSettingsConfigurable()
-        try {
-            configurable.createComponent()
-            configurable.reset()
-            configurable.apply()
-        } finally {
-            configurable.disposeUIResources()
-        }
-        assertEquals(1, MamlSettings.getInstance().commentPreviewWords)
-        assertEquals(50, MamlSettings.getInstance().multilineStringPreviewWords)
     }
 
     private fun placeholders(text: String): List<String> {
