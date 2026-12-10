@@ -33,50 +33,12 @@ object MamlSpacingUtil {
         return true
     }
 
-    /**
-     * Check if there's a comma between two elements.
-     */
-    fun hasCommaBetween(first: PsiElement, second: PsiElement): Boolean {
-        var current: PsiElement? = first.nextSibling
-        while (current != null && current != second) {
-            if (current.elementType == MamlTypes.COMMA) {
-                return true
-            }
-            current = current.nextSibling
-        }
-        return false
-    }
-
-    /**
-     * Get all consecutive element pairs in an array.
-     * Returns a list of pairs (current, next) for all adjacent values.
-     */
-    fun getArrayValuePairs(array: MamlArray): List<Pair<PsiElement, PsiElement>> {
-        val items = array.items ?: return emptyList()
-        val values = items.valueList
-        if (values.size < 2) return emptyList()
-
-        return values.zipWithNext()
-    }
-
-    /**
-     * Get all consecutive element pairs in an object.
-     * Returns a list of pairs (current, next) for all adjacent key-values.
-     */
-    fun getObjectKeyValuePairs(obj: MamlObject): List<Pair<PsiElement, PsiElement>> {
-        val members = obj.members ?: return emptyList()
-        val keyValues = members.keyValueList
-        if (keyValues.size < 2) return emptyList()
-
-        return keyValues.zipWithNext()
-    }
-
     /** The commas of [container] itself, not those of the containers nested in it. */
     fun ownCommas(container: PsiElement): List<PsiElement> =
         body(container)?.node?.getChildren(COMMA)?.map { it.psi }.orEmpty()
 
     /**
-     * The entries of [container]: values, key-values, incomplete key-values and non-empty error nodes,
+     * The entries of [container]: values, key-values and non-empty error nodes,
      * without the comments and commas between them.
      */
     fun entries(container: PsiElement): List<PsiElement> =

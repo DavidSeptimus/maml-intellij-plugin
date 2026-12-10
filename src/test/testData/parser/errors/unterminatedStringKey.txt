@@ -4,8 +4,8 @@ Maml file
       PsiElement({)('{')
       PsiWhiteSpace(' ')
       MamlMembersImpl(MEMBERS)
-        MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
-          MamlInvalidKeyImpl(INVALID_KEY)
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
             PsiElement(UNTERMINATED_STRING)('"abc: 1 }')
-      PsiErrorElement:',', <incomplete key value>, <key> or '}' expected
-        <empty list>
+          PsiErrorElement:':' expected
+            <empty list>

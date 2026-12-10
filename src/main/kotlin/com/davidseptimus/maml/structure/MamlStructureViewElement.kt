@@ -64,7 +64,7 @@ class MamlStructureViewElement(
             else -> element
         }
         return when (container) {
-            is MamlObject -> container.members?.keyValueList.orEmpty()
+            is MamlObject -> MamlPsiUtil.properties(container.members)
                 .map { MamlStructureViewElement(it) }
                 .toTypedArray()
 
@@ -85,8 +85,8 @@ class MamlStructureViewElement(
  * arrays that contain key-value pairs, as in the JSON structure view.
  */
 internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
-    is MamlObject -> !container.members?.keyValueList.isNullOrEmpty()
-    is MamlArray -> PsiTreeUtil.findChildOfType(container, MamlKeyValue::class.java) != null
+    is MamlObject -> MamlPsiUtil.properties(container.members).isNotEmpty()
+    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any(MamlPsiUtil::hasColon)
     else -> false
 }
 

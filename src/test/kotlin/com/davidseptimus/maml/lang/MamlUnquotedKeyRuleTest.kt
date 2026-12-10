@@ -2,10 +2,10 @@ package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
 import com.davidseptimus.maml.json.MamlJsonPsiWalker
+import com.davidseptimus.maml.testing.checkFileStructureIgnoringErrorText
 import com.intellij.application.options.CodeStyle
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.codeStyle.CodeStyleManager
-import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -32,7 +32,7 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
             "{\n  \"café\": 1\n  123: 2\n  -5: 3\n  \"1.5\": 4\n  true: 5\n  ok-key: 6\n  1st: 7\n}"
         )
         // The unquoted keys carry the token types a reparse gives them (NUMBER, TRUE...), not IDENTIFIER.
-        PsiTestUtil.checkFileStructure(file)
+        checkFileStructureIgnoringErrorText(file)
     }
 
     // A key without a colon parses only as a string or identifier, so 200 keeps its quotes there.
@@ -42,7 +42,7 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         val file = myFixture.configureByText("test.maml", "{\n  \"200\"\n  \"ok\"\n}")
         WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
         myFixture.checkResult("{\n  \"200\"\n  ok\n}")
-        PsiTestUtil.checkFileStructure(file)
+        checkFileStructureIgnoringErrorText(file)
     }
 
     fun testRemoveQuotesAfterMissingCommaKeepsTheMember() {
@@ -51,7 +51,7 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         val file = myFixture.configureByText("test.maml", "{ a: 1 \"200\": 2 }")
         WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
         assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.contains("200: 2"))
-        PsiTestUtil.checkFileStructure(file)
+        checkFileStructureIgnoringErrorText(file)
     }
 
     // After a bad character or a stray brace a number key would be skipped by recovery; next to a word it
@@ -63,7 +63,6 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
             "{ a: 1; \"200\": 2 }" to "\"200\"",
             "{ a: 1\"200\": 2 }" to "\"200\"",
             "{ a: 1\"b\": 2 }" to "\"b\"",
-            "{ a: 1 {\"200\": 2} }" to "\"200\"",
             "{ a: 1.\"5x\": 2 }" to "\"5x\"",
             "{ \"a\"b: 1 }" to "\"a\"",
         )
@@ -72,8 +71,18 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
             WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
             val result = myFixture.editor.document.text
             assertTrue("$text -> $result", result.contains(kept))
-            PsiTestUtil.checkFileStructure(file)
+            checkFileStructureIgnoringErrorText(file)
         }
+    }
+
+    // A stray object is parsed whole (PAR-1), so 200 is the first key of that object and stays a key.
+    fun testRemoveQuotesInAStrayObject() {
+        CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
+            MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
+        val file = myFixture.configureByText("test.maml", "{ a: 1 {\"200\": 2} }")
+        WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+        assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.contains("{200: 2}"))
+        checkFileStructureIgnoringErrorText(file)
     }
 
     fun testSchemaWalkerMatchesLexer() {

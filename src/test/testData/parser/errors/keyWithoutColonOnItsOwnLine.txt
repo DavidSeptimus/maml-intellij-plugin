@@ -1,0 +1,21 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement({)('{')
+      PsiWhiteSpace('\n  ')
+      MamlMembersImpl(MEMBERS)
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(IDENTIFIER)('myKey')
+          PsiErrorElement:':' expected, got 'other'
+            <empty list>
+        PsiWhiteSpace('\n  ')
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(IDENTIFIER)('other')
+          PsiElement(:)(':')
+          PsiWhiteSpace(' ')
+          MamlValueImpl(VALUE)
+            PsiElement(NUMBER)('1')
+      PsiWhiteSpace('\n')
+      PsiElement(})('}')

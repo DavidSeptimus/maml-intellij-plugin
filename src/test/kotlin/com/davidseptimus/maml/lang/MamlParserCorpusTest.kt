@@ -1,7 +1,16 @@
 package com.davidseptimus.maml.lang
 
-import com.davidseptimus.maml.testing.KnownBroken
+import com.davidseptimus.maml.lang.psi.MamlInvalidValue
+import com.davidseptimus.maml.lang.psi.MamlKey
+import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlValue
 import com.davidseptimus.maml.testing.MamlParsingTestCase
+import com.intellij.psi.PsiComment
+import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.SyntaxTraverser
+import com.intellij.psi.impl.source.tree.LeafPsiElement
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.util.elementType
 
 /**
  * Golden PSI dumps for well-formed MAML. Each case must also parse without error elements.
@@ -57,74 +66,108 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 }
 
 /**
- * Golden PSI dumps for malformed MAML, recording today's error elements and recovery.
+ * Golden PSI dumps for malformed MAML. Each case also checks that recovery keeps every member: each
+ * word or string followed by a colon is still a key, unless it is a value or touches the token before it
+ * (`url: http://localhost:8080`) (PAR-1). Number keys are exempt, because recovery
+ * skips a number after a bad character or an invalid value on purpose (the tail of `10.0.0.1:8080`).
  */
 class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
 
-    fun testDottedVersionNumber() = doTest()
+    private fun doCorpusTest() {
+        doTest()
+        val lost = SyntaxTraverser.psiTraverser(myFile).filter(LeafPsiElement::class.java)
+            .filter { it.elementType == MamlTypes.IDENTIFIER || it.elementType == MamlTypes.STRING }
+            .filter { PsiTreeUtil.nextVisibleLeaf(it)?.elementType == MamlTypes.COLON }
+            .filter { it.parent !is MamlKey && it.parent !is MamlValue && it.parent !is MamlInvalidValue }
+            .filter { it.prevSibling is PsiWhiteSpace || it.prevSibling is PsiComment }
+            .map { it.text }.toList()
+        assertEmpty("words followed by a colon that are not keys", lost)
+    }
 
-    fun testExtraClosingBrace() = doTest()
+    fun testArrayClosedByEnclosingBrace() = doCorpusTest()
 
-    fun testIdentifierInArray() = doTest()
+    fun testBadCharacterAsSeparator() = doCorpusTest()
 
-    fun testIncompleteKeyValue() = doTest()
+    // The key takes the array after its missing colon, so the array's ']' does not end the object.
+    fun testBracketedValueAfterMissingColonInArray() = doCorpusTest()
 
-    fun testIncompleteKeyValueWithOthers() = doTest()
+    fun testColonInArray() = doCorpusTest()
 
-    fun testLeadingPlus() = doTest()
+    fun testDoubleCommaInArray() = doCorpusTest()
 
-    fun testMissingColon() = doTest()
+    fun testDoubleCommaInObject() = doCorpusTest()
 
-    fun testMissingCommaSameLine() = doTest()
+    fun testDottedVersionNumber() = doCorpusTest()
 
-    fun testMissingValue() = doTest()
+    fun testEmptyValueBeforeKeyOnNextLine() = doCorpusTest()
 
-    fun testMissingValueBeforeNext() = doTest()
+    fun testExtraClosingBrace() = doCorpusTest()
+
+    fun testIdentifierInArray() = doCorpusTest()
+
+    fun testIncompleteKeyValue() = doCorpusTest()
+
+    fun testIncompleteKeyValueWithOthers() = doCorpusTest()
+
+    fun testKeyWithoutColonOnItsOwnLine() = doCorpusTest()
+
+    fun testLeadingPlus() = doCorpusTest()
+
+    fun testMissingColon() = doCorpusTest()
+
+    // The missing comma after a member that has its own error is still reported.
+    fun testMissingCommaAfterMemberWithError() = doCorpusTest()
+
+    fun testMissingCommaInArray() = doCorpusTest()
+
+    fun testMissingCommaSameLine() = doCorpusTest()
+
+    fun testMissingValue() = doCorpusTest()
+
+    fun testMissingValueBeforeNext() = doCorpusTest()
 
     // Recovery skips 0.1:8080 and 30:45 instead of making keys of them, and keeps next.
-    fun testBrokenValueTailIsNotAKey() = doTest()
+    fun testBrokenValueTailIsNotAKey() = doCorpusTest()
+
+    fun testNumberAfterInvalidValueIsNotAKey() = doCorpusTest()
+
+    fun testNumberKeyAfterBadCharacterIsSkipped() = doCorpusTest()
 
     // `value` is an invalid value; the numeric key and the member after it still parse (PAR-2).
-    fun testNumericKeyBetweenMembers() = doTest()
+    fun testNumericKeyBetweenMembers() = doCorpusTest()
 
-    fun testPartialKeyword() = doTest()
+    // A ']' closes the enclosing array, so the object ends there with an error.
+    fun testObjectClosedByEnclosingBracket() = doCorpusTest()
 
-    fun testTwoRootValues() = doTest()
+    fun testPartialKeyword() = doCorpusTest()
 
-    fun testUnclosedArray() = doTest()
+    // With no enclosing object, a '}' in an array is skipped and the items after it are kept.
+    fun testStrayBraceInArray() = doCorpusTest()
 
-    fun testUnclosedNested() = doTest()
+    fun testStrayBracketBeforeMember() = doCorpusTest()
 
-    fun testUnclosedObject() = doTest()
+    fun testStrayBracketInObject() = doCorpusTest()
 
-    fun testUnterminatedString() = doTest()
+    fun testStrayCharacter() = doCorpusTest()
 
-    fun testUnterminatedStringKey() = doTest()
+    // Parsed whole inside an error; b is a key of the stray object, not of the outer one.
+    fun testStrayObjectInObject() = doCorpusTest()
 
-    fun testUnterminatedRawString() = doTest()
-}
+    fun testTwoRootValues() = doCorpusTest()
 
-/**
- * Golden PSI dumps of inputs the audit found parsed wrongly. The dumps record the wrong tree on
- * purpose; the fix for each finding regenerates its dump. The file name starts with the finding ID.
- */
-class MamlParserKnownBrokenCorpusTest : MamlParsingTestCase("parser/knownBroken") {
+    fun testUnclosedArray() = doCorpusTest()
 
-    @KnownBroken("PAR-1")
-    fun testPar1ArrayClosedByBrace() = doTest()
+    fun testUnclosedNested() = doCorpusTest()
 
-    @KnownBroken("PAR-1")
-    fun testPar1ColonInArray() = doTest()
+    fun testUnclosedObject() = doCorpusTest()
 
-    @KnownBroken("PAR-1")
-    fun testPar1DoubleCommaInArray() = doTest()
+    fun testUnterminatedString() = doCorpusTest()
 
-    @KnownBroken("PAR-1")
-    fun testPar1DoubleCommaInObject() = doTest()
+    fun testUnterminatedStringKey() = doCorpusTest()
 
-    @KnownBroken("PAR-1")
-    fun testPar1ObjectClosedByBracket() = doTest()
+    fun testUnterminatedRawString() = doCorpusTest()
 
-    @KnownBroken("PAR-1")
-    fun testPar1StrayCharacter() = doTest()
+    fun testUnterminatedRawStringKey() = doCorpusTest()
+
+    fun testUnquotedUrl() = doCorpusTest()
 }

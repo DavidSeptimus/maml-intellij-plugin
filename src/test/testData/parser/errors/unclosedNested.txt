@@ -31,5 +31,5 @@ Maml file
                           PsiElement(NUMBER)('2')
                     PsiWhiteSpace(' ')
                     PsiElement(})('}')
-              PsiErrorElement:',', <value> or ']' expected
+              PsiErrorElement:']' expected
                 <empty list>

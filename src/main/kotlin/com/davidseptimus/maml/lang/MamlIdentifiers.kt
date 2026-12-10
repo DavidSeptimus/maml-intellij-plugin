@@ -1,8 +1,8 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.parser.MamlParserUtil
-import com.davidseptimus.maml.lang.psi.MamlIncompleteKeyValue
-import com.davidseptimus.maml.lang.psi.MamlMembers
+import com.davidseptimus.maml.lang.psi.MamlKeyValue
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
@@ -48,7 +48,7 @@ object MamlIdentifiers {
         val type = unquotedKeyTokenType(text) ?: return null
         if (!staysOwnToken(text, type, key)) return null
         if (type == MamlTypes.IDENTIFIER) return type
-        if (key.parent is MamlIncompleteKeyValue) return null
+        if ((key.parent as? MamlKeyValue)?.let(MamlPsiUtil::hasColon) != true) return null
         return if (startsMember(key)) type else null
     }
 
@@ -78,23 +78,18 @@ object MamlIdentifiers {
     }
 
     /**
-     * Where the parser reads a number or keyword key: as the first member, right after its own object's
-     * opening brace; after a comma that separates this object's members; or where recovery stops,
-     * which is the same test as [MamlParserUtil.afterValueOrLineBreak]. A brace or comma that recovery
-     * skipped (`{ a: 1 {"200": 2} }`) belongs to no member list and does not count.
+     * Where the parser reads a number or keyword key: as the first member, right after its object's opening
+     * brace, or where member recovery stops for one, which is [MamlParserUtil.memberBoundary]: a line break,
+     * any comma, or a complete value before it. Recovery never skips a brace (a stray object is parsed
+     * whole), so a brace before a key is always the key's own object's.
      */
     private fun startsMember(key: PsiElement): Boolean {
         var leaf: PsiElement? = PsiTreeUtil.prevLeaf(key)
-        while (leaf is PsiWhiteSpace || leaf is PsiComment) {
+        while (leaf is PsiWhiteSpace || leaf is PsiComment || leaf != null && leaf.textLength == 0) {
             if (leaf is PsiWhiteSpace && (leaf.textContains('\n') || leaf.textContains('\r'))) return true
             leaf = PsiTreeUtil.prevLeaf(leaf)
         }
         val type = leaf?.elementType ?: return true
-        val members = key.parent?.parent as? MamlMembers ?: return false
-        return when (type) {
-            MamlTypes.LBRACE -> leaf.parent == members.parent
-            MamlTypes.COMMA -> leaf.parent == members
-            else -> type in MamlParserUtil.VALUE_ENDS
-        }
+        return type == MamlTypes.LBRACE || type == MamlTypes.COMMA || type in MamlParserUtil.VALUE_ENDS
     }
 }

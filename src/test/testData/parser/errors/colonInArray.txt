@@ -1,0 +1,16 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlArrayImpl(ARRAY)
+      PsiElement([)('[')
+      MamlItemsImpl(ITEMS)
+        MamlValueImpl(VALUE)
+          PsiElement(NUMBER)('1')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        PsiErrorElement:':' unexpected
+          PsiElement(:)(':')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        MamlValueImpl(VALUE)
+          PsiElement(NUMBER)('3')
+      PsiElement(])(']')

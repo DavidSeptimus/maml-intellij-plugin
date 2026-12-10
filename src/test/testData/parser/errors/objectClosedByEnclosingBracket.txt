@@ -1,0 +1,22 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlArrayImpl(ARRAY)
+      PsiElement([)('[')
+      PsiWhiteSpace('\n  ')
+      MamlItemsImpl(ITEMS)
+        MamlValueImpl(VALUE)
+          MamlObjectImpl(OBJECT)
+            PsiElement({)('{')
+            PsiWhiteSpace(' ')
+            MamlMembersImpl(MEMBERS)
+              MamlKeyValueImpl(KEY_VALUE)
+                MamlKeyImpl(KEY)
+                  PsiElement(IDENTIFIER)('a')
+                PsiElement(:)(':')
+                PsiWhiteSpace(' ')
+                MamlValueImpl(VALUE)
+                  PsiElement(NUMBER)('1')
+            PsiErrorElement:'}' expected, got ']'
+              <empty list>
+      PsiWhiteSpace('\n')
+      PsiElement(])(']')

@@ -3,8 +3,10 @@ package com.davidseptimus.maml.refactoring
 import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.testing.checkFileStructureIgnoringErrorText
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.testFramework.PsiTestUtil
+import com.intellij.util.IncorrectOperationException
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -38,7 +40,7 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         myFixture.configureByText("test.maml", "{ a: 1 <caret>b: 2 }")
         myFixture.renameElementAtCaret("200")
         assertEquals("{ a: 1 200: 2 }", myFixture.editor.document.text)
-        PsiTestUtil.checkFileStructure(myFixture.file)
+        checkFileStructureIgnoringErrorText(myFixture.file)
     }
 
     // After a bad character a number key would be skipped by recovery, so it keeps quotes there.
@@ -46,15 +48,32 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         myFixture.configureByText("test.maml", "{ a: 1; <caret>b: 2 }")
         myFixture.renameElementAtCaret("200")
         assertEquals("{ a: 1; \"200\": 2 }", myFixture.editor.document.text)
-        PsiTestUtil.checkFileStructure(myFixture.file)
+        checkFileStructureIgnoringErrorText(myFixture.file)
     }
 
-    // A brace that recovery skipped does not start a member list, so the parser would skip 200 after it.
-    fun testKeyAfterStrayBraceRenamedToNumberIsQuoted() {
+    // A stray object is parsed whole (PAR-1), so its first key may be a number.
+    fun testKeyInStrayObjectRenamedToNumberStaysUnquoted() {
         myFixture.configureByText("test.maml", "{ a: 1 {<caret>b: 2} }")
         myFixture.renameElementAtCaret("200")
-        assertEquals("{ a: 1 {\"200\": 2} }", myFixture.editor.document.text)
-        PsiTestUtil.checkFileStructure(myFixture.file)
+        assertEquals("{ a: 1 {200: 2} }", myFixture.editor.document.text)
+        checkFileStructureIgnoringErrorText(myFixture.file)
+    }
+
+    // The key's token runs to the end of the line; replacing it would delete ": 1 }".
+    fun testUnterminatedKeyIsNotRenamed() {
+        myFixture.configureByText("test.maml", "{ \"ab<caret>c: 1 }")
+        val key = PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(myFixture.caretOffset), MamlKey::class.java)!!
+        assertThrows(IncorrectOperationException::class.java) {
+            WriteCommandAction.runWriteCommandAction(project) { key.setName("x") }
+        }
+        assertEquals("{ \"abc: 1 }", myFixture.editor.document.text)
+    }
+
+    // An unterminated key with the same name is not a usage, so it does not block the rename.
+    fun testRenameSkipsUnterminatedKeyWithTheSameName() {
+        myFixture.configureByText("test.maml", "{\n  ab<caret>c: 1\n  \"abc\n}")
+        myFixture.renameElementAtCaret("x")
+        assertEquals("{\n  x: 1\n  \"abc\n}", myFixture.editor.document.text)
     }
 
     fun testValidatorAcceptsAnyNonEmptyName() {

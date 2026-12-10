@@ -32,6 +32,12 @@ class MamlInvalidKeyInspectionTest : MamlCodeInsightTestCase() {
         assertEmpty(reportedKeys())
     }
 
+    // Without a colon a number is a stray value with a parser error, not a key to quote (PAR-5).
+    fun testNumberWithoutColonIsNotReported() {
+        configure("{ 1.5 }")
+        assertEmpty(reportedKeys())
+    }
+
     fun testMessage() {
         configure("{ 1.5: 1 }")
         val problem = myFixture.doHighlighting().single { it.inspectionToolId == "MamlInvalidKey" }

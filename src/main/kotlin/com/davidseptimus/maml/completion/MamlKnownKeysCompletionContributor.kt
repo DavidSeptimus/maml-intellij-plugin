@@ -17,6 +17,7 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
+import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
 
@@ -50,7 +51,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
             CompletionType.BASIC,
             PlatformPatterns.psiElement().withElementType(MamlTypes.UNTERMINATED_STRING).and(
                 PlatformPatterns.psiElement().withParent(
-                    MamlInvalidKey::class.java
+                    MamlKey::class.java
                 )
             ),
             provider
@@ -74,7 +75,8 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
 
                 file.accept(object : MamlRecursiveElementVisitor() {
                     override fun visitElement(element: PsiElement) {
-                        if (element is MamlKey) {
+                        // A key with no closing quote runs to the end of the line, so its name is not a key name.
+                        if (element is MamlKey && element.firstChild.elementType != MamlTypes.UNTERMINATED_STRING) {
                             occurrences[element.name] = (occurrences[element.name] ?: 0) + 1
                         }
                         super.visitElement(element)
@@ -86,9 +88,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
 
             // Get existing keys in the current object
             val currentObject = position.parentOfType<MamlObject>()
-            val existingKeys = currentObject?.members?.keyValueList
-                ?.map { it.key.name }
-                ?.toSet() ?: emptySet()
+            val existingKeys = MamlPsiUtil.properties(currentObject?.members).map { it.key.name }.toSet()
 
             // Get the current key being edited
             val currentKey = position.parentOfType<MamlKey>()
@@ -136,7 +136,7 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
         val element = context.file.findElementAt(context.startOffset)
 
         val keyElement = element?.parent
-        if (keyElement !is MamlKey && keyElement !is MamlInvalidKey) return
+        if (keyElement !is MamlKey) return
 
         // Get code style settings
         val mamlSettings = CodeStyle.getCustomSettings(context.file, MamlCodeStyleSettings::class.java)

@@ -20,6 +20,15 @@ object MamlPsiUtil {
     fun hasElementType(node: ASTNode, types: TokenSet): Boolean =
         types.contains(node.elementType)
 
+    /** Whether [keyValue] has its colon. A key typed without one yet is a key value too (PAR-5). */
+    fun hasColon(keyValue: MamlKeyValue): Boolean = keyValue.node.findChildByType(MamlTypes.COLON) != null
+
+    /**
+     * The properties of [members]: its key values that have a colon. Features that work with property names
+     * skip a key without its colon, as they skipped the incomplete key value it replaces.
+     */
+    fun properties(members: MamlMembers?): List<MamlKeyValue> = members?.keyValueList.orEmpty().filter(::hasColon)
+
     fun isPropertyValue(element: PsiElement): Boolean {
         val parent = element.parent
         return parent is MamlKeyValue && parent.value == element

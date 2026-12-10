@@ -21,6 +21,14 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         assertDoesntContain(completionVariants(), "name", "age")
     }
 
+    // A key with no closing quote runs to the end of the line, so its text is not offered as a key.
+    fun testUnterminatedKeyIsNotOffered() {
+        myFixture.configureByText("test.maml", "[\n  { \"abc: 1 }\n  { name: 1 }\n  { <caret> }\n]")
+        val variants = completionVariants()
+        assertContainsElements(variants, "name")
+        assertDoesntContain(variants, "abc: 1 }")
+    }
+
     fun testExcludeUniqueCurrentKey() {
         myFixture.testCompletionVariants("excludeUniqueCurrentKey.maml", "uniqueKeyWithSuffix", "uniqueKeyWithSuffix2")
     }

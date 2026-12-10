@@ -3,6 +3,7 @@ package com.davidseptimus.maml.refactoring
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlNamedElement
 import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.LocalSearchScope
@@ -68,16 +69,14 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
 
         allObjects.forEach { obj ->
             // Get all keys being renamed in this object
-            val keysBeingRenamed = obj.members?.keyValueList
-                ?.mapNotNull { it.key as? MamlNamedElement }
-                ?.filter { allRenames.containsKey(it) }
-                ?: emptyList()
+            val keysBeingRenamed = MamlPsiUtil.properties(obj.members)
+                .mapNotNull { it.key as? MamlNamedElement }
+                .filter { allRenames.containsKey(it) }
 
             // Get all existing keys in this object that aren't being renamed
-            val existingKeys = obj.members?.keyValueList
-                ?.mapNotNull { it.key as? MamlNamedElement }
-                ?.filter { !allRenames.containsKey(it) }
-                ?: emptyList()
+            val existingKeys = MamlPsiUtil.properties(obj.members)
+                .mapNotNull { it.key as? MamlNamedElement }
+                .filter { !allRenames.containsKey(it) }
 
             // Check if any existing key has the new name
             existingKeys.forEach { existingKey ->
@@ -111,7 +110,7 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
         val keys = mutableListOf<PsiElement>()
         val members = obj.members ?: return keys
 
-        members.keyValueList.forEach { kv ->
+        MamlPsiUtil.properties(members).forEach { kv ->
             val key = kv.key
             if (key.name == keyName) {
                 keys.add(key)

@@ -61,6 +61,13 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         assertEmpty(schemaProblems())
     }
 
+    // A key typed without its colon yet is not a property (PAR-5), so the required one is still missing.
+    fun testKeyWithoutColonDoesNotSatisfyRequired() {
+        bindSchema(TEST_SCHEMA)
+        configure("{\n  count: 1\n  name\n}")
+        assertContainsElements(schemaProblems(), "{\n  count: 1\n  name\n}: Missing required property 'name'")
+    }
+
     fun testAddMissingRequiredProperty() {
         bindSchema(TEST_SCHEMA)
         configure("{\n  <caret>count: 1\n}")

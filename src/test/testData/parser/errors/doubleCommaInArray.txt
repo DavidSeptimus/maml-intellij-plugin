@@ -16,18 +16,19 @@ Maml file
                 MamlValueImpl(VALUE)
                   PsiElement(NUMBER)('1')
                 PsiElement(,)(',')
-              PsiErrorElement:<value> or ']' expected, got ','
-                <empty list>
+                PsiErrorElement:',' unexpected
+                  PsiElement(,)(',')
+                MamlValueImpl(VALUE)
+                  PsiElement(NUMBER)('2')
+              PsiElement(])(']')
         PsiElement(,)(',')
-      PsiErrorElement:'}' expected, got '2'
-        <empty list>
-  PsiElement(NUMBER)('2')
-  PsiElement(])(']')
-  PsiElement(,)(',')
-  PsiWhiteSpace(' ')
-  PsiElement(IDENTIFIER)('b')
-  PsiElement(:)(':')
-  PsiWhiteSpace(' ')
-  PsiElement(NUMBER)('3')
-  PsiWhiteSpace(' ')
-  PsiElement(})('}')
+        PsiWhiteSpace(' ')
+        MamlKeyValueImpl(KEY_VALUE)
+          MamlKeyImpl(KEY)
+            PsiElement(IDENTIFIER)('b')
+          PsiElement(:)(':')
+          PsiWhiteSpace(' ')
+          MamlValueImpl(VALUE)
+            PsiElement(NUMBER)('3')
+      PsiWhiteSpace(' ')
+      PsiElement(})('}')

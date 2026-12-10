@@ -2,6 +2,7 @@ package com.davidseptimus.maml.inspections
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlVisitor
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.codeInspection.LocalInspectionTool
@@ -36,7 +37,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
 
     private fun checkForDuplicateKeys(obj: MamlObject, holder: ProblemsHolder) {
         val members = obj.members ?: return
-        val keyValues = members.keyValueList
+        val keyValues = MamlPsiUtil.properties(members)
 
         // Group key-value pairs by their key text
         val keyGroups = keyValues.groupBy { it.key.name }

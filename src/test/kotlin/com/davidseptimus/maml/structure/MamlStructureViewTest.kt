@@ -69,6 +69,16 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
         )
     }
 
+    // Keys without their colon yet and keys inside a stray object are not members (PAR-1, PAR-5).
+    fun testOnlyPropertiesAreShown() {
+        assertEquals("a (1)\nc (2)\n", render(root("{\n  a: 1\n  b\n  {x: 1}\n  c: 2\n}")))
+    }
+
+    // An array is an item only when it holds a property; a key without its colon is not one.
+    fun testArrayWithOnlyAKeyWithoutColonIsNotShown() {
+        assertEquals("list\n", render(root("{ list: [[ { a } ]] }")))
+    }
+
     fun testTopLevelArray() {
         assertEquals("object\n  a (1)\narray\n  object\n    b (2)\n", render(root("[{a: 1}, [{b: 2}], true]")))
     }

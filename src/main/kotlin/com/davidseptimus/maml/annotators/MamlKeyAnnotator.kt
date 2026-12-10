@@ -8,6 +8,7 @@ import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElement
+import com.intellij.psi.tree.TokenSet
 
 /**
  * Colours every key: quoted keys with [MamlTokenAttributes.QUOTED_KEY], all others with [MamlTokenAttributes.KEY].
@@ -18,10 +19,13 @@ class MamlKeyAnnotator : Annotator, DumbAware {
         if (element !is MamlKey) return
 
         val attributes =
-            if (element.node.findChildByType(MamlTypes.STRING) != null) MamlTokenAttributes.QUOTED_KEY
+            if (element.node.findChildByType(QUOTED_KEY_TOKENS) != null) MamlTokenAttributes.QUOTED_KEY
             else MamlTokenAttributes.KEY
         holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
             .textAttributes(attributes)
             .create()
     }
 }
+
+/** A key with no closing quote yet is still a quoted key. */
+private val QUOTED_KEY_TOKENS = TokenSet.create(MamlTypes.STRING, MamlTypes.UNTERMINATED_STRING)

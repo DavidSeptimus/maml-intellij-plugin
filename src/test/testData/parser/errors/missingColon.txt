@@ -4,12 +4,13 @@ Maml file
       PsiElement({)('{')
       PsiWhiteSpace(' ')
       MamlMembersImpl(MEMBERS)
-        MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
+        MamlKeyValueImpl(KEY_VALUE)
           MamlKeyImpl(KEY)
             PsiElement(IDENTIFIER)('key')
-        PsiWhiteSpace(' ')
-        MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
-          MamlKeyImpl(KEY)
+          PsiErrorElement:':' expected, got '"value"'
+            <empty list>
+          PsiWhiteSpace(' ')
+          MamlValueImpl(VALUE)
             PsiElement(STRING)('"value"')
       PsiWhiteSpace(' ')
       PsiElement(})('}')

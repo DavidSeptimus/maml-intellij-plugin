@@ -54,8 +54,6 @@
 
         <!-- Annotators -->
         <annotator language="MAML"
-                   implementationClass="com.davidseptimus.maml.annotators.MamlSyntaxErrorAnnotator"/>
-        <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlKeyAnnotator"/>
         <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlStringEscapeAnnotator"/>
@@ -63,10 +61,7 @@
                    implementationClass="com.davidseptimus.maml.annotators.MamlReferenceAnnotator"/>
         <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlInvalidValueAnnotator"/>
-        <annotator language="MAML"
-                   implementationClass="com.davidseptimus.maml.annotators.MamlIncompleteKeyValueAnnotator"/>
-        <annotator language="MAML"
-                   implementationClass="com.davidseptimus.maml.annotators.MamlMissingCommaAnnotator"/>
+        <errorQuickFixProvider implementation="com.davidseptimus.maml.annotators.MamlMissingCommaFixProvider"/>
         <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlEmptyRawStringAnnotator"/>
 

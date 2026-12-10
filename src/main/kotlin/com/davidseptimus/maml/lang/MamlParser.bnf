@@ -24,6 +24,8 @@
     TRUE='true'
     FALSE='false'
     NULL='null'
+    // No rule mentions COMMENT (the parser skips comments), so it needs a pattern to be generated.
+    COMMENT='regexp:#.*'
   ]
 }
 
@@ -39,62 +41,80 @@ value ::= object | array | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | N
 // Invalid/partial value - used for error recovery (e.g., incomplete keywords like "fa" for "false")
 invalid_value ::= IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
 
-// Object with error recovery - pin after opening brace
-object ::= LBRACE members? RBRACE {
+// Members and items use the guarded, pinned element idiom (platform json.bnf): the guard pins each
+// element, so a broken one keeps its recovery instead of failing the object. Recovery stops at the
+// object's own closer and at a closer of an enclosing container, never at a stray one, which it skips.
+// <<enterObject>> and <<exitObject>> count the open containers; after the pin both always run.
+
+object ::= LBRACE <<enterObject>> members? <<exitObject>> RBRACE {
   pin=1
 }
 
-// Members are key-value pairs in an object
-// Runtime rule: Commas are required when key-values are on the same line, optional across lines
-// Grammar accepts optional commas for error recovery; MamlMissingCommaAnnotator enforces the rule
-members ::= key_value_recoverable (COMMA? key_value_recoverable)* COMMA?
+members ::= member+
 
-// Wrap key_value with recovery to continue parsing after errors
-private key_value_recoverable ::= key_value | incomplete_key_value {
-  recoverWhile=key_value_recover
+// Entries on one line need a comma between them; a line break is enough otherwise.
+// A '{' or '[' where a member should start is parsed whole, inside an error, so recovery never stops
+// halfway through a bracketed group.
+private member ::= !object_end (key_value | <<strayContainer value>>) member_end {
+  pin=1
+  recoverWhile=member_recover
 }
 
-// Complete key-value pair - pin after seeing the colon (not the key)
-key_value ::= key COLON value {
-  pin=2
+private object_end ::= RBRACE | <<insideArray>> RBRACKET | <<eof>>
+
+private member_end ::= &object_end | member_separator
+
+// Its own pinned frame, so a missing separator is reported even after an entry with an error inside it.
+private member_separator ::= !object_end <<newlineOrComma>> {
+  pin=1
 }
 
-// Incomplete key-value pair - just a key without colon (for completion/error recovery)
-// Uses lookahead to only match if NOT followed by colon. Only a string or identifier counts: a stray
-// number or keyword without a colon is far more often the rest of a broken value (2.1.0, +1).
-incomplete_key_value ::= invalid_key | (&(STRING | IDENTIFIER) key &(!(COLON)))
+// Recovery also runs after a member that parsed, so it stops at every key start. A key starts where
+// <<memberBoundary>> holds (a line start, a comma or a complete value before it). A string or bare word
+// also starts one when a colon follows it and whitespace precedes it ({ a: 1; b: 2 }). A number or
+// keyword needs the boundary and the colon. Elsewhere it is the tail of a broken value and is skipped:
+// 10.0.0.1:8080, 12:30:45, 2024-01-01 12:30:00, http://localhost:8080.
+private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON)
 
-invalid_key ::= UNTERMINATED_STRING
+private string_key_start ::= STRING | IDENTIFIER | UNTERMINATED_STRING
 
-// Recovery: skip tokens until we see what could be the next key, end of object, comma, or EOF.
-// It also runs after a member that parsed, so it must stop at every key start. A number or keyword
-// starts a key only with a colon after it, and only at the start of a line or right after a value
-// (a missing comma, reported by MamlMissingCommaAnnotator). After a bad character or a colon it is
-// the tail of a broken value (10.0.0.1:8080, 12:30:45) and is skipped.
-private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | <<afterValueOrLineBreak>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
+// A key without a colon is still a key value, with an error where the colon belongs. It takes a value
+// on the same line ({ a 1 }), but not one on the next line or a key ({ a b: 1 }). After a colon the value
+// may be on the next line, unless that line starts with a key ({ a:⏎ b: 1 }).
+key_value ::= key COLON key_value_value {
+  pin=1
+}
+
+private key_value_value ::= <<valueMayFollow>> value
 
 // The spec's identifier is 1*(ALPHA / DIGIT / "-" / "_"); the lexer reads all-digit and keyword
 // identifiers as NUMBER, TRUE, FALSE or NULL. A NUMBER that is not an identifier (1.5, 1e+5) still
-// parses as a key, and MamlInvalidKeyInspection reports it.
-key ::= STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL {
+// parses as a key, and MamlInvalidKeyInspection reports it. An unterminated string is a key the user is
+// still typing; MamlInvalidValueAnnotator reports it.
+key ::= STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | UNTERMINATED_STRING {
   implements="com.davidseptimus.maml.lang.psi.MamlNamedElement"
   mixin="com.davidseptimus.maml.lang.psi.MamlKeyMixin"
 }
 
-// Array with error recovery - pin after opening bracket
-array ::= LBRACKET items? RBRACKET {
+array ::= LBRACKET <<enterArray>> items? <<exitArray>> RBRACKET {
   pin=1
 }
 
-// Items are values in an array
-// Runtime rule: Commas are required when values are on the same line, optional across lines
-// Grammar accepts optional commas for error recovery; MamlMissingCommaAnnotator enforces the rule
-items ::= value_recoverable (COMMA? value_recoverable)* COMMA?
+items ::= item+
 
-// Wrap value with recovery to continue parsing after errors in arrays
-private value_recoverable ::= value {
-  recoverWhile=array_value_recover
+private item ::= !array_end value item_end {
+  pin=1
+  recoverWhile=item_recover
 }
 
-// Recovery: skip until we see something that could start a value, end of array, comma, or EOF
-private array_value_recover ::= !(RBRACKET | LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | COMMENT | COMMA | <<eof>>)
+private array_end ::= RBRACKET | <<insideObject>> RBRACE | <<eof>>
+
+private item_end ::= &array_end | item_separator
+
+private item_separator ::= !array_end <<newlineOrComma>> {
+  pin=1
+}
+
+private item_recover ::= !(array_end | value_start)
+
+private value_start ::= LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
