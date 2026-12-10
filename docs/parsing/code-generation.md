@@ -18,7 +18,7 @@ Change the grammar and regenerate instead.
 | Tool | Version | Where it comes from |
 |---|---|---|
 | Grammar-Kit | 2023.3.4 | IDE plugin for local generation; `grammarKit` in `gradle/libs.versions.toml` for CI |
-| JFlex | 1.9.2 (JetBrains build) | `~/Library/Application Support/JetBrains/jflex/jflex-1.9.2.jar` locally; `jflex` in `gradle/libs.versions.toml` for CI |
+| JFlex | 1.10.17 (JetBrains build) | `~/Library/Application Support/JetBrains/jflex/jflex-1.10.17.jar` locally, downloaded from `https://cache-redirector.jetbrains.com/intellij-dependencies/org/jetbrains/intellij/deps/jflex/jflex/1.10.17/jflex-1.10.17.jar`; `jflex` in `gradle/libs.versions.toml` for CI. This is the version Grammar-Kit 2023.3.4 downloads for **Run JFlex Generator**. |
 | Skeleton | `idea-flex.skeleton` | `~/Library/Application Support/JetBrains/jflex/idea-flex.skeleton` locally. The CI JFlex jar bundles the same file (identical to `intellij-community/tools/lexer/idea-flex.skeleton`). |
 
 When you upgrade one side, upgrade the other in the same change and regenerate.
@@ -42,7 +42,7 @@ mcp__idea__generate_parser(
 mcp__idea__generate_lexer(
   flexFilePath="<checkout>/src/main/kotlin/com/davidseptimus/maml/lang/MamlLexer.flex",
   outputRootDirectory="<checkout>/src/main/java",
-  jflexJarPath="~/Library/Application Support/JetBrains/jflex/jflex-1.9.2.jar",
+  jflexJarPath="~/Library/Application Support/JetBrains/jflex/jflex-1.10.17.jar",
   skeletonPath="~/Library/Application Support/JetBrains/jflex/idea-flex.skeleton",
   projectPath="<checkout>"
 )
@@ -57,7 +57,7 @@ declarations. In a git worktree, point every path at the worktree, never at anot
 With the Grammar-Kit plugin installed:
 
 1. Right-click `MamlParser.bnf` and choose **Generate Parser Code**.
-2. Right-click `MamlLexer.flex` and choose **Run JFlex Generator**. Pick `src/main/java/com/davidseptimus/maml/lang` as the output directory, with JFlex 1.9.2 and `idea-flex.skeleton` from the table above.
+2. Right-click `MamlLexer.flex` and choose **Run JFlex Generator**. Pick `src/main/java/com/davidseptimus/maml/lang` as the output directory, with JFlex 1.10.17 and `idea-flex.skeleton` from the table above. Grammar-Kit uses the first JFlex jar it finds in a global library, so if an older jar is registered (for example in the "JFlex & idea-flex.skeleton" library), point that library at 1.10.17 first.
 
 ### After generating
 
