@@ -5,6 +5,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiParserFacade
+import com.intellij.psi.util.PsiTreeUtil
 
 /**
  * Creates MAML PSI elements by parsing text in a dummy file. The texts are MAML as written: a key's quotes and
@@ -20,8 +21,9 @@ object MamlElementFactory {
         (createValue(project, "{ $keyText: $valueText }") as? MamlObject)?.keyValueList?.firstOrNull()
             ?: throw IllegalStateException("Failed to create key-value element")
 
-    /** The first value [text] parses to, or null when it does not start with one. Errors are the caller's to check. */
-    fun createValue(project: Project, text: String): MamlValue? = createFile(project, text).firstChild as? MamlValue
+    /** The value [text] parses to, or null when it has none. Errors are the caller's to check. */
+    fun createValue(project: Project, text: String): MamlValue? =
+        PsiTreeUtil.getChildOfType(createFile(project, text), MamlValue::class.java)
 
     /** A comma token. */
     fun createComma(project: Project): PsiElement =
