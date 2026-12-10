@@ -30,7 +30,7 @@ import kotlin.reflect.KMutableProperty0
  * That refresh keeps a fold whose range and placeholder still match, even when its folding group changed,
  * so a change to the grouping option rebuilds the Unicode escape folds of open MAML editors itself: it
  * removes them, runs the folding pass in the background to add them back, and restores whether each was
- * folded. Other folds, the user's included, stay as they are.
+ * folded (a group is folded if any of its folds was). Other folds, the user's included, stay as they are.
  */
 class MamlCodeFoldingOptionsProvider :
     UiDslUnnamedConfigurable.Simple(), CodeFoldingOptionsProvider, ConfigurableWithOptionDescriptors {
@@ -110,7 +110,7 @@ class MamlCodeFoldingOptionsProvider :
         for (editor in mamlEditors()) {
             val folding = editor.foldingModel
             val escapes = folding.allFoldRegions.filter {
-                MamlUnicodeFoldingBuilder.isEscapeFold(it, editor.document.getText(it.textRange))
+                MamlUnicodeFoldingBuilder.isEscapeFold(it, editor.document.immutableCharSequence.subSequence(it.startOffset, it.endOffset))
             }
             if (escapes.isEmpty()) continue
             val expanded = escapes.associate { it.textRange to it.isExpanded }
@@ -128,7 +128,8 @@ class MamlCodeFoldingOptionsProvider :
                 update?.run()
                 val folding = editor.foldingModel
                 folding.runBatchFoldingOperation {
-                    for ((range, isExpanded) in expanded) {
+                    // Folds in one group share a state; collapsed wins, so a fold the user had collapsed stays so.
+                    for ((range, isExpanded) in expanded.entries.sortedByDescending { it.value }) {
                         folding.getFoldRegion(range.startOffset, range.endOffset)?.isExpanded = isExpanded
                     }
                 }

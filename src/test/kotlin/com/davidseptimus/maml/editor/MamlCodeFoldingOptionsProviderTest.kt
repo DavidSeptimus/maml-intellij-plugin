@@ -41,8 +41,8 @@ class MamlCodeFoldingOptionsProviderTest : BasePlatformTestCase() {
         }
     }
 
-    // FLD-2: a change to the grouping option regroups the Unicode escape folds of open editors, keeps whether
-    // they were folded, and leaves every other fold alone, including one the user made over an escape.
+    // FLD-2: a change to the grouping option regroups the Unicode escape folds of open editors, folds the group
+    // when one of them was folded, and leaves every other fold alone, including one the user made over an escape.
     fun testGroupingChangeRegroupsEscapeFoldsOnly() {
         MamlCodeFoldingSettings.getInstance().isGroupUnicodeEscapes = false
         myFixture.configureByText(
@@ -58,7 +58,7 @@ class MamlCodeFoldingOptionsProviderTest : BasePlatformTestCase() {
             folding.removeFoldRegion(region(starRange))
             folding.addFoldRegion(starRange.startOffset, starRange.endOffset, "...")!!.isExpanded = false
             folding.addFoldRegion(nameRange.startOffset, nameRange.endOffset, "...")!!.isExpanded = false
-            escapeFolds().forEach { it.isExpanded = false }
+            escapeFolds().forEachIndexed { i, fold -> fold.isExpanded = i == 1 }
         }
         assertEquals(listOf("😀", "☺"), escapeFolds().map { it.placeholderText })
         assertEquals(listOf(null, null), escapeFolds().map { it.group })
