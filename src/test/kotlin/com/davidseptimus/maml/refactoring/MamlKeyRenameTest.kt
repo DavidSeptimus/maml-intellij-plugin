@@ -34,6 +34,7 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         val validator = MamlNamesValidator()
         for (name in listOf("true", "my key", "200", "a\"b", "b-2")) {
             assertTrue("'$name' should be accepted", validator.isIdentifier(name, project))
+            assertFalse("'$name' should not be reserved", validator.isKeyword(name, project))
         }
         assertFalse(validator.isIdentifier("", project))
     }

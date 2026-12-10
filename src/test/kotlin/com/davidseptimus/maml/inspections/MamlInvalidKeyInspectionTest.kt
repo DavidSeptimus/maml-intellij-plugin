@@ -26,6 +26,11 @@ class MamlInvalidKeyInspectionTest : MamlCodeInsightTestCase() {
         assertEquals(listOf("1.5", "1e+5", "-2.5"), reportedKeys())
     }
 
+    fun testPieceOfBrokenValueIsNotReported() {
+        configure("{ v: 1.2.3.4 }")
+        assertEmpty(reportedKeys())
+    }
+
     fun testMessage() {
         configure("{ 1.5: 1 }")
         val problem = myFixture.doHighlighting().single { it.inspectionToolId == "MamlInvalidKey" }

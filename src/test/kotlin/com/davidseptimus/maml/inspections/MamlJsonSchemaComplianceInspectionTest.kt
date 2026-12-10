@@ -41,6 +41,14 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         )
     }
 
+    // Number and keyword keys are string names (PAR-2), so a string-only propertyNames accepts them.
+    fun testNumberAndKeywordKeysAreStringNames() {
+        bindSchema("""{ "type": "object", "propertyNames": { "type": "string", "maxLength": 4 } }""")
+        configure("{ null: 1, true: 2, false: 3, 200: 4 }")
+        // Only the length rule fires: no key is reported as a null, boolean or number.
+        assertSameElements(schemaProblems(), "false: String is longer than 4")
+    }
+
     fun testValidDocumentHasNoProblems() {
         bindSchema(TEST_SCHEMA)
         configure("{\n  name: \"x\"\n  count: 1\n  color: \"red\"\n}")

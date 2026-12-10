@@ -12,6 +12,15 @@ class MamlIncompleteKeyValueAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkHighlighting()
     }
 
+    // 1 can start a key (PAR-2), so `{ a 1 }` is two incomplete keys until PAR-5 pins the member rule.
+    fun testMissingColonBeforeNumber() {
+        myFixture.configureByText(
+            "test.maml",
+            "{ <EOLError descr=\"Expected ':' after key 'a'\">a</EOLError> <EOLError descr=\"Expected ':' after key '1'\">1</EOLError> }",
+        )
+        myFixture.checkHighlighting()
+    }
+
     fun testMultipleIncompleteKeyValues() {
         myFixture.configureByText("test.maml", """
             {

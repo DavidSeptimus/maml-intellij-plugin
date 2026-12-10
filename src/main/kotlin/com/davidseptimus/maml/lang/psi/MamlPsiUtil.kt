@@ -31,8 +31,10 @@ object MamlPsiUtil {
     fun container(element: PsiElement?): PsiElement? =
         PsiTreeUtil.getParentOfType(element, MamlArray::class.java, MamlObject::class.java)
 
+    /** A literal token in value position. NUMBER, TRUE, FALSE, NULL and STRING tokens can also be keys (PAR-2). */
     fun isPrimitiveValue(element: PsiElement): Boolean {
-        return PRIMITIVE_VALUES.contains(element.node.elementType) || element.elementType == MamlTypes.STRING && element.parent is MamlValue
+        val type = element.node.elementType
+        return (PRIMITIVE_VALUES.contains(type) || type == MamlTypes.STRING) && element.parent is MamlValue
     }
 
     fun isEmptyContainer(element: PsiElement): Boolean {
