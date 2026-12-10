@@ -33,10 +33,15 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
 
     @Test
     fun conformance() {
-        configure(case.input)
-        val result = when (case.kind) {
-            CaseKind.PARSE -> checkParseCase()
-            CaseKind.ERROR -> checkErrorCase()
+        myFixture.openFileInEditor(myFixture.addFileToProject("test.maml", case.input).virtualFile)
+        val result = try {
+            when (case.kind) {
+                CaseKind.PARSE -> checkParseCase()
+                CaseKind.ERROR -> checkErrorCase()
+            }
+        } catch (e: Exception) {
+            results.add(CaseResult(case, null, "the check threw $e"))
+            throw e
         }
         results.add(result)
         val known = KNOWN_BROKEN[case.id]
@@ -163,6 +168,8 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<ConformanceCase> {
             val cases = CaseKind.entries.flatMap(ConformanceCorpus::load)
+            val repeated = cases.groupBy { it.id }.filterValues { it.size > 1 }.keys
+            require(repeated.isEmpty()) { "Case names repeat after numbering: $repeated" }
             val stale = KNOWN_BROKEN.keys - cases.map { it.id }.toSet()
             require(stale.isEmpty()) { "KNOWN_BROKEN names cases the corpus does not have: $stale" }
             return cases
