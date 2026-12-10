@@ -69,6 +69,13 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         assertEquals("{ \"abc: 1 }", myFixture.editor.document.text)
     }
 
+    // An unterminated key with the same name is not a usage, so it does not block the rename.
+    fun testRenameSkipsUnterminatedKeyWithTheSameName() {
+        myFixture.configureByText("test.maml", "{\n  ab<caret>c: 1\n  \"abc\n}")
+        myFixture.renameElementAtCaret("x")
+        assertEquals("{\n  x: 1\n  \"abc\n}", myFixture.editor.document.text)
+    }
+
     fun testValidatorAcceptsAnyNonEmptyName() {
         val validator = MamlNamesValidator()
         for (name in listOf("true", "my key", "200", "a\"b", "b-2")) {

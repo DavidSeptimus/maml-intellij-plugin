@@ -52,7 +52,10 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
         return this
     }
 
+    // A key with no closing quote runs to the end of the line, so it refers to nothing and is never a rename
+    // usage of a key with the same name (its setName refuses).
     override fun getReference(): PsiReference? {
+        if (node.firstChildNode?.elementType == MamlTypes.UNTERMINATED_STRING) return null
         return MamlKeyReference(this)
     }
 

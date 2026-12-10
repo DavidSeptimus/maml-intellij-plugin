@@ -3,6 +3,8 @@ package com.davidseptimus.maml.inspections
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.MamlKey
+import com.davidseptimus.maml.lang.psi.MamlKeyValue
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.LocalQuickFix
@@ -24,6 +26,8 @@ class MamlInvalidKeyInspection : LocalInspectionTool(), DumbAware {
         return object : PsiElementVisitor() {
             override fun visitElement(element: PsiElement) {
                 if (element !is MamlKey || element.node.firstChildNode?.elementType != MamlTypes.NUMBER) return
+                // Without a colon a number is more likely a stray value than a key, so it gets only the parser error.
+                if ((element.parent as? MamlKeyValue)?.let(MamlPsiUtil::hasColon) != true) return
                 if (MamlIdentifiers.isValidUnquotedKey(element.text)) return
                 holder.registerProblem(
                     element,
