@@ -1,0 +1,102 @@
+package com.davidseptimus.maml.refactoring
+
+import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.DataContext
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.refactoring.BaseRefactoringProcessor
+import com.intellij.refactoring.rename.RenameHandlerRegistry
+import com.intellij.refactoring.rename.inplace.VariableInplaceRenameHandler
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.fixtures.CodeInsightTestUtil
+
+/**
+ * Renaming a key renames the keys at the same structural path in the same file, with array indices
+ * wildcarded (REF-2). Names are compared decoded, so every spelling of a name is renamed (REF-3).
+ */
+class MamlStructuralRenameTest : BasePlatformTestCase() {
+
+    fun testKeysAtOtherPathsKeepTheirName() = doTest(
+        "{ user: { na<caret>me: 1 }, project: { name: 2 }, name: 3 }",
+        "title",
+        "{ user: { title: 1 }, project: { name: 2 }, name: 3 }",
+    )
+
+    fun testArrayIndicesAreWildcarded() = doTest(
+        "[{ i<caret>d: 1 }, { id: 2 }, { other: { id: 3 } }]",
+        "key",
+        "[{ key: 1 }, { key: 2 }, { other: { id: 3 } }]",
+    )
+
+    fun testNestedArrays() = doTest(
+        "{ a: [[{ x<caret>: 1 }], [{ x: 2 }, { y: { x: 3 } }]], b: [{ x: 4 }], x: 5 }",
+        "z",
+        "{ a: [[{ z: 1 }], [{ z: 2 }, { y: { x: 3 } }]], b: [{ x: 4 }], x: 5 }",
+    )
+
+    fun testOtherFilesAreNotRenamed() {
+        myFixture.addFileToProject("other.maml", "{ name: 1 }")
+        doTest("{ na<caret>me: 1 }", "title", "{ title: 1 }")
+        assertEquals("{ name: 1 }", myFixture.findFileInTempDir("other.maml").let { myFixture.psiManager.findFile(it)!!.text })
+    }
+
+    fun testEscapedSpellingIsRenamed() = doTest(
+        """[{ i<caret>d: 1 }, { "i\u{64}": 2 }]""",
+        "key",
+        """[{ key: 1 }, { "key": 2 }]""",
+    )
+
+    fun testEscapedNameIsNotEscapedTwice() = doTest(
+        """[{ "a\"<caret>b": 1 }, { "a\"b": 2 }, { "a\u{22}b": 3 }]""",
+        "x\"y",
+        """[{ "x\"y": 1 }, { "x\"y": 2 }, { "x\"y": 3 }]""",
+    )
+
+    fun testCollisionInAnyRenamedObjectIsReported() {
+        myFixture.configureByText("test.maml", "[{ a<caret>: 1 }, { a: 2, b: 3 }]")
+        try {
+            myFixture.renameElementAtCaret("b")
+            fail("expected a conflict")
+        } catch (e: BaseRefactoringProcessor.ConflictsInTestsException) {
+            assertSameElements(e.messages, "Key 'b' already exists in this object")
+        }
+    }
+
+    fun testInplaceRenameDecodesWhatIsTypedInsideQuotes() {
+        myFixture.configureByText("test.maml", """[{ "i<caret>d": 1 }, { id: 2 }]""")
+        CodeInsightTestUtil.doInlineRename(inplaceHandler(), """a\"b""", myFixture)
+        assertResult("""[{ "a\"b": 1 }, { "a\"b": 2 }]""")
+    }
+
+    fun testInplaceRenameQuotesANameThatNeedsQuotes() {
+        myFixture.configureByText("test.maml", """[{ i<caret>d: 1 }, { "id": 2 }, { "i\u{64}": 3 }, { x: { id: 4 } }]""")
+        CodeInsightTestUtil.doInlineRename(inplaceHandler(), "my key", myFixture)
+        assertResult("""[{ "my key": 1 }, { "my key": 2 }, { "my key": 3 }, { x: { id: 4 } }]""")
+    }
+
+    // The template would write the decoded name over the escaped text, so the dialog is used instead.
+    fun testEscapedKeyIsRenamedInTheDialog() {
+        myFixture.configureByText("test.maml", """{ "a\"<caret>b": 1 }""")
+        assertFalse(RenameHandlerRegistry.getInstance().getRenameHandler(dataContext()) is VariableInplaceRenameHandler)
+    }
+
+    private fun inplaceHandler(): VariableInplaceRenameHandler {
+        val handler = RenameHandlerRegistry.getInstance().getRenameHandler(dataContext())
+        assertInstanceOf(handler, VariableInplaceRenameHandler::class.java)
+        return handler as VariableInplaceRenameHandler
+    }
+
+    private fun dataContext(): DataContext = SimpleDataContext.builder()
+        .add(CommonDataKeys.PROJECT, project)
+        .add(CommonDataKeys.EDITOR, myFixture.editor)
+        .add(CommonDataKeys.PSI_FILE, myFixture.file)
+        .add(CommonDataKeys.PSI_ELEMENT, myFixture.elementAtCaret)
+        .build()
+
+    private fun assertResult(expected: String) = assertEquals(expected, myFixture.editor.document.text)
+
+    private fun doTest(before: String, newName: String, after: String) {
+        myFixture.configureByText("test.maml", before)
+        myFixture.renameElementAtCaret(newName)
+        assertResult(after)
+    }
+}

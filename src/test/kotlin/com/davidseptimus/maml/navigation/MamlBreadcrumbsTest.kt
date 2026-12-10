@@ -19,6 +19,16 @@ class MamlBreadcrumbsTest : BasePlatformTestCase() {
         assertEquals(listOf("m", "0", "1"), crumbs("{ m: [[1, <caret>2]] }"))
     }
 
+    // Number and keyword keys (PAR-2) and escaped names show their decoded name.
+    fun testNumberKeywordAndEscapedKeys() {
+        assertEquals(listOf("200", "true", "ab"), crumbs("{ 200: { true: { \"a\\u{62}\": <caret>1 } } }"))
+    }
+
+    // A key typed without its colon yet is a key value too (PAR-5).
+    fun testKeyWithoutColon() {
+        assertEquals(listOf("a", "b"), crumbs("{ a: { b<caret> } }"))
+    }
+
     private fun crumbs(text: String): List<String> {
         myFixture.configureByText("test.maml", text)
         return myFixture.breadcrumbsAtCaret.map { it.text }

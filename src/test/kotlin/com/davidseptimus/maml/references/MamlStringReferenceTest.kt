@@ -1,0 +1,94 @@
+package com.davidseptimus.maml.references
+
+import com.davidseptimus.maml.lang.psi.MamlValue
+import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.paths.WebReference
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.ElementManipulators
+import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
+import com.intellij.psi.util.PsiTreeUtil
+
+/**
+ * Path-like strings carry soft file references, URLs carry web references, both over the text inside
+ * the quotes, and a string manipulator lets a file rename update them (REF-1).
+ */
+class MamlStringReferenceTest : MamlCodeInsightTestCase() {
+
+    fun testRenamingAReferencedFileUpdatesTheString() {
+        val target = myFixture.addFileToProject("sub/config.json", "{}")
+        configure("{ source: \"sub/config.json\", raw: \"\"\"sub/config.json\"\"\", other: \"config.json\" }")
+        myFixture.renameElement(target, "settings.json")
+        myFixture.checkResult("{ source: \"sub/settings.json\", raw: \"\"\"sub/settings.json\"\"\", other: \"config.json\" }")
+    }
+
+    fun testFileNameWithoutDirectoryIsUpdated() {
+        val target = myFixture.addFileToProject("config.json", "{}")
+        configure("{ source: \"config.json\" }")
+        myFixture.renameElement(target, "settings.json")
+        myFixture.checkResult("{ source: \"settings.json\" }")
+    }
+
+    fun testPathResolvesToTheFileAtTheCaret() {
+        val target = myFixture.addFileToProject("sub/config.json", "{}")
+        configure("{ p: [\"sub/conf<caret>ig.json\"] }")
+        assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
+    }
+
+    fun testOnlyPathLikeStringsHaveFileReferences() {
+        for (text in listOf("config.json", "sub/dir", "./a", "../a/b.txt")) {
+            assertTrue(text, fileReferences(text).isNotEmpty())
+        }
+        for (text in listOf("red", "two words", "1.5", "line\\nbreak", "C:\\\\temp\\\\a.txt", "")) {
+            assertEmpty(text, fileReferences(text))
+        }
+    }
+
+    fun testFileReferencesAreSoftAndInsideTheQuotes() {
+        configure("{ p: \"missing/file.txt\" }")
+        val references = value().references.filterIsInstance<FileReference>()
+        assertTrue(references.all { it.isSoft })
+        assertEquals("file.txt", references.last().rangeInElement.substring(value().text))
+        assertEquals("missing/file.txt", references.last().fileReferenceSet.pathString)
+    }
+
+    fun testUrlHasAWebReferenceInsideTheQuotes() {
+        configure("{ site: \"https://example.org/x\" }")
+        val reference = value().references.single()
+        assertInstanceOf(reference, WebReference::class.java)
+        assertEquals("https://example.org/x", reference.rangeInElement.substring(value().text))
+    }
+
+    fun testFileCompletionInsideAPath() {
+        myFixture.addFileToProject("sub/config.json", "{}")
+        myFixture.addFileToProject("sub/other.txt", "")
+        configure("{ p: \"sub/<caret>\" }")
+        assertContainsElements(completionVariants(), "config.json", "other.txt")
+    }
+
+    fun testManipulatorEscapesTheNewTextAndKeepsTheRest() {
+        configure("{ p: \"a\\u{62}/old.txt\" }")
+        val value = value()
+        val range = ElementManipulators.getValueTextRange(value)
+        assertEquals("a\\u{62}/old.txt", range.substring(value.text))
+        WriteCommandAction.runWriteCommandAction(project) {
+            val old = value.text.indexOf("old")
+            ElementManipulators.handleContentChange(value, TextRange(old, old + 3), "n\"w")
+        }
+        myFixture.checkResult("{ p: \"a\\u{62}/n\\\"w.txt\" }")
+    }
+
+    fun testManipulatorRangeOfARawString() {
+        configure("{ p: \"\"\"\nsub/a.txt\"\"\" }")
+        val value = value()
+        assertEquals("sub/a.txt", ElementManipulators.getValueTextRange(value).substring(value.text))
+    }
+
+    private fun fileReferences(content: String): List<FileReference> {
+        configure("{ p: \"$content\" }")
+        return value().references.filterIsInstance<FileReference>()
+    }
+
+    private fun value(): MamlValue =
+        PsiTreeUtil.findChildrenOfType(myFixture.file, MamlValue::class.java).last()
+}
