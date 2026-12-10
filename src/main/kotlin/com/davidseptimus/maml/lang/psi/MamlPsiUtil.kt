@@ -1,8 +1,10 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.davidseptimus.maml.lang.psi
 
+import com.intellij.lang.ASTFactory
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
+import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
@@ -45,6 +47,29 @@ object MamlPsiUtil {
                 }
             }
         }
+    }
+
+    /** Replaces [element] with a token of [type] spelled [text], leaving the whitespace around it alone. */
+    fun replaceWithToken(element: PsiElement, type: IElementType, text: String) {
+        replaceVerbatim(element, ASTFactory.leaf(type, text))
+    }
+
+    /** Inserts a token of [type] spelled [text] right after [anchor], leaving the whitespace around it alone. */
+    fun insertTokenAfter(anchor: PsiElement, type: IElementType, text: String) {
+        withoutReformatting(anchor) { anchor.node.treeParent.addChild(ASTFactory.leaf(type, text), anchor.node.treeNext) }
+    }
+
+    /** Replaces [element] with [replacement], leaving the whitespace around it and inside it alone. */
+    fun replaceVerbatim(element: PsiElement, replacement: ASTNode) {
+        withoutReformatting(element) { element.node.treeParent.replaceChild(element.node, replacement) }
+    }
+
+    /**
+     * Runs tree edits that the platform must not reformat afterwards. Inside a write command, or a ModCommand
+     * update, the platform otherwise reformats the whitespace next to every node an edit adds.
+     */
+    fun withoutReformatting(context: PsiElement, edit: () -> Unit) {
+        CodeStyleManager.getInstance(context.project).performActionWithFormatterDisabled(edit)
     }
 
     private val PRIMITIVE_VALUES = TokenSet.create(

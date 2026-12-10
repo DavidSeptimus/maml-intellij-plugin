@@ -1,11 +1,6 @@
 <html lang="en">
 <body>
-<p>Recursively inlines/flattens container contents onto a single line, adding commas as needed.</p>
-
-<p>
-    This intention takes arrays and objects that span multiple lines and collapses them to a single line,
-    adding commas between items where required. It works recursively, so nested containers are also inlined.
-</p>
+<p>Puts an array or object on one line, in nested containers too, with a comma between items.</p>
 
 <p><b>Before (array):</b></p>
 <pre><code>items: [
@@ -30,12 +25,9 @@
 <pre><code>config: {server: {host: "localhost", port: 8080}, debug: true}</code></pre>
 
 <p>
-    <strong>Special behavior:</strong> When invoked on a key (rather than inside a container), this intention
-    will inline the value's contents if the value is an array or object.
-</p>
-
-<p>
-    <strong>Note:</strong> This is the opposite of "Remove commas" which breaks items onto separate lines.
+    The intention is not offered when the container holds a comment, which cannot stay on one line,
+    or a syntax error. On a key whose value is an array or object, the intention inlines that value.
+    "Expand contents" does the opposite.
 </p>
 </body>
 </html>

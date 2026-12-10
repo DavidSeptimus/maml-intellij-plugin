@@ -62,8 +62,6 @@
         <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlReferenceAnnotator"/>
         <annotator language="MAML"
-                   implementationClass="com.davidseptimus.maml.annotators.MamlColorAnnotator"/>
-        <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlInvalidValueAnnotator"/>
         <annotator language="MAML"
                    implementationClass="com.davidseptimus.maml.annotators.MamlIncompleteKeyValueAnnotator"/>
@@ -104,6 +102,8 @@
                          enabledByDefault="true"
                          level="ERROR"
                          implementationClass="com.davidseptimus.maml.inspections.MamlInvalidKeyInspection"/>
+
+        <colorProvider implementation="com.davidseptimus.maml.editor.MamlColorProvider"/>
 
         <!-- Intention actions -->
         <intentionAction>

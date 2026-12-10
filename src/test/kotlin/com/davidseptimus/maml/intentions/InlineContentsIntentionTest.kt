@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.intentions
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 class InlineContentsIntentionTest : MamlCodeInsightTestCase() {
 
@@ -120,11 +119,24 @@ class InlineContentsIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
-    @KnownBroken("INT-2", note = "the end-of-line and standalone comments are deleted")
-    fun testInlineDeletesComments() {
+    fun testNotOfferedWhenTheContainerHasComments() {
         configure("{\n  <caret>a: 1, # note a\n  # standalone\n  b: 2\n}")
-        launch(TEXT)
-        myFixture.checkResult("{a: 1, b: 2}")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenANestedContainerHasComments() {
+        configure("{\n  <caret>a: [\n    1 # one\n  ]\n}")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenTheContainerHasErrors() {
+        configure("{\n  <caret>a: 1\n  broken\n  b: 2\n}")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenTheContainerHasAnInvalidValue() {
+        configure("[\n  <caret>1\n  fa\n]")
+        assertNotOffered(TEXT)
     }
 
     companion object {

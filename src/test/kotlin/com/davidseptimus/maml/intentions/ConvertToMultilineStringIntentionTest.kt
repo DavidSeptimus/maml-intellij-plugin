@@ -1,15 +1,68 @@
 package com.davidseptimus.maml.intentions
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 
 class ConvertToMultilineStringIntentionTest : MamlCodeInsightTestCase() {
 
-    @KnownBroken("INT-3", note = "the space before '}' is reformatted away; this part is not in the audit")
     fun testConvertSingleLineString() {
         configure("""{ text: "Hello<caret> World" }""")
         launch(TEXT)
-        myFixture.checkResult("{ text: \"\"\"Hello World\"\"\"}")
+        myFixture.checkResult("{ text: \"\"\"Hello World\"\"\" }")
+    }
+
+    fun testConvertWithCaretAfterClosingQuote() {
+        configure("""{ text: "Hello"<caret> }""")
+        launch(TEXT)
+        myFixture.checkResult("{ text: \"\"\"Hello\"\"\" }")
+    }
+
+    fun testEscapesBecomeTheCharactersTheyStandFor() {
+        configure("""{ s: "<caret>say \"hi\" \\ \u{2605}\tend" }""")
+        launch(TEXT)
+        myFixture.checkResult("{ s: \"\"\"say \"hi\" \\ ★\tend\"\"\" }")
+    }
+
+    fun testNewlineValueStartsOnTheNextLine() {
+        configure("""{ s: "<caret>line1\nline2" }""")
+        launch(TEXT)
+        myFixture.checkResult("{ s: \"\"\"\nline1\nline2\"\"\" }")
+    }
+
+    fun testEmptyStringKeepsItsValue() {
+        configure("""{ s: "<caret>" }""")
+        launch(TEXT)
+        myFixture.checkResult("{ s: \"\"\"\n\"\"\" }")
+    }
+
+    fun testLeadingQuoteMovesToTheNextLine() {
+        configure("""{ s: "<caret>\"q\" first" }""")
+        launch(TEXT)
+        myFixture.checkResult("{ s: \"\"\"\n\"q\" first\"\"\" }")
+    }
+
+    fun testNotOfferedWhenTheValueEndsWithAQuote() {
+        configure("""{ s: "say \"hi<caret>\"" }""")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenTheValueHasThreeQuotesInARow() {
+        configure("""{ s: "a<caret>\"\"\"b" }""")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenTheValueHasACarriageReturn() {
+        configure("""{ s: "a<caret>\rb" }""")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenTheValueHasAControlCharacter() {
+        configure("""{ s: "a<caret>\u{8}b" }""")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedOnAReservedEscape() {
+        configure("""{ s: "a<caret>\bb" }""")
+        assertNotOffered(TEXT)
     }
 
     fun testNotAvailableOnNumber() {
@@ -27,17 +80,9 @@ class ConvertToMultilineStringIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
-    @KnownBroken("INT-3", note = "the value loses its closing quote: say \"hi\" becomes say \"hi")
-    fun testEscapedQuotesChangeTheValue() {
-        configure("""{ s: "say \"hi<caret>\"" }""")
-        launch(TEXT)
-        myFixture.checkResult("{ s: \"\"\"say \"hi\"\"\"}")
-    }
-
-    @KnownBroken("INT-3", note = "offered on a quoted key, where a raw string is not a valid key")
-    fun testOfferedOnQuotedKey() {
+    fun testNotOfferedOnQuotedKey() {
         configure("""{"my <caret>key": 1}""")
-        assertOffered(TEXT)
+        assertNotOffered(TEXT)
     }
 
     companion object {

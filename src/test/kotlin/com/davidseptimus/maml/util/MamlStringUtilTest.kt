@@ -1,201 +1,85 @@
 package com.davidseptimus.maml.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Test suite for MamlStringUtil validating string conversions between
- * quoted and raw (multiline) string formats.
+ * Values of quoted and raw string tokens, and the tokens that spell a value exactly (INT-3).
  */
 class MamlStringUtilTest {
 
-    // ========== quotedToMultilineContent Tests ==========
-
     @Test
-    fun testQuotedToMultilineContent_EmptyString() {
-        val result = MamlStringUtil.quotedToMultilineContent("\"\"")
-        assertEquals("", result)
+    fun quotedStringValueDecodesEverySpecEscape() {
+        assertEquals("say \"hi\" \\ \n \r \t ★", MamlStringUtil.quotedStringValue("\"say \\\"hi\\\" \\\\ \\n \\r \\t \\u{2605}\""))
+        assertEquals("", MamlStringUtil.quotedStringValue("\"\""))
     }
 
     @Test
-    fun testQuotedToMultilineContent_SimpleText() {
-        val result = MamlStringUtil.quotedToMultilineContent("\"hello\"")
-        assertEquals("hello", result)
+    fun quotedStringValueRejectsReservedAndMalformedEscapes() {
+        for (escape in listOf("\\b", "\\f", "\\x", "\\u", "\\u{}", "\\u{D800}", "\\u{110000}", "\\u{1234567}", "\\u{12")) {
+            assertNull(escape, MamlStringUtil.quotedStringValue("\"a${escape}b\""))
+        }
     }
 
     @Test
-    fun testQuotedToMultilineContent_WithNewline() {
-        val result = MamlStringUtil.quotedToMultilineContent("\"line1\\nline2\"")
-        assertEquals("line1\nline2", result)
+    fun rawStringValueDropsOnlyTheNewlineAfterTheOpeningDelimiter() {
+        assertEquals("hello", MamlStringUtil.rawStringValue("\"\"\"hello\"\"\""))
+        assertEquals("hello", MamlStringUtil.rawStringValue("\"\"\"\nhello\"\"\""))
+        assertEquals("", MamlStringUtil.rawStringValue("\"\"\"\n\"\"\""))
+        assertEquals("\n", MamlStringUtil.rawStringValue("\"\"\"\n\n\"\"\""))
+        assertEquals("a\n", MamlStringUtil.rawStringValue("\"\"\"\na\n\"\"\""))
     }
 
     @Test
-    fun testQuotedToMultilineContent_WithTab() {
-        val result = MamlStringUtil.quotedToMultilineContent("\"hello\\tworld\"")
-        assertEquals("hello\tworld", result)
+    fun rawStringValueKeepsBackslashesAndInnerQuotes() {
+        assertEquals("C:\\temp\\ \\n \\u{2605}", MamlStringUtil.rawStringValue("\"\"\"C:\\temp\\ \\n \\u{2605}\"\"\""))
+        assertEquals("say \"\"hi\"\" ok", MamlStringUtil.rawStringValue("\"\"\"say \"\"hi\"\" ok\"\"\""))
     }
 
     @Test
-    fun testQuotedToMultilineContent_WithEscapedQuote() {
-        val result = MamlStringUtil.quotedToMultilineContent("\"say \\\"hello\\\"\"")
-        assertEquals("say \"hello\"", result)
+    fun rawStringValueRejectsInvalidRawStrings() {
+        assertNull("empty", MamlStringUtil.rawStringValue("\"\"\"\"\"\""))
+        assertNull("unterminated", MamlStringUtil.rawStringValue("\"\"\"abc"))
+        assertNull("starts with a quote", MamlStringUtil.rawStringValue("\"\"\"\"a\"\"\""))
+        assertNull("control character", MamlStringUtil.rawStringValue("\"\"\"a\u0001b\"\"\""))
+        assertNull("carriage return", MamlStringUtil.rawStringValue("\"\"\"a\rb\"\"\""))
+        assertNull("delete", MamlStringUtil.rawStringValue("\"\"\"a\u007Fb\"\"\""))
     }
 
     @Test
-    fun testQuotedToMultilineContent_WithEscapedBackslash() {
-        val result = MamlStringUtil.quotedToMultilineContent("\"path\\\\to\\\\file\"")
-        assertEquals("path\\to\\file", result)
-    }
-
-    // ========== multilineToQuotedContent Tests ==========
-
-    @Test
-    fun testMultilineToQuotedContent_EmptyWithNewline() {
-        // Per spec: """\n""" evaluates to empty string (leading newline is stripped)
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"\n\"\"\"")
-        assertEquals("", result)
+    fun toRawStringSpellsTheValueExactly() {
+        assertEquals("\"\"\"hello\"\"\"", MamlStringUtil.toRawString("hello"))
+        assertEquals("\"\"\"\n\"\"\"", MamlStringUtil.toRawString(""))
+        assertEquals("\"\"\"\nline1\nline2\"\"\"", MamlStringUtil.toRawString("line1\nline2"))
+        assertEquals("\"\"\"\n\nlead\"\"\"", MamlStringUtil.toRawString("\nlead"))
+        assertEquals("\"\"\"\n\"quoted\" start\"\"\"", MamlStringUtil.toRawString("\"quoted\" start"))
+        assertEquals("\"\"\"tab\there ★ 😀\"\"\"", MamlStringUtil.toRawString("tab\there ★ 😀"))
     }
 
     @Test
-    fun testMultilineToQuotedContent_SimpleText() {
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"hello\"\"\"")
-        assertEquals("hello", result)
+    fun toRawStringRejectsValuesNoRawStringCanHold() {
+        assertNull("ends with a quote", MamlStringUtil.toRawString("say \"hi\""))
+        assertNull("three quotes", MamlStringUtil.toRawString("a\"\"\"b"))
+        assertNull("carriage return", MamlStringUtil.toRawString("a\rb"))
+        assertNull("control character", MamlStringUtil.toRawString("a\u0008b"))
+        assertNull("delete", MamlStringUtil.toRawString("a\u007Fb"))
+        assertNull("lone surrogate", MamlStringUtil.toRawString("a\uD800b"))
     }
 
     @Test
-    fun testMultilineToQuotedContent_WithNewline() {
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"line1\nline2\"\"\"")
-        assertEquals("line1\\nline2", result)
+    fun toQuotedStringEscapesWithoutReservedEscapes() {
+        assertEquals("\"a\\u{8}b\\u{C}c\"", MamlStringUtil.toQuotedString("a\bb\u000Cc"))
+        assertEquals("\"say \\\"hi\\\"\\n\\\\\"", MamlStringUtil.toQuotedString("say \"hi\"\n\\"))
     }
 
     @Test
-    fun testMultilineToQuotedContent_WithTab() {
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"hello\tworld\"\"\"")
-        assertEquals("hello\\tworld", result)
-    }
-
-    @Test
-    fun testMultilineToQuotedContent_WithQuote() {
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"say \"hello\"\"\"\"")
-        assertEquals("say \\\"hello\\\"", result)
-    }
-
-    @Test
-    fun testMultilineToQuotedContent_WithBackslash() {
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"path\\to\\file\"\"\"")
-        assertEquals("path\\\\to\\\\file", result)
-    }
-
-    @Test
-    fun testMultilineToQuotedContent_WithLeadingNewlineStripped() {
-        // Per spec: """\n<content>""" -> leading newline is stripped
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"\nHello World\"\"\"")
-        assertEquals("Hello World", result)
-    }
-
-    @Test
-    fun testMultilineToQuotedContent_TwoNewlines() {
-        // Per spec: """\n\n""" -> leading newline stripped, one newline remains
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"\n\n\"\"\"")
-        assertEquals("\\n", result)
-    }
-
-    @Test
-    fun testMultilineToQuotedContent_NoLeadingNewline() {
-        // If there's no leading newline, nothing is stripped
-        val result = MamlStringUtil.multilineToQuotedContent("\"\"\"Hello World\"\"\"")
-        assertEquals("Hello World", result)
-    }
-
-    // ========== wrapInMultilineQuotes Tests ==========
-
-    @Test
-    fun testWrapInMultilineQuotes_EmptyString() {
-        // Per spec: empty string must become """\n"""
-        val result = MamlStringUtil.wrapInMultilineQuotes("")
-        assertEquals("\"\"\"\n\"\"\"", result)
-    }
-
-    @Test
-    fun testWrapInMultilineQuotes_SimpleText() {
-        val result = MamlStringUtil.wrapInMultilineQuotes("hello")
-        assertEquals("\"\"\"hello\"\"\"", result)
-    }
-
-    @Test
-    fun testWrapInMultilineQuotes_TextWithSpaces() {
-        val result = MamlStringUtil.wrapInMultilineQuotes("hello world")
-        assertEquals("\"\"\"hello world\"\"\"", result)
-    }
-
-    @Test
-    fun testWrapInMultilineQuotes_TextWithNewline() {
-        val result = MamlStringUtil.wrapInMultilineQuotes("line1\nline2")
-        assertEquals("\"\"\"\nline1\nline2\"\"\"", result)
-    }
-
-    @Test
-    fun testWrapInMultilineQuotes_SingleNewline() {
-        // Per spec: string with one newline becomes """\n\n"""
-        val result = MamlStringUtil.wrapInMultilineQuotes("\n")
-        assertEquals("\"\"\"\n\n\"\"\"", result)
-    }
-
-    // ========== wrapInQuotes Tests ==========
-
-    @Test
-    fun testWrapInQuotes_EmptyString() {
-        val result = MamlStringUtil.wrapInQuotes("")
-        assertEquals("\"\"", result)
-    }
-
-    @Test
-    fun testWrapInQuotes_SimpleText() {
-        val result = MamlStringUtil.wrapInQuotes("hello")
-        assertEquals("\"hello\"", result)
-    }
-
-    @Test
-    fun testWrapInQuotes_EscapedContent() {
-        val result = MamlStringUtil.wrapInQuotes("line1\\nline2")
-        assertEquals("\"line1\\nline2\"", result)
-    }
-
-    // ========== Round-trip Conversion Tests ==========
-
-    @Test
-    fun testRoundTrip_EmptyString() {
-        // "" -> """\n""" -> "" (leading newline is stripped during conversion back)
-        val quotedContent = MamlStringUtil.quotedToMultilineContent("\"\"")
-        val wrapped = MamlStringUtil.wrapInMultilineQuotes(quotedContent)
-        assertEquals("\"\"\"\n\"\"\"", wrapped)
-
-        val backToQuoted = MamlStringUtil.multilineToQuotedContent(wrapped)
-        val finalWrapped = MamlStringUtil.wrapInQuotes(backToQuoted)
-        assertEquals("\"\"", finalWrapped)
-    }
-
-    @Test
-    fun testRoundTrip_SimpleText() {
-        // "hello" -> """hello""" -> "hello"
-        val quotedContent = MamlStringUtil.quotedToMultilineContent("\"hello\"")
-        val wrapped = MamlStringUtil.wrapInMultilineQuotes(quotedContent)
-        assertEquals("\"\"\"hello\"\"\"", wrapped)
-
-        val backToQuoted = MamlStringUtil.multilineToQuotedContent(wrapped)
-        val finalWrapped = MamlStringUtil.wrapInQuotes(backToQuoted)
-        assertEquals("\"hello\"", finalWrapped)
-    }
-
-    @Test
-    fun testRoundTrip_TextWithNewline() {
-        // "line1\nline2" -> """\nline1\nline2""" -> "line1\nline2" (leading newline stripped)
-        val quotedContent = MamlStringUtil.quotedToMultilineContent("\"line1\\nline2\"")
-        val wrapped = MamlStringUtil.wrapInMultilineQuotes(quotedContent)
-        assertEquals("\"\"\"\nline1\nline2\"\"\"", wrapped)
-
-        val backToQuoted = MamlStringUtil.multilineToQuotedContent(wrapped)
-        val finalWrapped = MamlStringUtil.wrapInQuotes(backToQuoted)
-        assertEquals("\"line1\\nline2\"", finalWrapped)
+    fun everyConversionRoundTrips() {
+        val values = listOf("", "hello", "\n", "\nlead", "line1\nline2\n", "tab\tx", "C:\\temp\\", "\"q\" mid", "★ 😀", "a\"\"b")
+        for (value in values) {
+            val raw = MamlStringUtil.toRawString(value) ?: error("no raw string for '$value'")
+            assertEquals(value, MamlStringUtil.rawStringValue(raw))
+            assertEquals(value, MamlStringUtil.quotedStringValue(MamlStringUtil.toQuotedString(value)))
+        }
     }
 }

@@ -1,22 +1,47 @@
 package com.davidseptimus.maml.intentions
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 
 class ConvertToSingleLineStringIntentionTest : MamlCodeInsightTestCase() {
 
-    @KnownBroken("INT-3", note = "the space before '}' is reformatted away; this part is not in the audit")
     fun testConvertRawString() {
         configure("{ text: \"\"\"Hello<caret> World\"\"\" }")
         launch(TEXT)
-        myFixture.checkResult("""{ text: "Hello World"}""")
+        myFixture.checkResult("""{ text: "Hello World" }""")
     }
 
-    @KnownBroken("INT-3", note = "the space before '}' is reformatted away; this part is not in the audit")
     fun testConvertRawStringWithNewlineAndQuotes() {
         configure("{ text: \"\"\"line<caret> 1\nsay \"hi\" ok\"\"\" }")
         launch(TEXT)
-        myFixture.checkResult("""{ text: "line 1\nsay \"hi\" ok"}""")
+        myFixture.checkResult("""{ text: "line 1\nsay \"hi\" ok" }""")
+    }
+
+    fun testNewlineAfterTheOpeningDelimiterIsNotPartOfTheValue() {
+        configure("{ text: \"\"\"<caret>\n\nsecond line\n\"\"\" }")
+        launch(TEXT)
+        myFixture.checkResult("""{ text: "\nsecond line\n" }""")
+    }
+
+    fun testBackslashesAndTabsAreEscaped() {
+        configure("{ path: \"\"\"<caret>C:\\temp\\\tx\"\"\" }")
+        launch(TEXT)
+        myFixture.checkResult("""{ path: "C:\\temp\\\tx" }""")
+    }
+
+    fun testEmptyRawStringValue() {
+        configure("{ text: \"\"\"<caret>\n\"\"\" }")
+        launch(TEXT)
+        myFixture.checkResult("""{ text: "" }""")
+    }
+
+    fun testNotOfferedOnEmptyRawString() {
+        configure("{ text: \"\"\"<caret>\"\"\" }")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedOnUnterminatedRawString() {
+        configure("{ text: \"\"\"<caret>never closed")
+        assertNotOffered(TEXT)
     }
 
     fun testNotAvailableOnSingleLineString() {
