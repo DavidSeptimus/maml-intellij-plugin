@@ -1,0 +1,39 @@
+package com.davidseptimus.maml.navigation
+
+import com.davidseptimus.maml.lang.psi.MamlFile
+import com.davidseptimus.maml.lang.psi.MamlItems
+import com.davidseptimus.maml.lang.psi.MamlKeyValue
+import com.davidseptimus.maml.lang.psi.MamlValue
+import com.intellij.ide.actions.QualifiedNameProvider
+import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+
+/**
+ * Copy Reference gives the structural path of the key or array item at the caret, in the JSON plugin's
+ * format: decoded key names joined by dots, array indices in brackets, and a leading `$` before an index
+ * (`a.list[1].c`, `$[0].id`).
+ */
+class MamlQualifiedNameProvider : QualifiedNameProvider {
+
+    override fun adjustElementToCopy(element: PsiElement): PsiElement? = null
+
+    override fun getQualifiedName(element: PsiElement): String? {
+        if (element.containingFile !is MamlFile) return null
+        val steps = ArrayList<String>()
+        var current: PsiElement = element
+        while (current !is PsiFile) {
+            val parent = current.parent ?: break
+            when {
+                current is MamlKeyValue -> steps.add("." + current.key.name)
+                current is MamlValue && parent is MamlItems -> steps.add("[" + parent.valueList.indexOf(current) + "]")
+            }
+            current = parent
+        }
+        if (steps.isEmpty()) return null
+        val path = steps.asReversed().joinToString("")
+        return if (path.startsWith("[")) "$$path" else path.removePrefix(".")
+    }
+
+    override fun qualifiedNameToElement(fqn: String, project: Project): PsiElement? = null
+}

@@ -1,19 +1,24 @@
 package com.davidseptimus.maml.inspections
 
 import com.davidseptimus.maml.MamlBundle
+import com.davidseptimus.maml.lang.psi.MamlKey
+import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlVisitor
 import com.davidseptimus.maml.util.MamlStringUtil
+import com.intellij.codeInsight.template.impl.ConstantNode
 import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.openapi.application.ApplicationManager
+import com.intellij.modcommand.ModCommand
+import com.intellij.modcommand.ModCommandQuickFix
+import com.intellij.modcommand.ModPsiUpdater
+import com.intellij.modcommand.PsiUpdateModCommandQuickFix
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
-import com.intellij.refactoring.RefactoringActionHandlerFactory
 
 /**
  * Inspection that detects and highlights duplicate keys within MAML objects.
@@ -50,7 +55,8 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
                     holder.registerProblem(
                         duplicate.key,
                         MamlBundle.message("inspection.duplicate.keys.message", MamlStringUtil.escape(keyName)),
-                        RenameKeyQuickFix()
+                        RenameKeyQuickFix(),
+                        NavigateToDuplicatesQuickFix(),
                     )
                 }
             }
@@ -58,44 +64,43 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     }
 
     /**
-     * Quick fix that triggers the rename refactoring for the duplicate key.
+     * Renames only this occurrence: a structural rename would rename the first occurrence too, and every key
+     * at the same path. The key gets the first free name (`name2`, `name3`...), which a template then lets
+     * the user edit.
      */
-    private class RenameKeyQuickFix : LocalQuickFix {
-        override fun getFamilyName(): String =
-            MamlBundle.message("inspection.duplicate.keys.quickfix.rename")
+    private class RenameKeyQuickFix : PsiUpdateModCommandQuickFix() {
+        override fun getFamilyName(): String = MamlBundle.message("inspection.duplicate.keys.quickfix.rename")
 
-        override fun startInWriteAction(): Boolean = false
-
-        override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
-            val keyElement = descriptor.psiElement ?: return
-
-            // Run on EDT (Event Dispatch Thread)
-            ApplicationManager.getApplication().invokeLater {
-                if (!keyElement.isValid) return@invokeLater
-
-                // Get the rename handler and invoke it
-                val handler = RefactoringActionHandlerFactory.getInstance().createRenameHandler()
-                val editor = descriptor.psiElement?.containingFile?.let { file ->
-                    com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project)
-                        .selectedTextEditor
-                }
-
-                if (editor != null) {
-                    // Create a data context for the refactoring
-                    val dataContext = com.intellij.openapi.actionSystem.DataContext { dataId ->
-                        when (dataId) {
-                            com.intellij.openapi.actionSystem.CommonDataKeys.PROJECT.name -> project
-                            com.intellij.openapi.actionSystem.CommonDataKeys.EDITOR.name -> editor
-                            com.intellij.openapi.actionSystem.CommonDataKeys.PSI_ELEMENT.name -> keyElement
-                            com.intellij.openapi.actionSystem.CommonDataKeys.PSI_FILE.name -> keyElement.containingFile
-                            else -> null
-                        }
-                    }
-
-                    // Invoke the rename refactoring
-                    handler.invoke(project, editor, keyElement.containingFile, dataContext)
-                }
-            }
+        override fun applyFix(project: Project, element: PsiElement, updater: ModPsiUpdater) {
+            val key = element as? MamlKey ?: return
+            val taken = siblingKeys(key).mapTo(HashSet()) { it.name }
+            val newName = generateSequence(2) { it + 1 }.map { key.name + it }.first { it !in taken }
+            key.setName(newName)
+            val range = key.reference?.rangeInElement ?: return
+            updater.templateBuilder().field(key, range, "NAME", ConstantNode(range.substring(key.text)))
         }
+    }
+
+    private class NavigateToDuplicatesQuickFix : ModCommandQuickFix() {
+        override fun getFamilyName(): String = MamlBundle.message("inspection.duplicate.keys.quickfix.navigate")
+
+        override fun perform(project: Project, descriptor: ProblemDescriptor): ModCommand {
+            val key = descriptor.psiElement as? MamlKey ?: return ModCommand.nop()
+            val others = siblingKeys(key).filter { it != key && it.name == key.name }
+            others.singleOrNull()?.let { return ModCommand.select(it) }
+            val document = key.containingFile.fileDocument
+            val steps = others.map { other ->
+                val line = document.getLineNumber(other.textOffset) + 1
+                val title = MamlBundle.message("inspection.duplicate.keys.navigate.item", MamlStringUtil.escape(key.name), line)
+                ModCommand.psiBasedStep(other, title, ModCommand::select, PsiElement::getTextRange)
+            }
+            return ModCommand.chooseAction(MamlBundle.message("inspection.duplicate.keys.navigate.title", MamlStringUtil.escape(key.name)), steps)
+        }
+    }
+
+    private companion object {
+        /** The keys of the properties in [key]'s object, [key] included. */
+        fun siblingKeys(key: MamlKey): List<MamlKey> =
+            MamlPsiUtil.properties(key.parent?.parent as? MamlMembers).map { it.key }
     }
 }
