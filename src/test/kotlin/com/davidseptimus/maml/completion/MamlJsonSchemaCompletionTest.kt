@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.completion
 
+import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 import com.intellij.codeInsight.lookup.Lookup
 
@@ -21,22 +22,61 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertSameElements(completionVariants(), "color", "count", "\"my key\"", "name")
     }
 
-    fun testEnumValues() {
+    fun testEnumValuesMixWithKeywords() {
         configure("{ color: <caret> }")
-        assertSameElements(completionVariants(), "\"green\"", "\"red\"")
+        assertSameElements(completionVariants(), "\"green\"", "\"red\"", "true", "false", "null")
+    }
+
+    @KnownBroken("REF-1", note = "the string's file reference spans the quotes, so its prefix matches no value")
+    fun testNoEnumValuesInsideQuotes() {
+        configure("{ color: \"<caret>\" }")
+        assertEmpty(completionVariants())
+    }
+
+    fun testPropertyNamesMixWithKnownKeys() {
+        configure("{\n  inner: { other: 1 }\n  <caret>\n}")
+        assertContainsElements(completionVariants(), "color", "count", "name", "other")
+    }
+
+    fun testCaretOnKeyOfCompletePair() {
+        configure("{ co<caret>: 1 }")
+        assertContainsElements(completionVariants(), "color", "count")
+    }
+
+    fun testCaretOnKeyOfCompletePairKeepsTheValue() {
+        configure("{ cou<caret>: 1 }")
+        myFixture.completeBasic()
+        myFixture.checkResult("{ count: <caret>1 }")
+    }
+
+    fun testNestedPropertyNames() {
+        bindSchema(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "outer": { "type": "object", "properties": { "alpha": { "type": "string" }, "beta": { "type": "string" } } }
+              }
+            }
+            """.trimIndent()
+        )
+        configure("{\n  outer: {\n    <caret>\n  }\n}")
+        val variants = completionVariants()
+        assertContainsElements(variants, "alpha", "beta")
+        assertDoesntContain(variants, "color")
     }
 
     fun testInsertPropertyName() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()
         pick("color")
-        myFixture.checkResult("{\n  color: <caret>\n}")
+        myFixture.checkResult("{\n  color: \"<caret>\"\n}")
     }
 
     fun testInsertKeyThatNeedsQuotes() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()
         pick("\"my key\"")
-        myFixture.checkResult("{\n  \"my key\": <caret>\n}")
+        myFixture.checkResult("{\n  \"my key\": \"<caret>\"\n}")
     }
 }
