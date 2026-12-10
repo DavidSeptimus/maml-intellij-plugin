@@ -26,7 +26,8 @@ interface MamlNamedElement : PsiNameIdentifierOwner {
 
     /**
      * Whether [getName] is the key's name: false for an unterminated key and for one with an invalid escape
-     * sequence, whose name keeps the escape as written. Rename and Find Usages skip such a key.
+     * sequence, whose name keeps the escape as written. Such a key, and every key under it, has no structural
+     * path, so rename and Find Usages skip it. Duplicate-key checks and known-key completion skip it too.
      */
     val isNameKnown: Boolean
 }

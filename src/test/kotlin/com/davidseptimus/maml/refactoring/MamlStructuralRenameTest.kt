@@ -124,6 +124,20 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         assertResult(before.replace("<caret>", ""))
     }
 
+    // The parents read as the same name, but only the second is a valid key, so the paths differ.
+    fun testKeyUnderAParentWithAnInvalidEscapeIsNotAUsage() = doTest(
+        """[{ "\\u{263a}": { <caret>x: 1 } }, { "\u{263a}": { x: 2 } }]""",
+        "y",
+        """[{ "\\u{263a}": { y: 1 } }, { "\u{263a}": { x: 2 } }]""",
+    )
+
+    // Inside quotes the typed text is MAML; an invalid escape in it is not a name.
+    fun testInplaceRenameRefusesAnInvalidEscape() {
+        myFixture.configureByText("test.maml", """{ "i<caret>d": 1 }""")
+        CodeInsightTestUtil.doInlineRename(inplaceHandler(), """a\u{263a}""", myFixture)
+        assertResult("""{ "id": 1 }""")
+    }
+
     fun testKeyWithAnInvalidEscapeIsNotRenamedInPlace() {
         myFixture.configureByText("test.maml", """{ "a<caret>\u{263a}": 1 }""")
         assertFalse(RenameHandlerRegistry.getInstance().getRenameHandler(dataContext()) is VariableInplaceRenameHandler)

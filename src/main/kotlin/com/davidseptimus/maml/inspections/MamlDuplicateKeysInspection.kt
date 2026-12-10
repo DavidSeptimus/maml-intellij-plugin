@@ -42,8 +42,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     private fun checkForDuplicateKeys(obj: MamlObject, holder: ProblemsHolder) {
         val keyValues = MamlPsiUtil.properties(obj)
 
-        // Group key-value pairs by their key text
-        val keyGroups = keyValues.groupBy { it.key.name }
+        val keyGroups = keyValues.filter { it.key.isNameKnown }.groupBy { it.key.name }
 
         // Report duplicates
         for ((keyName, duplicates) in keyGroups) {
