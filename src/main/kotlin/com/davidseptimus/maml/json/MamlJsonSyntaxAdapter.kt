@@ -189,13 +189,19 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         return added
     }
 
-    /** The entry or comma after [element] in its object or array, or null at the closing bracket. */
-    private fun nextInList(element: PsiElement): PsiElement? =
-        PsiTreeUtil.skipWhitespacesAndCommentsForward(element)?.takeUnless(MamlPsiUtil::isOwnBracket)
+    /**
+     * The entry or comma after [element] in its object or array, or null at the closing bracket. The empty
+     * error where a closer or separator is missing is not an entry.
+     */
+    private fun nextInList(element: PsiElement): PsiElement? = neighbourInList(element.nextSibling) { it.nextSibling }
 
     /** The entry or comma before [element] in its object or array, or null at the opening bracket. */
-    private fun prevInList(element: PsiElement): PsiElement? =
-        PsiTreeUtil.skipWhitespacesAndCommentsBackward(element)?.takeUnless(MamlPsiUtil::isOwnBracket)
+    private fun prevInList(element: PsiElement): PsiElement? = neighbourInList(element.prevSibling) { it.prevSibling }
+
+    private fun neighbourInList(first: PsiElement?, step: (PsiElement) -> PsiElement?): PsiElement? =
+        generateSequence(first, step)
+            .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment && it.textLength > 0 }
+            ?.takeUnless(MamlPsiUtil::isOwnBracket)
 
     private fun sameLineCommentAfter(element: PsiElement): PsiComment? {
         var leaf = PsiTreeUtil.nextLeaf(element)

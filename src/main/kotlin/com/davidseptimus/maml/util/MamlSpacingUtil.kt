@@ -234,5 +234,4 @@ object MamlSpacingUtil {
 
     private val COMMA = TokenSet.create(MamlTypes.COMMA)
     private val OPENING = TokenSet.create(MamlTypes.LBRACKET, MamlTypes.LBRACE)
-    private val CLOSING = TokenSet.create(MamlTypes.RBRACKET, MamlTypes.RBRACE)
 }

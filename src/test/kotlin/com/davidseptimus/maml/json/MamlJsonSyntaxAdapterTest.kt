@@ -86,6 +86,14 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
         assertText("{ a: 1 ]}")
     }
 
+    // The missing closer's empty error is not a neighbour of the only property.
+    fun testRemoveOnlyPropertyOfAnUnclosedObject() {
+        configure("{\n  a: 1\n")
+        val a = PsiTreeUtil.findChildOfType(myFixture.file, MamlKeyValue::class.java)!!
+        write { MamlJsonSyntaxAdapter.removeProperty(a) }
+        assertText("{")
+    }
+
     fun testAppendToAnUnclosedObjectWithACommentAtTheEnd() {
         configure("{\n  a: 1 # note")
         appendTo(rootObject(), "n", "0")
