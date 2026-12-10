@@ -40,4 +40,10 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
     fun testNoKeyCompletionInValuePosition() {
         myFixture.testCompletionVariants("noKeyCompletionInValuePosition.maml", "true", "false", "null")
     }
+
+    fun testKnownKeyThatNeedsQuotesIsQuotedWhenTypedUnquoted() {
+        myFixture.configureByText("test.maml", "{\n  \"my key\": 1\n  inner: {\n    my<caret>\n  }\n}")
+        myFixture.completeBasic()
+        myFixture.checkResult("{\n  \"my key\": 1\n  inner: {\n    \"my key\": <caret>\n  }\n}")
+    }
 }

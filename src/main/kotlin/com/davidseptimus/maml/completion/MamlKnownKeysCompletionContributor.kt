@@ -2,6 +2,7 @@ package com.davidseptimus.maml.completion
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.*
 import com.davidseptimus.maml.settings.MamlSettings
 import com.davidseptimus.maml.util.MamlStringUtil
@@ -12,7 +13,6 @@ import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.openapi.project.DumbAware
 import com.intellij.patterns.PlatformPatterns
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
@@ -20,6 +20,7 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
+import com.intellij.util.text.CharArrayUtil
 
 private const val fakeString = "IntellijIdeaRulezzz"
 
@@ -170,18 +171,18 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
                     finalCaretOffset = quoteStartOffset + item.lookupString.length + 1
                 }
 
-                // Case 3: Unquoted identifier
+                // Case 3: Unquoted identifier. The lookup string is already in the document, and a
+                // name that cannot stand unquoted (such as one with a space) spans several tokens.
                 else -> {
-                    document.replaceString(tokenStartOffset, tokenEndOffset, item.lookupString)
-                    finalCaretOffset = tokenStartOffset + item.lookupString.length
+                    val keyText = item.lookupString.let { if (MamlIdentifiers.isValidUnquotedKey(it)) it else "\"$it\"" }
+                    document.replaceString(context.startOffset, context.tailOffset, keyText)
+                    finalCaretOffset = context.startOffset + keyText.length
                 }
             }
 
-            // Commit document changes so PSI is updated
-            context.commitDocument()
-
-            // Check if a colon already exists after this key
-            val hasExistingColon = hasColonAfterKey(keyElement)
+            val chars = document.charsSequence
+            val next = CharArrayUtil.shiftForward(chars, finalCaretOffset, " \t\r\n")
+            val hasExistingColon = next < chars.length && chars[next] == ':'
 
             if (!hasExistingColon) {
                 // Add colon with spacing based on preferences
@@ -197,21 +198,5 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
 
             editor.caretModel.moveToOffset(finalCaretOffset)
         }
-    }
-
-    /**
-     * Checks if there's a colon token after the key element.
-     * Skips whitespace when looking for the colon.
-     */
-    private fun hasColonAfterKey(keyElement: PsiElement): Boolean {
-        var sibling = keyElement.nextSibling
-
-        // Skip whitespace
-        while (sibling is PsiWhiteSpace) {
-            sibling = sibling.nextSibling
-        }
-
-        // Check if the next non-whitespace element is a colon
-        return sibling is LeafPsiElement && sibling.elementType == MamlTypes.COLON
     }
 }
