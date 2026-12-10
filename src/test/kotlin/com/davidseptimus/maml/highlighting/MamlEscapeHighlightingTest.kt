@@ -118,8 +118,9 @@ class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
     fun testInvalidEscapesHaveAnErrorOverTheSameRange() {
         val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{12 x\", \"\\u{41\\\"}\", \"\\\uD83D\uDE00\", \"ok\\n\\u{41}\"] }"
         myFixture.configureByText("test.maml", text)
-        val errors = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.ERROR)
-            .map { it.startOffset to it.endOffset }
+        val highlights = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.ERROR)
+        assertTrue(highlights.all { it.forcedTextAttributesKey == MamlTokenAttributes.INVALID_ESCAPE })
+        val errors = highlights.map { it.startOffset to it.endOffset }
         val lexer = MamlHighlightingLexer()
         lexer.start(text)
         val invalid = buildList {

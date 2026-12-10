@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.MamlBundle
+import com.davidseptimus.maml.highlighting.MamlTokenAttributes
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.lang.annotation.AnnotationHolder
@@ -13,7 +14,8 @@ import com.intellij.psi.PsiElement
 
 /**
  * Reports invalid escape sequences in MAML strings, with a message that says what is wrong. The highlighting lexer
- * ([com.davidseptimus.maml.highlighting.MamlHighlightingLexer]) colours valid and invalid escapes.
+ * ([com.davidseptimus.maml.highlighting.MamlHighlightingLexer]) colours escapes; an error keeps the invalid escape
+ * colour instead of the default error underline.
  * spec: https://maml.dev/spec/v0.1#string
  */
 class MamlStringEscapeAnnotator : Annotator, DumbAware {
@@ -46,6 +48,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                             MamlBundle.message("annotator.invalid.escape", content.substring(i, i + length))
                         )
                             .range(TextRange(startOffset, startOffset + length))
+                            .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                             .create()
 
                         i += length
@@ -88,6 +91,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.missing.open.brace", invalidContent)
             )
                 .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return index + 2
         }
@@ -117,6 +121,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.missing.close.brace", invalidContent)
             )
                 .range(TextRange(startOffset, errorEndOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return closingBraceIndex
         }
@@ -133,6 +138,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.empty")
             )
                 .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return closingBraceIndex + 1
         }
@@ -143,6 +149,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.too.many.digits", hexDigits)
             )
                 .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return closingBraceIndex + 1
         }
@@ -153,6 +160,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.invalid.hex", hexDigits)
             )
                 .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return closingBraceIndex + 1
         }
@@ -167,6 +175,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.code.point.too.large", hexDigits)
             )
                 .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return closingBraceIndex + 1
         }
@@ -178,6 +187,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 MamlBundle.message("annotator.invalid.escape.unicode.surrogate", hexDigits)
             )
                 .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
             return closingBraceIndex + 1
         }
