@@ -1522,6 +1522,12 @@ class MamlFormatterTest : BasePlatformTestCase() {
         doTest("# a\n\n\n# b\n\n{\n  a: 1\n}\n\n\n# end", "# a\n\n# b\n\n{\n  a: 1\n}\n\n# end")
     }
 
+    // A stray bracket after the last entry is formatted with the entries, not like the object's closing brace.
+    fun testStrayBracketAfterTheLastEntryStaysWithIt() {
+        mamlSettings.OBJECT_WRAPPING = CommonCodeStyleSettings.WRAP_ALWAYS
+        doTest("{ a: 1 ] }", "{\n  a: 1\n  ]\n}")
+    }
+
     // Two top-level comments on one line cannot happen, but a value and a comment can.
     fun testInlineCommentAfterTheRootValueStays() {
         doTest("{\n  a: 1\n} # end", "{\n  a: 1\n} # end")

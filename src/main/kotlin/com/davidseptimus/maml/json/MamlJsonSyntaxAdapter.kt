@@ -13,7 +13,6 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.siblings
-import com.intellij.psi.tree.TokenSet
 import com.intellij.util.IncorrectOperationException
 import com.jetbrains.jsonSchema.extension.JsonLikeSyntaxAdapter
 
@@ -111,8 +110,8 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     }
 
     /**
-     * The object [element] denotes: itself, a value's object, or for anything else (a leaf, the
-     * file) the nearest object around it, falling back to the root object.
+     * The object [element] denotes: itself, none for another value, or for anything else (a leaf,
+     * the file) the nearest object around it, falling back to the root object.
      */
     private fun objectOf(element: PsiElement): MamlObject? = when (element) {
         is MamlObject -> element
@@ -192,13 +191,11 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
     /** The entry or comma after [element] in its object or array, or null at the closing bracket. */
     private fun nextInList(element: PsiElement): PsiElement? =
-        PsiTreeUtil.skipWhitespacesAndCommentsForward(element)?.takeUnless { it.elementType in BRACKETS }
+        PsiTreeUtil.skipWhitespacesAndCommentsForward(element)?.takeUnless(MamlPsiUtil::isOwnBracket)
 
     /** The entry or comma before [element] in its object or array, or null at the opening bracket. */
     private fun prevInList(element: PsiElement): PsiElement? =
-        PsiTreeUtil.skipWhitespacesAndCommentsBackward(element)?.takeUnless { it.elementType in BRACKETS }
-
-    private val BRACKETS = TokenSet.create(MamlTypes.LBRACE, MamlTypes.RBRACE, MamlTypes.LBRACKET, MamlTypes.RBRACKET)
+        PsiTreeUtil.skipWhitespacesAndCommentsBackward(element)?.takeUnless(MamlPsiUtil::isOwnBracket)
 
     private fun sameLineCommentAfter(element: PsiElement): PsiComment? {
         var leaf = PsiTreeUtil.nextLeaf(element)

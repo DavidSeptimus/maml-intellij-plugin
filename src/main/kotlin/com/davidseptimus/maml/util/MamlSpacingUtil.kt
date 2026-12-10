@@ -126,7 +126,7 @@ object MamlSpacingUtil {
         val close = container.lastChild
         val last = ownCommas(container).lastOrNull()?.takeIf { it.textRange.startOffset > entries.last().textRange.startOffset }
             ?: entries.last()
-        if (brackets && close.elementType in CLOSING && !lineBreakBetween(last, close)) anchors += last
+        if (brackets && MamlPsiUtil.isOwnBracket(close) && !lineBreakBetween(last, close)) anchors += last
 
         MamlPsiUtil.withoutReformatting(container) {
             anchors.asReversed().filter { lineBreakFits(it, range) }.forEach(::lineBreakAfter)
@@ -189,7 +189,7 @@ object MamlSpacingUtil {
     private fun significantSibling(element: PsiElement, forward: Boolean): PsiElement? =
         generateSequence(if (forward) element.nextSibling else element.prevSibling) { if (forward) it.nextSibling else it.prevSibling }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment && it.textLength > 0 }
-            ?.takeUnless { it.elementType in OPENING || it.elementType in CLOSING }
+            ?.takeUnless(MamlPsiUtil::isOwnBracket)
 
     private fun isClosed(container: PsiElement?): Boolean = when (container) {
         is MamlArray -> container.lastChild.elementType == MamlTypes.RBRACKET

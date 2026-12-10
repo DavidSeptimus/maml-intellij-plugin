@@ -30,6 +30,16 @@ object MamlPsiUtil {
      */
     fun properties(obj: MamlObject?): List<MamlKeyValue> = obj?.keyValueList.orEmpty().filter(::hasColon)
 
+    /**
+     * Whether [element] is the opening or closing bracket of the object or array it is in. A stray bracket that
+     * recovery skipped is a child of the container too, but not its first child or its closer.
+     */
+    fun isOwnBracket(element: PsiElement): Boolean {
+        val container = element.parent as? MamlContainer ?: return false
+        val closer = if (container is MamlObject) MamlTypes.RBRACE else MamlTypes.RBRACKET
+        return element == container.firstChild || element == container.lastChild && element.node.elementType == closer
+    }
+
     /** Whether [value] is a raw string with no closing quotes, rather than a quoted string with no closing quote. */
     fun isUnterminatedRawString(value: MamlInvalidValue): Boolean =
         value.node.firstChildNode.elementType == MamlTypes.UNTERMINATED_MULTILINE_STRING

@@ -70,6 +70,12 @@ class MamlUnnecessaryCommaInspectionTest : MamlCodeInsightTestCase() {
         assertReported("{\n  a: [1,,\n  2]\n  b:,\n  c: 3\n}")
     }
 
+    // A stray bracket is not the container's own, so the comma before it is not a trailing comma.
+    fun testCommaBeforeAStrayBracketIsNotReported() {
+        assertReported("{ a: 1, ] }")
+        assertReported("[1, }, 2]")
+    }
+
     fun testMessageAndHighlighting() {
         configure("[1,\n2]")
         val problem = myFixture.doHighlighting().single { it.inspectionToolId == "MamlUnnecessaryComma" }

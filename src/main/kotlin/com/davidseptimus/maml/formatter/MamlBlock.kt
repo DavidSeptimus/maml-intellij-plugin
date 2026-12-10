@@ -108,10 +108,11 @@ class MamlBlock(
 
     /**
      * The positions in [children], the non-whitespace children of a container, of its first and last entry, or
-     * null when it has none. Everything between its brackets but comments is part of an entry.
+     * null when it has none. Everything between its brackets but comments is part of an entry, a stray bracket
+     * too.
      */
     private fun entryRange(children: List<ASTNode>): IntRange? {
-        val isEntry = { child: ASTNode -> !MamlPsiUtil.hasElementType(child, MAML_ALL_BRACES) && !MamlPsiUtil.hasElementType(child, COMMENT) }
+        val isEntry = { child: ASTNode -> !MamlPsiUtil.isOwnBracket(child.psi) && !MamlPsiUtil.hasElementType(child, COMMENT) }
         val first = children.indexOfFirst(isEntry)
         return if (first < 0) null else first..children.indexOfLast(isEntry)
     }
