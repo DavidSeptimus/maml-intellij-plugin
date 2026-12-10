@@ -5,6 +5,7 @@ import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.command.impl.StartMarkAction
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiNameIdentifierOwner
@@ -40,6 +41,10 @@ private class MamlKeyInplaceRenamer(
 ) : MemberInplaceRenamer(key, substituted, editor, initialName, oldName) {
 
     private val quoted = key.firstChild.elementType == MamlTypes.STRING
+
+    /** The text inside a quoted key's quotes, as for its usages; the template would otherwise replace the quotes too. */
+    override fun getRangeToRename(element: PsiElement): TextRange =
+        if (element.elementType == MamlTypes.STRING) TextRange(1, element.textLength - 1) else super.getRangeToRename(element)
 
     override fun performRefactoringRename(newName: String, markAction: StartMarkAction) {
         super.performRefactoringRename(if (quoted) MamlStringUtil.unescape(newName) else newName, markAction)

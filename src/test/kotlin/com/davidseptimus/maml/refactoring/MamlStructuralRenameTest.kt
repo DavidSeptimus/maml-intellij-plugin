@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.refactoring
 
+import com.intellij.codeInsight.template.impl.TemplateManagerImpl
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -72,6 +73,25 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         CodeInsightTestUtil.doInlineRename(inplaceHandler(), "my key", myFixture)
         assertResult("""[{ "my key": 1 }, { "my key": 2 }, { "my key": 3 }, { x: { id: 4 } }]""")
     }
+
+    // The template edits the text inside the quotes, so they stay while typing and after Esc.
+    fun testInplaceTemplateKeepsTheQuotes() {
+        myFixture.configureByText("test.maml", """[{ "i<caret>d": 1 }, { id: 2 }]""")
+        TemplateManagerImpl.setTemplateTesting(testRootDisposable)
+        inplaceHandler().doRename(myFixture.elementAtCaret, myFixture.editor, dataContext())
+        val state = TemplateManagerImpl.getTemplateState(myFixture.editor)!!
+        assertEquals("""[{ "id": 1 }, { id: 2 }]""", myFixture.editor.document.text)
+        assertSameElements((0 until state.segmentsCount).map { state.getSegmentRange(it).startOffset }, 4, 16)
+        state.gotoEnd(true)
+        assertResult("""[{ "id": 1 }, { id: 2 }]""")
+    }
+
+    // A stray object is broken code, not another level of the path, so its keys are left alone.
+    fun testKeysInAStrayObjectAreNotRenamed() = doTest(
+        "{ x<caret>: 1, { x: 2 } }",
+        "y",
+        "{ y: 1, { x: 2 } }",
+    )
 
     // The template would write the decoded name over the escaped text, so the dialog is used instead.
     fun testEscapedKeyIsRenamedInTheDialog() {

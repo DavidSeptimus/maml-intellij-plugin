@@ -38,7 +38,7 @@ class MamlReferenceAnnotator : Annotator, DumbAware {
         when {
             content.startsWith("http://") || content.startsWith("https://") || content.startsWith("file://") ->
                 highlightAsUrl(holder, contentRange)
-            element.references.filterIsInstance<FileReference>().lastOrNull()?.resolve() != null ->
+            element.references.filterIsInstance<FileReference>().lastOrNull()?.multiResolve(false)?.isNotEmpty() == true ->
                 highlightAsFilePath(holder, contentRange)
         }
     }

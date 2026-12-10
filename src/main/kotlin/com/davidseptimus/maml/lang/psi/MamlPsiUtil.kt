@@ -4,6 +4,7 @@ package com.davidseptimus.maml.lang.psi
 import com.intellij.lang.ASTFactory
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.tree.IElementType
@@ -39,9 +40,10 @@ object MamlPsiUtil {
 
     /**
      * The decoded names of the keys from the root down to [key], [key] included, with every array index
-     * as null: in `[{ a: { b: 1 } }]` the path of `b` is `[null, "a", "b"]`.
+     * as null: in `[{ a: { b: 1 } }]` the path of `b` is `[null, "a", "b"]`. Null for a key inside a value
+     * that only recovery placed (a stray object in `{ x: 1, { x: 2 } }`), which has no path.
      */
-    fun structuralPath(key: MamlKey): List<String?> {
+    fun structuralPath(key: MamlKey): List<String?>? {
         val steps = ArrayList<String?>()
         var current: PsiElement = key
         while (current !is PsiFile) {
@@ -49,6 +51,7 @@ object MamlPsiUtil {
             when {
                 current is MamlKeyValue -> steps.add(current.key.name)
                 current is MamlValue && parent is MamlItems -> steps.add(null)
+                current is MamlValue && parent is PsiErrorElement -> return null
             }
             current = parent
         }
@@ -57,11 +60,14 @@ object MamlPsiUtil {
 
     /** Whether [a] and [b] are keys at the same [structuralPath] in the same file. */
     fun isAtSamePath(a: MamlKey, b: MamlKey): Boolean =
-        a.name == b.name && a.containingFile == b.containingFile && structuralPath(a) == structuralPath(b)
+        a.name == b.name && a.containingFile == b.containingFile && structuralPath(a)?.equals(structuralPath(b)) == true
 
     /** The keys other than [key] at its [structuralPath] in its file: what rename and Find Usages change and find. */
-    fun keysAtSamePath(key: MamlKey): List<MamlKey> =
-        PsiTreeUtil.findChildrenOfType(key.containingFile, MamlKey::class.java).filter { it != key && isAtSamePath(key, it) }
+    fun keysAtSamePath(key: MamlKey): List<MamlKey> {
+        val path = structuralPath(key) ?: return emptyList()
+        return PsiTreeUtil.findChildrenOfType(key.containingFile, MamlKey::class.java)
+            .filter { it != key && it.name == key.name && structuralPath(it) == path }
+    }
 
     fun container(element: PsiElement?): PsiElement? =
         PsiTreeUtil.getParentOfType(element, MamlArray::class.java, MamlObject::class.java)

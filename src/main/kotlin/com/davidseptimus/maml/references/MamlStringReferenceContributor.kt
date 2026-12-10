@@ -2,22 +2,27 @@ package com.davidseptimus.maml.references
 
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.lang.psi.MamlValue
+import com.intellij.codeInsight.completion.CompletionUtilCore
 import com.intellij.openapi.paths.GlobalPathReferenceProvider
 import com.intellij.openapi.paths.WebReference
+import com.intellij.openapi.util.TextRange
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.psi.ElementManipulators
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFileSystemItem
 import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiReferenceContributor
 import com.intellij.psi.PsiReferenceProvider
 import com.intellij.psi.PsiReferenceRegistrar
+import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReferenceSet
 import com.intellij.psi.util.elementType
 import com.intellij.util.ProcessingContext
 
 /**
  * References in string values, over their content ([MamlStringManipulator]): a web reference for a URL, and
- * soft file references for a path-like string ([isPathLike]), relative to the file's directory.
+ * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A relative path starts at the
+ * file's directory, an absolute one at the root of the file system.
  */
 class MamlStringReferenceContributor : PsiReferenceContributor() {
 
@@ -37,17 +42,42 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             }
             val range = ElementManipulators.getValueTextRange(element)
             val content = range.substring(element.text)
-            return when {
-                GlobalPathReferenceProvider.isWebReferenceUrl(content) -> arrayOf(WebReference(element, range, content))
-                isPathLike(content) -> FileReferenceSet.createSet(element, true, false, false).allReferences.toList().toTypedArray()
-                else -> PsiReference.EMPTY_ARRAY
-            }
+            if (GlobalPathReferenceProvider.isWebReferenceUrl(content)) return arrayOf(WebReference(element, range, content))
+
+            val schemeLength = if (content.startsWith(FILE_SCHEME)) FILE_SCHEME.length else 0
+            val path = content.substring(schemeLength)
+            // During completion the path holds the completion's placeholder, which ends in a space.
+            if (!isPathLike(path.replace(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED, "").trimEnd())) return PsiReference.EMPTY_ARRAY
+            return MamlFileReferenceSet(path, element, range.startOffset + schemeLength).allReferences.toList().toTypedArray()
         }
+    }
+
+    private class MamlFileReferenceSet(path: String, element: PsiElement, startInElement: Int) :
+        FileReferenceSet(path, element, startInElement, null, true, false) {
+
+        override fun isSoft(): Boolean = true
+
+        override fun computeDefaultContexts(): Collection<PsiFileSystemItem> {
+            if (!isAbsolutePathReference) return super.computeDefaultContexts()
+            val root = element.containingFile.originalFile.virtualFile?.fileSystem?.findFileByPath("/") ?: return emptyList()
+            return listOfNotNull(element.manager.findDirectory(root))
+        }
+
+        // The platform rebinds an absolute path relative to a content root; this one names the file's real path.
+        override fun createFileReference(range: TextRange, index: Int, text: String): FileReference =
+            object : FileReference(this, range, index, text) {
+                override fun bindToElement(element: PsiElement, absolute: Boolean): PsiElement {
+                    val file = (element as? PsiFileSystemItem)?.virtualFile
+                    return if (absolute && file != null) rename(file.path) else super.bindToElement(element, absolute)
+                }
+            }
     }
 
     internal companion object {
         /** Long strings are data, not paths; the JSON plugin stops at the same length. */
         private const val MAX_LENGTH = 1000
+
+        private const val FILE_SCHEME = "file://"
 
         private val FILE_EXTENSION = Regex("""\.[A-Za-z][A-Za-z0-9]*$""")
 

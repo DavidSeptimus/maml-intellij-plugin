@@ -35,6 +35,27 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
     }
 
+    // An absolute path starts at the root of the file system, as before REF-1; a file: URL is one too.
+    fun testAbsolutePathAndFileUrl() {
+        val target = myFixture.addFileToProject("sub/config.json", "{}")
+        val path = target.virtualFile.path
+        configure("{ a: \"$path\", u: \"file://$path\" }")
+        val values = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlValue::class.java).drop(1)
+        for (value in values) {
+            assertEquals(value.text, target, value.references.filterIsInstance<FileReference>().last().resolve())
+        }
+        myFixture.renameElement(target, "settings.json")
+        val renamed = path.replace("config", "settings")
+        assertEquals("{ a: \"$renamed\", u: \"file://$renamed\" }", myFixture.editor.document.text)
+    }
+
+    fun testFileCompletionOfAName() {
+        myFixture.addFileToProject("config.json", "{}")
+        myFixture.addFileToProject("config.jsonc", "")
+        configure("{ p: \"config.j<caret>\" }")
+        assertContainsElements(completionVariants(), "config.json", "config.jsonc")
+    }
+
     fun testOnlyPathLikeStringsHaveFileReferences() {
         for (text in listOf("config.json", "sub/dir", "./a", "../a/b.txt")) {
             assertTrue(text, fileReferences(text).isNotEmpty())
