@@ -1,10 +1,10 @@
 // This is a generated file. Not intended for manual editing.
 package com.davidseptimus.maml.lang.psi;
 
-import com.davidseptimus.maml.lang.psi.impl.*;
-import com.intellij.lang.ASTNode;
-import com.intellij.psi.PsiElement;
 import com.intellij.psi.tree.IElementType;
+import com.intellij.psi.PsiElement;
+import com.intellij.lang.ASTNode;
+import com.davidseptimus.maml.lang.psi.impl.*;
 
 public interface MamlTypes {
 
@@ -43,7 +43,8 @@ public interface MamlTypes {
       }
       else if (type == INCOMPLETE_KEY_VALUE) {
         return new MamlIncompleteKeyValueImpl(node);
-      } else if (type == INVALID_KEY) {
+      }
+      else if (type == INVALID_KEY) {
         return new MamlInvalidKeyImpl(node);
       }
       else if (type == INVALID_VALUE) {

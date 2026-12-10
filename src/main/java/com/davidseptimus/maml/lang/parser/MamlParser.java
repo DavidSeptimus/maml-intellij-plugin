@@ -1,15 +1,15 @@
 // This is a generated file. Not intended for manual editing.
 package com.davidseptimus.maml.lang.parser;
 
-import com.intellij.lang.ASTNode;
-import com.intellij.lang.LightPsiParser;
 import com.intellij.lang.PsiBuilder;
 import com.intellij.lang.PsiBuilder.Marker;
-import com.intellij.lang.PsiParser;
-import com.intellij.psi.tree.IElementType;
-
-import static com.davidseptimus.maml.lang.parser.MamlParserUtil.*;
 import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
+import static com.davidseptimus.maml.lang.parser.MamlParserUtil.*;
+import com.intellij.psi.tree.IElementType;
+import com.intellij.lang.ASTNode;
+import com.intellij.psi.tree.TokenSet;
+import com.intellij.lang.PsiParser;
+import com.intellij.lang.LightPsiParser;
 
 @SuppressWarnings({"SimplifiableIfStatement", "UnusedAssignment"})
 public class MamlParser implements PsiParser, LightPsiParser {

@@ -13,8 +13,4 @@ public interface MamlKeyValue extends PsiElement {
   @Nullable
   MamlValue getValue();
 
-  //WARNING: getPresentation(...) is skipped
-  //matching getPresentation(MamlKeyValue, ...)
-  //methods are not found in null
-
 }
