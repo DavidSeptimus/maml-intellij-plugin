@@ -24,4 +24,16 @@ class MamlKeyAnnotatorTest : BasePlatformTestCase() {
             highlighted
         )
     }
+
+    // NUMBER, TRUE, FALSE and NULL keys get the key colour, not the number or keyword colour (PAR-2).
+    fun testNumericAndKeywordKeysGetTheKeyAttribute() {
+        myFixture.configureByText("test.maml", "{200: true, true: 1, null: false, 1.5: null}")
+
+        val highlighted = myFixture.doHighlighting()
+            .filter { it.forcedTextAttributesKey == MamlTokenAttributes.KEY }
+            .sortedBy { it.startOffset }
+            .map { it.text }
+
+        assertEquals(listOf("200", "true", "null", "1.5"), highlighted)
+    }
 }

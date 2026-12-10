@@ -19,15 +19,16 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
  * 2. REMOVE_QUOTES: Unquotes string keys that can be safely represented as identifiers
  * 3. ADD_QUOTES: Quotes all identifier keys as strings
  *
- * A quoted string key is unquoted only when the lexer would read its content as an identifier
- * (see [MamlIdentifiers.isValidUnquotedKey]); numbers and keywords stay quoted.
+ * A quoted string key is unquoted only when its content is a valid unquoted key
+ * (see [MamlIdentifiers.isValidUnquotedKey]): all-digit names and keywords are, `1.5` is not.
  *
  * Examples:
  * ```
  * REMOVE_QUOTES:
  *   "simple-key": value  -> simple-key: value
  *   "hello_world": 123   -> hello_world: 123
- *   "true": value        -> "true": value  (kept quoted - reserved keyword)
+ *   "200": value         -> 200: value
+ *   "1.5": value         -> "1.5": value   (kept quoted - not an identifier)
  *
  * ADD_QUOTES:
  *   simple-key: value    -> "simple-key": value
@@ -96,23 +97,25 @@ class MamlKeyFormatter : PreFormatProcessor {
         // Extract the content between quotes
         val content = text.substring(1, text.length - 1)
 
-        if (MamlIdentifiers.isValidUnquotedKey(content)) {
-            // Replace the quoted string with an unquoted identifier
-            val identifierNode = LeafPsiElement(MamlTypes.IDENTIFIER, content)
+        val key = stringNode.psi.parent as? MamlKey ?: return
+        val tokenType = MamlIdentifiers.unquotedKeyTokenType(content, key)
+        if (tokenType != null) {
+            // Replace the quoted string with the token the lexer reads for the content
+            val identifierNode = LeafPsiElement(tokenType, content)
             CodeEditUtil.setNodeGenerated(identifierNode, true)
             parent.replaceChild(stringNode, identifierNode)
         }
     }
 
     /**
-     * Converts all identifier keys to quoted string keys.
+     * Converts all unquoted keys to quoted string keys.
      */
     private fun quoteKeys(node: ASTNode) {
         var child = node.firstChildNode
         while (child != null) {
             val next = child.treeNext
 
-            if (child.elementType == MamlTypes.IDENTIFIER && child.psi.parent is MamlKey) {
+            if (child.elementType in MamlIdentifiers.UNQUOTED_KEY_TOKENS && child.psi.parent is MamlKey) {
                 tryQuoteKey(node, child)
             } else {
                 // Recursively process children

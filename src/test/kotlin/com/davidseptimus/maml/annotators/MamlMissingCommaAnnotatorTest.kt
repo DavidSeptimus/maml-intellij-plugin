@@ -5,6 +5,14 @@ import com.intellij.lang.annotation.HighlightSeverity
 
 class MamlMissingCommaAnnotatorTest : MamlCodeInsightTestCase() {
 
+    fun testObjectSameLineNumberKeyWithoutComma() {
+        myFixture.configureByText(
+            "test.maml",
+            "{ a: 1<error descr=\"Missing comma between items on same line\"> </error>200: 2 }"
+        )
+        myFixture.checkHighlighting()
+    }
+
     // Array tests
     fun testArraySameLineWithoutComma() {
         myFixture.configureByText(

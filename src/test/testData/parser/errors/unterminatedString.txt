@@ -12,5 +12,5 @@ Maml file
           MamlValueImpl(VALUE)
             MamlInvalidValueImpl(INVALID_VALUE)
               PsiElement(UNTERMINATED_STRING)('"unterminated }')
-      PsiErrorElement:',', <incomplete key value>, <key value> or '}' expected
+      PsiErrorElement:',', <incomplete key value>, <key> or '}' expected
         <empty list>

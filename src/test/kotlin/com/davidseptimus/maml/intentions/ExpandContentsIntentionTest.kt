@@ -26,6 +26,14 @@ class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
         assertOffered(TEXT)
     }
 
+    // A number or keyword key is a key, not a primitive value (PAR-2).
+    fun testIntentionAvailableOnNumberAndKeywordKeys() {
+        for (key in listOf("ok", "200", "true", "null")) {
+            configure("{ outer: {<caret>$key: 1, b: 2} }")
+            assertOffered(TEXT)
+        }
+    }
+
     fun testExpandSimpleArrayWithCommas() {
         myFixture.configureByText("test.maml", "{ items: [<caret>1, 2, 3] }")
 

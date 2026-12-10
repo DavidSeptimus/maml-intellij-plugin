@@ -22,6 +22,15 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 
     fun testIdentifierKeys() = doCorpusTest()
 
+    // All-digit and keyword identifiers lex as NUMBER, TRUE, FALSE and NULL; the grammar accepts them as keys (PAR-2).
+    fun testKeywordKey() = doCorpusTest()
+
+    fun testNullKey() = doCorpusTest()
+
+    fun testNumericKey() = doCorpusTest()
+
+    fun testNumericKeysNewlineSeparated() = doCorpusTest()
+
     fun testNestedStructures() = doCorpusTest()
 
     fun testNumbers() = doCorpusTest()
@@ -72,6 +81,12 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
 
     fun testMissingValueBeforeNext() = doTest()
 
+    // Recovery skips 0.1:8080 and 30:45 instead of making keys of them, and keeps next.
+    fun testBrokenValueTailIsNotAKey() = doTest()
+
+    // `value` is an invalid value; the numeric key and the member after it still parse (PAR-2).
+    fun testNumericKeyBetweenMembers() = doTest()
+
     fun testPartialKeyword() = doTest()
 
     fun testTwoRootValues() = doTest()
@@ -112,16 +127,4 @@ class MamlParserKnownBrokenCorpusTest : MamlParsingTestCase("parser/knownBroken"
 
     @KnownBroken("PAR-1")
     fun testPar1StrayCharacter() = doTest()
-
-    @KnownBroken("PAR-2")
-    fun testPar2KeywordKey() = doTest()
-
-    @KnownBroken("PAR-2")
-    fun testPar2NullKey() = doTest()
-
-    @KnownBroken("PAR-2")
-    fun testPar2NumericKey() = doTest()
-
-    @KnownBroken("PAR-2")
-    fun testPar2NumericKeyBetweenMembers() = doTest()
 }

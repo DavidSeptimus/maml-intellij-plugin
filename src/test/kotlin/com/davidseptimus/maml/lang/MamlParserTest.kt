@@ -392,10 +392,36 @@ class MamlParserTest : MamlParsingTestCase() {
         assertHasErrors(file)
     }
 
-    @KnownBroken("PAR-1", "PAR-2", note = "should keep good after the numeric key")
-    fun testInvalidKeyValueInObject() {
+    fun testNumberAndKeywordKeysOnTheirOwnLines() {
+        val file = parse("{\n  a: 1\n  200: 2\n  true: 3\n  # c\n  null: 4\n}")
+        assertNoErrors(file)
+        assertEquals(listOf("a", "200", "true", "null"), memberKeys(file))
+    }
+
+    // A missing comma does not lose a number or keyword key, as it does not lose an identifier key.
+    fun testNumberAndKeywordKeysAfterMissingComma() {
+        assertEquals(listOf("a", "200"), memberKeys(parse("{ a: 1 200: 2 }")))
+        assertEquals(listOf("a", "true"), memberKeys(parse("{ a: \"x\" true: 1 }")))
+        assertEquals(listOf("a", "null"), memberKeys(parse("{ a: [1] null: 1 }")))
+    }
+
+    @KnownBroken(
+        "PAR-1",
+        note = "PR C (recovery rewrite): an invalid bare-word value counts as a value end, so 12: 30 becomes a member; should be start, next",
+    )
+    fun testNumberAfterInvalidBareWordValueIsNotAKey() {
+        val file = parse("{ start: 2024-01-01 12:30:00, next: 1 }")
+        assertEquals(listOf("start", "12", "next"), memberKeys(file))
+    }
+
+    fun testBrokenValueTailIsNotAKey() {
+        val file = parse("{ host: 10.0.0.1:8080, next: 1 }")
+        assertEquals(listOf("host", "next"), memberKeys(file))
+    }
+
+    fun testNumericKeyKeepsFollowingMembers() {
         val file = parse("{ key: value, 123: \"error\", good: \"value\" }")
-        assertEquals(listOf("key"), memberKeys(file))
+        assertEquals(listOf("key", "123", "good"), memberKeys(file))
     }
 
     fun testRecoveryAfterMissingValueKeepsNextMember() {
