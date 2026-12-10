@@ -59,16 +59,16 @@ class MamlStructureViewElement(
 
     override fun getChildren(): Array<TreeElement> {
         val container: PsiElement? = when (element) {
-            is MamlFile -> PsiTreeUtil.getChildOfType(element, MamlValue::class.java)?.container()
-            is MamlKeyValue -> element.value?.container()
+            is MamlFile -> PsiTreeUtil.getChildOfType(element, MamlValue::class.java)
+            is MamlKeyValue -> element.value
             else -> element
         }
         return when (container) {
-            is MamlObject -> MamlPsiUtil.properties(container.members)
+            is MamlObject -> MamlPsiUtil.properties(container)
                 .map { MamlStructureViewElement(it) }
                 .toTypedArray()
 
-            is MamlArray -> container.items?.valueList.orEmpty()
+            is MamlArray -> container.valueList
                 .mapIndexedNotNull { index, item -> arrayItemElement(item, index) }
                 .toTypedArray()
 
@@ -77,7 +77,7 @@ class MamlStructureViewElement(
     }
 
     private fun arrayItemElement(item: MamlValue, index: Int): TreeElement? =
-        item.container()?.takeIf { isShownArrayItem(it) }?.let { MamlStructureViewElement(it, index) }
+        item.takeIf { isShownArrayItem(it) }?.let { MamlStructureViewElement(it, index) }
 }
 
 /**
@@ -85,12 +85,10 @@ class MamlStructureViewElement(
  * arrays that contain key-value pairs, as in the JSON structure view.
  */
 internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
-    is MamlObject -> MamlPsiUtil.properties(container.members).isNotEmpty()
+    is MamlObject -> MamlPsiUtil.properties(container).isNotEmpty()
     is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any(MamlPsiUtil::hasColon)
     else -> false
 }
-
-private fun MamlValue.container(): PsiElement? = `object` ?: array
 
 private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPresentation {
     // Escaped so that keys with \n or \t stay on one row.
@@ -98,15 +96,15 @@ private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPre
 
     override fun getLocationString(): String? {
         val value = keyValue.value ?: return null
-        if (value.container() != null) return null
+        if (value is MamlContainer) return null
         // Bounded prefix so a huge raw string is not scanned on every repaint.
         val oneLine = value.text.trim().take(LOCATION_MAX_LENGTH * 4).replace(WHITESPACE, " ")
         return StringUtil.first(oneLine, LOCATION_MAX_LENGTH, true)
     }
 
     override fun getIcon(unused: Boolean): Icon = when {
-        keyValue.value?.`object` != null -> AllIcons.Json.Object
-        keyValue.value?.array != null -> AllIcons.Json.Array
+        keyValue.value is MamlObject -> AllIcons.Json.Object
+        keyValue.value is MamlArray -> AllIcons.Json.Array
         else -> AllIcons.Nodes.Property
     }
 }

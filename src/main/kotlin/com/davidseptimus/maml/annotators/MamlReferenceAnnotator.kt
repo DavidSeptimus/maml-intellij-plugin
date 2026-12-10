@@ -2,7 +2,8 @@ package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.highlighting.MamlTokenAttributes
 import com.davidseptimus.maml.lang.psi.MamlTypes
-import com.davidseptimus.maml.lang.psi.MamlValue
+import com.davidseptimus.maml.lang.psi.MamlRawStringLiteral
+import com.davidseptimus.maml.lang.psi.MamlStringLiteral
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
@@ -25,15 +26,12 @@ class MamlReferenceAnnotator : Annotator, DumbAware {
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
         when {
-            element is MamlValue -> annotateValue(element, holder)
+            element is MamlStringLiteral || element is MamlRawStringLiteral -> annotateValue(element, holder)
             element is LeafPsiElement && element.elementType == MamlTypes.COMMENT -> annotateComment(element, holder)
         }
     }
 
-    private fun annotateValue(element: MamlValue, holder: AnnotationHolder) {
-        val type = element.firstChild.elementType
-        if (type != MamlTypes.STRING && type != MamlTypes.MULTILINE_STRING) return
-
+    private fun annotateValue(element: PsiElement, holder: AnnotationHolder) {
         val references = element.references
         val contentRange = ElementManipulators.getValueTextRange(element).shiftRight(element.textRange.startOffset)
         when {

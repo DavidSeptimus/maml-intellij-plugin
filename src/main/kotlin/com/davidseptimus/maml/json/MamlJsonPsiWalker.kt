@@ -1,7 +1,6 @@
 package com.davidseptimus.maml.json
 
 import com.davidseptimus.maml.lang.MamlIdentifiers
-import com.davidseptimus.maml.lang.STRING_LITERALS
 import com.davidseptimus.maml.lang.psi.*
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.json.pointer.JsonPointerPosition
@@ -11,6 +10,8 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.impl.source.tree.LeafPsiElement
+import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.util.siblings
@@ -51,7 +52,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
             when {
                 parent is MamlKeyValue -> if (addStep) position.addPrecedingStep(parent.key.name)
                 current is MamlKeyValue -> if (current == element && forceLastTransition) position.addPrecedingStep(current.key.name)
-                current is MamlValue && parent is MamlItems ->
+                current is MamlValue && parent is MamlArray ->
                     if (addStep) position.addPrecedingStep(parent.valueList.indexOf(current))
             }
             current = parent
@@ -62,7 +63,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
     override fun getPropertyNamesOfParentObject(originalPosition: PsiElement, computedPosition: PsiElement?): Set<String> {
         val obj = originalPosition.parentOfType<MamlObject>() ?: return emptySet()
-        return MamlPsiUtil.properties(obj.members).mapNotNullTo(HashSet()) { kv ->
+        return MamlPsiUtil.properties(obj).mapNotNullTo(HashSet()) { kv ->
             kv.key.name
         }
     }
@@ -109,8 +110,10 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun escapeInvalidIdentifier(identifier: String): String = "\"" + MamlStringUtil.escape(identifier) + "\""
 
     override fun isQuotedString(element: PsiElement): Boolean =
-        (element is MamlKey || element is MamlValue || element is MamlInvalidValue) &&
-            element.node.firstChildNode?.elementType in QUOTED_STRINGS
+        element is MamlStringLiteral || element is MamlRawStringLiteral || element is MamlInvalidValue ||
+            element is MamlKey && element.firstChild.elementType in QUOTED_KEYS
+
+    private val QUOTED_KEYS = TokenSet.create(MamlTypes.STRING, MamlTypes.UNTERMINATED_STRING)
 
     override fun getSyntaxAdapter(project: Project): JsonLikeSyntaxAdapter = MamlJsonSyntaxAdapter
 
@@ -124,16 +127,14 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun getNodeTextForValidation(element: PsiElement): String {
         val key = element as? MamlKey ?: element.parent as? MamlKey
         if (key != null) return "\"" + key.name + "\""
-        val token = if (element is MamlValue) element.firstChild else element
-        val text = token?.text ?: return element.text
-        val content = when (token.elementType) {
-            MamlTypes.MULTILINE_STRING ->
+        val literal = if (element is LeafPsiElement) element.parent else element
+        val text = element.text
+        val content = when (literal) {
+            is MamlRawStringLiteral ->
                 if (text.length >= 6 && text.endsWith("\"\"\"")) text.substring(3, text.length - 3).removePrefix("\n") else null
-            MamlTypes.STRING -> MamlStringUtil.unescape(text.removeSurrounding("\""))
+            is MamlStringLiteral -> MamlStringUtil.unescape(text.removeSurrounding("\""))
             else -> null
         }
         return if (content == null) element.text else "\"" + content + "\""
     }
-
-    private val QUOTED_STRINGS = STRING_LITERALS
 }

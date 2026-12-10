@@ -1,8 +1,7 @@
 package com.davidseptimus.maml.completion
 
 import com.davidseptimus.maml.MamlBundle
-import com.davidseptimus.maml.lang.psi.MamlInvalidValue
-import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlIdentifierLiteral
 import com.davidseptimus.maml.settings.MamlSettings
 import com.intellij.codeInsight.completion.*
 import com.intellij.codeInsight.lookup.LookupElementBuilder
@@ -18,11 +17,7 @@ class MamlKeywordCompletionContributor : CompletionContributor(), DumbAware {
     init {
         extend(
             CompletionType.BASIC,
-            PlatformPatterns.psiElement().withElementType(MamlTypes.IDENTIFIER).and(
-                PlatformPatterns.psiElement().withParent(
-                    MamlInvalidValue::class.java
-                )
-            ),
+            PlatformPatterns.psiElement().withParent(MamlIdentifierLiteral::class.java),
             KeywordCompletionProvider()
         )
     }

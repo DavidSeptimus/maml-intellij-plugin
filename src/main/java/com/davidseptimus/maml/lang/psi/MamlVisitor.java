@@ -8,15 +8,23 @@ import com.intellij.psi.PsiElement;
 public class MamlVisitor extends PsiElementVisitor {
 
   public void visitArray(@NotNull MamlArray o) {
-    visitPsiElement(o);
+    visitContainer(o);
+  }
+
+  public void visitBooleanLiteral(@NotNull MamlBooleanLiteral o) {
+    visitLiteral(o);
+  }
+
+  public void visitContainer(@NotNull MamlContainer o) {
+    visitValue(o);
+  }
+
+  public void visitIdentifierLiteral(@NotNull MamlIdentifierLiteral o) {
+    visitLiteral(o);
   }
 
   public void visitInvalidValue(@NotNull MamlInvalidValue o) {
-    visitPsiElement(o);
-  }
-
-  public void visitItems(@NotNull MamlItems o) {
-    visitPsiElement(o);
+    visitValue(o);
   }
 
   public void visitKey(@NotNull MamlKey o) {
@@ -27,12 +35,28 @@ public class MamlVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
-  public void visitMembers(@NotNull MamlMembers o) {
-    visitPsiElement(o);
+  public void visitLiteral(@NotNull MamlLiteral o) {
+    visitValue(o);
+  }
+
+  public void visitNullLiteral(@NotNull MamlNullLiteral o) {
+    visitLiteral(o);
+  }
+
+  public void visitNumberLiteral(@NotNull MamlNumberLiteral o) {
+    visitLiteral(o);
   }
 
   public void visitObject(@NotNull MamlObject o) {
-    visitPsiElement(o);
+    visitContainer(o);
+  }
+
+  public void visitRawStringLiteral(@NotNull MamlRawStringLiteral o) {
+    visitLiteral(o);
+  }
+
+  public void visitStringLiteral(@NotNull MamlStringLiteral o) {
+    visitLiteral(o);
   }
 
   public void visitValue(@NotNull MamlValue o) {

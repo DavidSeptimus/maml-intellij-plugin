@@ -27,19 +27,40 @@
     // No rule mentions COMMENT (the parser skips comments), so it needs a pattern to be generated.
     COMMENT='regexp:#.*'
   ]
+
+  // The value hierarchy of the platform JSON grammar (json.bnf): a value is a container, a literal or an
+  // unterminated string, and each kind has its own PSI type. A value rule leaves no node of its own; it
+  // collapses into the node of the kind it parsed.
+  extends("container|literal|invalid_value")=value
+  extends("object|array")=container
+  extends("string_literal|raw_string_literal|number_literal|boolean_literal|null_literal|identifier_literal")=literal
 }
 
 // File can be empty or contain a single value
 // Whitespace and comments are automatically handled by Grammar-Kit
 mamlFile ::= value?
 
-value ::= object | array | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | invalid_value {
+value ::= object | array | literal | invalid_value {
   implements="com.davidseptimus.maml.lang.psi.MamlValueElement"
   mixin="com.davidseptimus.maml.lang.psi.MamlValueMixin"
 }
 
-// Invalid/partial value - used for error recovery (e.g., incomplete keywords like "fa" for "false")
-invalid_value ::= IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
+fake container ::=
+
+literal ::= string_literal | raw_string_literal | number_literal | boolean_literal | null_literal | identifier_literal
+
+string_literal ::= STRING
+raw_string_literal ::= MULTILINE_STRING
+number_literal ::= NUMBER
+boolean_literal ::= TRUE | FALSE
+null_literal ::= NULL
+
+// A bare word is not valid as a value. It has its own type so that keyword completion and the "did you mean"
+// error find it (a partial keyword such as "fa").
+identifier_literal ::= IDENTIFIER
+
+// A string with no closing quote, kept apart from the literals so that it is never read as a string value.
+invalid_value ::= UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
 
 // Members and items use the guarded, pinned element idiom (platform json.bnf): the guard pins each
 // element, so a broken one keeps its recovery instead of failing the object. Recovery stops at the
@@ -50,7 +71,7 @@ object ::= LBRACE <<enterObject>> members? <<exitObject>> RBRACE {
   pin=1
 }
 
-members ::= member+
+private members ::= member+
 
 // Entries on one line need a comma between them; a line break is enough otherwise.
 // A '{' or '[' where a member should start is parsed whole, inside an error, so recovery never stops
@@ -100,7 +121,7 @@ array ::= LBRACKET <<enterArray>> items? <<exitArray>> RBRACKET {
   pin=1
 }
 
-items ::= item+
+private items ::= item+
 
 private item ::= !array_end value item_end {
   pin=1

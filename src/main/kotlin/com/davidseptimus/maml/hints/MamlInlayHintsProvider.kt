@@ -23,7 +23,7 @@ class MamlInlayHintsProvider : InlayHintsProvider {
     private class MamlArrayItemCountCollector : SharedBypassCollector {
         override fun collectFromElement(element: PsiElement, sink: InlayTreeSink) {
             if (element is MamlArray) {
-                val itemCount = element.items?.valueList?.size ?: 0
+                val itemCount = element.valueList.size
                 if (itemCount > 0) {
                     val closingBracket = element.lastChild
                     if (closingBracket?.text == "]") {

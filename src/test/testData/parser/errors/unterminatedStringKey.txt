@@ -1,11 +1,9 @@
 Maml file
-  MamlValueImpl(VALUE)
-    MamlObjectImpl(OBJECT)
-      PsiElement({)('{')
-      PsiWhiteSpace(' ')
-      MamlMembersImpl(MEMBERS)
-        MamlKeyValueImpl(KEY_VALUE)
-          MamlKeyImpl(KEY)
-            PsiElement(UNTERMINATED_STRING)('"abc: 1 }')
-          PsiErrorElement:':' expected
-            <empty list>
+  MamlObjectImpl(OBJECT)
+    PsiElement({)('{')
+    PsiWhiteSpace(' ')
+    MamlKeyValueImpl(KEY_VALUE)
+      MamlKeyImpl(KEY)
+        PsiElement(UNTERMINATED_STRING)('"abc: 1 }')
+      PsiErrorElement:':' expected
+        <empty list>

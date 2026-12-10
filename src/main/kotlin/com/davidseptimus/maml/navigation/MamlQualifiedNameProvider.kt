@@ -1,7 +1,7 @@
 package com.davidseptimus.maml.navigation
 
 import com.davidseptimus.maml.lang.psi.MamlFile
-import com.davidseptimus.maml.lang.psi.MamlItems
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlValue
@@ -28,7 +28,7 @@ class MamlQualifiedNameProvider : QualifiedNameProvider {
             val parent = current.parent ?: break
             when {
                 current is MamlKeyValue -> steps.add("." + current.key.name)
-                current is MamlValue && parent is MamlItems -> steps.add("[" + parent.valueList.indexOf(current) + "]")
+                current is MamlValue && parent is MamlArray -> steps.add("[" + parent.valueList.indexOf(current) + "]")
                 current is MamlValue && parent is PsiErrorElement -> return null
             }
             current = parent

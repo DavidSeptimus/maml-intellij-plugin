@@ -23,10 +23,7 @@ object MamlElementFactory {
         val file = createFile(project, fileText)
 
         // Extract the key from the created file
-        val value = file.firstChild as? MamlValue
-        val obj = value?.`object`
-        val members = obj?.members
-        val keyValue = members?.keyValueList?.firstOrNull()
+        val keyValue = (file.firstChild as? MamlObject)?.keyValueList?.firstOrNull()
         return keyValue?.key ?: throw IllegalStateException("Failed to create key element")
     }
 
@@ -42,10 +39,7 @@ object MamlElementFactory {
         val fileText = "{ $keyText: $valueText }"
         val file = createFile(project, fileText)
 
-        val value = file.firstChild as? MamlValue
-        val obj = value?.`object`
-        val members = obj?.members
-        val keyValue = members?.keyValueList?.firstOrNull()
+        val keyValue = (file.firstChild as? MamlObject)?.keyValueList?.firstOrNull()
         return keyValue ?: throw IllegalStateException("Failed to create key-value element")
     }
 

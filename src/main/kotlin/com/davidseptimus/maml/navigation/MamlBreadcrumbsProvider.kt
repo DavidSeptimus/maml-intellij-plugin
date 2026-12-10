@@ -1,7 +1,7 @@
 package com.davidseptimus.maml.navigation
 
 import com.davidseptimus.maml.lang.MamlLanguage
-import com.davidseptimus.maml.lang.psi.MamlItems
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.intellij.lang.Language
@@ -18,6 +18,6 @@ class MamlBreadcrumbsProvider : BreadcrumbsProvider {
 
     override fun getElementInfo(element: PsiElement): String = when (element) {
         is MamlKeyValue -> element.key.name.orEmpty()
-        else -> (element.parent as MamlItems).valueList.indexOf(element).toString()
+        else -> (element.parent as MamlArray).valueList.indexOf(element).toString()
     }
 }

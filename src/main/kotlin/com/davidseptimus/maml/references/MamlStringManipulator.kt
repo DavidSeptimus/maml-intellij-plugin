@@ -1,12 +1,13 @@
 package com.davidseptimus.maml.references
 
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
+import com.davidseptimus.maml.lang.psi.MamlRawStringLiteral
+import com.davidseptimus.maml.lang.psi.MamlStringLiteral
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.lang.psi.MamlValue
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.AbstractElementManipulator
-import com.intellij.psi.util.elementType
 import com.intellij.util.IncorrectOperationException
 
 /**
@@ -18,9 +19,9 @@ class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
 
     override fun getRangeInElement(element: MamlValue): TextRange {
         val text = element.text
-        return when (element.firstChild.elementType) {
-            MamlTypes.STRING -> TextRange(1, text.length - 1)
-            MamlTypes.MULTILINE_STRING -> {
+        return when (element) {
+            is MamlStringLiteral -> TextRange(1, text.length - 1)
+            is MamlRawStringLiteral -> {
                 if (text.length < 6 || !text.endsWith(RAW_DELIMITER)) return TextRange(0, text.length)
                 val start = if (text[3] == '\n') 4 else 3
                 TextRange(start, maxOf(start, text.length - 3))
@@ -36,9 +37,9 @@ class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
     override fun handleContentChange(element: MamlValue, range: TextRange, newContent: String): MamlValue {
         val token = element.firstChild
         val text = element.text
-        val (type, newText) = when (token.elementType) {
-            MamlTypes.STRING -> MamlTypes.STRING to range.replace(text, MamlStringUtil.escape(newContent))
-            MamlTypes.MULTILINE_STRING -> {
+        val (type, newText) = when (element) {
+            is MamlStringLiteral -> MamlTypes.STRING to range.replace(text, MamlStringUtil.escape(newContent))
+            is MamlRawStringLiteral -> {
                 val raw = range.replace(text, newContent)
                 if (MamlStringUtil.rawStringValue(raw) != null) {
                     MamlTypes.MULTILINE_STRING to raw
@@ -48,8 +49,7 @@ class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
             }
             else -> throw IncorrectOperationException("Not a string value: $text")
         }
-        MamlPsiUtil.replaceWithToken(token, type, newText)
-        return element
+        return MamlPsiUtil.replaceWithToken(token, type, newText) as MamlValue
     }
 
     private companion object {

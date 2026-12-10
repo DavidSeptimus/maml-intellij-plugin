@@ -8,15 +8,15 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.util.PsiTreeUtil;
 import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
-import com.intellij.extapi.psi.ASTWrapperPsiElement;
 import com.davidseptimus.maml.lang.psi.*;
 
-public class MamlArrayImpl extends ASTWrapperPsiElement implements MamlArray {
+public class MamlArrayImpl extends MamlContainerImpl implements MamlArray {
 
   public MamlArrayImpl(@NotNull ASTNode node) {
     super(node);
   }
 
+  @Override
   public void accept(@NotNull MamlVisitor visitor) {
     visitor.visitArray(this);
   }
@@ -28,9 +28,9 @@ public class MamlArrayImpl extends ASTWrapperPsiElement implements MamlArray {
   }
 
   @Override
-  @Nullable
-  public MamlItems getItems() {
-    return findChildByClass(MamlItems.class);
+  @NotNull
+  public List<MamlValue> getValueList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, MamlValue.class);
   }
 
 }

@@ -1465,6 +1465,15 @@ class MamlFormatterTest : BasePlatformTestCase() {
         )
     }
 
+    // The comments before an object's first entry and after its last one, which are outside the entries' block.
+    fun testBlankLinesAroundCommentsAtTheEdgesAreLimited() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest(
+            "{\n  # first\n\n\n  a: [\n    # first\n\n\n    1\n\n\n    # last\n  ]\n\n\n  # last\n}",
+            "{\n  # first\n\n  a: [\n    # first\n\n    1\n\n    # last\n  ]\n\n  # last\n}",
+        )
+    }
+
     fun testBlankLinesAroundCommentsAreLimited() {
         commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
         doTest(
@@ -1511,6 +1520,12 @@ class MamlFormatterTest : BasePlatformTestCase() {
     fun testBlankLinesAtTheTopLevelAreLimited() {
         commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
         doTest("# a\n\n\n# b\n\n{\n  a: 1\n}\n\n\n# end", "# a\n\n# b\n\n{\n  a: 1\n}\n\n# end")
+    }
+
+    // A stray bracket after the last entry is formatted with the entries, not like the object's closing brace.
+    fun testStrayBracketAfterTheLastEntryStaysWithIt() {
+        mamlSettings.OBJECT_WRAPPING = CommonCodeStyleSettings.WRAP_ALWAYS
+        doTest("{ a: 1 ] }", "{\n  a: 1\n  ]\n}")
     }
 
     // Two top-level comments on one line cannot happen, but a value and a comment can.

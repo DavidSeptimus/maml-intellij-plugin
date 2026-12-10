@@ -13,7 +13,7 @@ import com.intellij.psi.PsiElement
 /**
  * Quick fix that turns a bare word in value position into a quoted string with the same text.
  */
-class MamlWrapInQuotesQuickFix(invalidValue: PsiElement) : PsiUpdateModCommandAction<PsiElement>(invalidValue), DumbAware {
+class MamlWrapInQuotesQuickFix(word: PsiElement) : PsiUpdateModCommandAction<PsiElement>(word), DumbAware {
 
     override fun getFamilyName(): String = MamlBundle.message("annotator.invalid.value.quickfix.wrap.in.quotes")
 

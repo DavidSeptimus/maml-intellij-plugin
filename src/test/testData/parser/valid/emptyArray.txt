@@ -1,5 +1,4 @@
 Maml file
-  MamlValueImpl(VALUE)
-    MamlArrayImpl(ARRAY)
-      PsiElement([)('[')
-      PsiElement(])(']')
+  MamlArrayImpl(ARRAY)
+    PsiElement([)('[')
+    PsiElement(])(']')

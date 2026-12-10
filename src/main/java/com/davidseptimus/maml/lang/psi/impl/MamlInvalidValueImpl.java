@@ -8,15 +8,15 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.util.PsiTreeUtil;
 import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
-import com.intellij.extapi.psi.ASTWrapperPsiElement;
 import com.davidseptimus.maml.lang.psi.*;
 
-public class MamlInvalidValueImpl extends ASTWrapperPsiElement implements MamlInvalidValue {
+public class MamlInvalidValueImpl extends MamlValueImpl implements MamlInvalidValue {
 
   public MamlInvalidValueImpl(@NotNull ASTNode node) {
     super(node);
   }
 
+  @Override
   public void accept(@NotNull MamlVisitor visitor) {
     visitor.visitInvalidValue(this);
   }

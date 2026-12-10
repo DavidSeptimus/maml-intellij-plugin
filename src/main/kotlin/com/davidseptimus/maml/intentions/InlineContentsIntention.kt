@@ -3,7 +3,9 @@ package com.davidseptimus.maml.intentions
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.MamlLanguage
 import com.davidseptimus.maml.lang.psi.MamlArray
+import com.davidseptimus.maml.lang.psi.MamlContainer
 import com.davidseptimus.maml.lang.psi.MamlElementFactory
+import com.davidseptimus.maml.lang.psi.MamlIdentifierLiteral
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
@@ -41,21 +43,19 @@ class InlineContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement
         val settings = CodeStyle.getLanguageSettings(element.containingFile, MamlLanguage)
         val text = inlined(target, settings.SPACE_WITHIN_BRACKETS, settings.SPACE_WITHIN_BRACES)
         val file = MamlElementFactory.createFile(element.project, text)
-        val replacement = PsiTreeUtil.findChildOfAnyType(file, MamlArray::class.java, MamlObject::class.java) ?: return
+        val replacement = PsiTreeUtil.findChildOfType(file, MamlContainer::class.java) ?: return
         MamlPsiUtil.replaceVerbatim(target, replacement.node)
     }
 
     private fun inlined(container: PsiElement, spaceInArray: Boolean, spaceInObject: Boolean): String {
-        fun value(value: MamlValue): String = when (val child = value.firstChild) {
-            is MamlArray, is MamlObject -> inlined(child, spaceInArray, spaceInObject)
-            else -> value.text.trim()
-        }
+        fun value(value: MamlValue): String =
+            if (value is MamlContainer) inlined(value, spaceInArray, spaceInObject) else value.text.trim()
 
         val (open, close, space, entries) = when (container) {
-            is MamlArray -> Bracketed("[", "]", spaceInArray, container.items?.valueList.orEmpty().map(::value))
+            is MamlArray -> Bracketed("[", "]", spaceInArray, container.valueList.map(::value))
             is MamlObject -> Bracketed(
                 "{", "}", spaceInObject,
-                container.members?.keyValueList.orEmpty().map { kv -> "${kv.key.text}: ${kv.value?.let(::value).orEmpty()}" },
+                container.keyValueList.map { kv -> "${kv.key.text}: ${kv.value?.let(::value).orEmpty()}" },
             )
             else -> return container.text
         }
@@ -70,6 +70,7 @@ class InlineContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement
             PsiComment::class.java,
             PsiErrorElement::class.java,
             MamlInvalidValue::class.java,
+            MamlIdentifierLiteral::class.java,
         )
     }
 }

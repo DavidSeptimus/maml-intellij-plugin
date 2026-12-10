@@ -2,7 +2,7 @@ package com.davidseptimus.maml.refactoring
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlKey
-import com.davidseptimus.maml.lang.psi.MamlMembers
+import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.psi.PsiElement
@@ -23,9 +23,9 @@ class MamlRenamePsiElementProcessor : RenamePsiElementProcessor() {
         conflicts: MultiMap<PsiElement, String>,
     ) {
         if (element !is MamlKey || element.name == newName) return
-        val renamedObjects = (MamlPsiUtil.keysAtSamePath(element) + element).mapNotNullTo(LinkedHashSet()) { it.parent?.parent as? MamlMembers }
-        for (members in renamedObjects) {
-            val existing = MamlPsiUtil.properties(members).firstOrNull { it.key.name == newName } ?: continue
+        val renamedObjects = (MamlPsiUtil.keysAtSamePath(element) + element).mapNotNullTo(LinkedHashSet()) { it.parent?.parent as? MamlObject }
+        for (obj in renamedObjects) {
+            val existing = MamlPsiUtil.properties(obj).firstOrNull { it.key.name == newName } ?: continue
             conflicts.putValue(
                 existing.key,
                 MamlBundle.message("refactoring.rename.conflict.key.exists", MamlStringUtil.escape(newName)),

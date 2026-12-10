@@ -41,21 +41,18 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         assertTrue("Object should be PsiElement", obj is PsiElement)
     }
 
-    fun testEmptyObjectHasNoMembers() {
+    fun testEmptyObjectHasNoKeyValues() {
         val file = parse("{}")
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        val members = obj?.members
-        assertNull("Empty object should have no members", members)
+        assertEquals("Empty object should have no key values", emptyList<MamlKeyValue>(), obj?.keyValueList)
     }
 
-    fun testObjectWithMembersHasMembersElement() {
+    fun testObjectHoldsItsKeyValues() {
         val file = parse("{ key: \"value\" }")
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        val members = obj?.members
-        assertNotNull("Object with properties should have members element", members)
-        assertTrue("Members should be PsiElement", members is PsiElement)
+        assertEquals(listOf("key"), obj?.keyValueList?.map { it.key.name })
     }
 
     fun testObjectContainsKeyValueChildren() {
@@ -91,17 +88,14 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         val file = parse("[]")
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
-        val items = array?.items
-        assertNull("Empty array should have no items", items)
+        assertEquals("Empty array should have no items", emptyList<MamlValue>(), array?.valueList)
     }
 
-    fun testArrayWithItemsHasItemsElement() {
+    fun testArrayHoldsItsItems() {
         val file = parse("[1, 2, 3]")
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
-        val items = array?.items
-        assertNotNull("Array with elements should have items element", items)
-        assertTrue("Items should be PsiElement", items is PsiElement)
+        assertEquals(listOf("1", "2", "3"), array?.valueList?.map { it.text })
     }
 
     fun testArrayContainsValueChildren() {
@@ -204,15 +198,35 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         val file = parse("\"hello\"")
 
         val value = PsiTreeUtil.findChildOfType(file, MamlValue::class.java)
-        assertNotNull("Should find string value", value)
-        assertNotNull("String value should have text", value?.text)
+        assertInstanceOf(value, MamlStringLiteral::class.java)
+    }
+
+    fun testRawStringValue() {
+        val value = PsiTreeUtil.findChildOfType(parse("\"\"\"hello\"\"\""), MamlValue::class.java)
+        assertInstanceOf(value, MamlRawStringLiteral::class.java)
+    }
+
+    fun testIdentifierValue() {
+        val value = PsiTreeUtil.findChildOfType(parse("hello"), MamlValue::class.java)
+        assertInstanceOf(value, MamlIdentifierLiteral::class.java)
+    }
+
+    fun testUnterminatedStringValuesAreInvalid() {
+        assertInstanceOf(PsiTreeUtil.findChildOfType(parse("\"hello"), MamlValue::class.java), MamlInvalidValue::class.java)
+        assertInstanceOf(PsiTreeUtil.findChildOfType(parse("\"\"\"hello"), MamlValue::class.java), MamlInvalidValue::class.java)
+    }
+
+    fun testLiteralsAreLiterals() {
+        val file = parse("[\"a\", \"\"\"b\"\"\", 1, true, null, c]")
+        val items = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!.valueList
+        assertTrue(items.all { it is MamlLiteral })
     }
 
     fun testNumberValue() {
         val file = parse("123")
 
         val value = PsiTreeUtil.findChildOfType(file, MamlValue::class.java)
-        assertNotNull("Should find number value", value)
+        assertInstanceOf(value, MamlNumberLiteral::class.java)
         assertEquals("Number value text should be '123'", "123", value?.text)
     }
 
@@ -220,7 +234,7 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         val file = parse("true")
 
         val value = PsiTreeUtil.findChildOfType(file, MamlValue::class.java)
-        assertNotNull("Should find boolean value", value)
+        assertInstanceOf(value, MamlBooleanLiteral::class.java)
         assertEquals("Boolean value text should be 'true'", "true", value?.text)
     }
 
@@ -228,7 +242,7 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         val file = parse("null")
 
         val value = PsiTreeUtil.findChildOfType(file, MamlValue::class.java)
-        assertNotNull("Should find null value", value)
+        assertInstanceOf(value, MamlNullLiteral::class.java)
         assertEquals("Null value text should be 'null'", "null", value?.text)
     }
 
@@ -236,20 +250,16 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         val file = parse("{ key: \"value\" }")
 
         val value = PsiTreeUtil.findChildOfType(file, MamlValue::class.java)
-        val obj = PsiTreeUtil.findChildOfType(value, MamlObject::class.java)
 
-        assertNotNull("Object should be wrapped in value", value)
-        assertNotNull("Value should contain object", obj)
+        assertInstanceOf(value, MamlObject::class.java)
     }
 
     fun testArrayAsValue() {
         val file = parse("[1, 2, 3]")
 
         val value = PsiTreeUtil.findChildOfType(file, MamlValue::class.java)
-        val array = PsiTreeUtil.findChildOfType(value, MamlArray::class.java)
 
-        assertNotNull("Array should be wrapped in value", value)
-        assertNotNull("Value should contain array", array)
+        assertInstanceOf(value, MamlArray::class.java)
     }
 
     // Parent-Child Relationship Tests
@@ -263,31 +273,22 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         assertTrue("Top-level value parent should be MamlFile", parent is MamlFile)
     }
 
-    fun testKeyValueParentIsMembers() {
+    fun testKeyValueParentIsObject() {
         val file = parse("{ key: \"value\" }")
 
         val keyValue = PsiTreeUtil.findChildOfType(file, MamlKeyValue::class.java)
         val parent = keyValue?.parent
 
-        assertTrue("KeyValue parent should be MamlMembers", parent is MamlMembers)
+        assertTrue("KeyValue parent should be MamlObject", parent is MamlObject)
     }
 
-    fun testMembersParentIsObject() {
-        val file = parse("{ key: \"value\" }")
-
-        val members = PsiTreeUtil.findChildOfType(file, MamlMembers::class.java)
-        val parent = members?.parent
-
-        assertTrue("Members parent should be MamlObject", parent is MamlObject)
-    }
-
-    fun testItemsParentIsArray() {
+    fun testItemParentIsArray() {
         val file = parse("[1, 2, 3]")
 
-        val items = PsiTreeUtil.findChildOfType(file, MamlItems::class.java)
-        val parent = items?.parent
+        val item = PsiTreeUtil.findChildOfType(file, MamlNumberLiteral::class.java)
+        val parent = item?.parent
 
-        assertTrue("Items parent should be MamlArray", parent is MamlArray)
+        assertTrue("Item parent should be MamlArray", parent is MamlArray)
     }
 
     fun testNestedValueParentChain() {
@@ -295,18 +296,14 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
 
-        // Array -> Value -> KeyValue -> Members -> Object -> Value -> File
+        // Array -> KeyValue -> Object -> File
         val arrayParent = array?.parent
-        assertTrue("Array parent should be Value", arrayParent is MamlValue)
+        assertTrue("Array parent should be KeyValue", arrayParent is MamlKeyValue)
 
-        val valueParent = arrayParent?.parent
-        assertTrue("Value parent should be KeyValue", valueParent is MamlKeyValue)
+        val keyValueParent = arrayParent?.parent
+        assertTrue("KeyValue parent should be Object", keyValueParent is MamlObject)
 
-        val keyValueParent = valueParent?.parent
-        assertTrue("KeyValue parent should be Members", keyValueParent is MamlMembers)
-
-        val membersParent = keyValueParent?.parent
-        assertTrue("Members parent should be Object", membersParent is MamlObject)
+        assertTrue("Object parent should be File", keyValueParent?.parent is MamlFile)
     }
 
     // Sibling Navigation Tests
@@ -333,11 +330,8 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         // One for the array itself, three for the numbers
         assertTrue("Should have at least 3 value elements", values.size >= 3)
 
-        // Find the items element
-        val items = PsiTreeUtil.findChildOfType(file, MamlItems::class.java)
-        val itemValues = PsiTreeUtil.findChildrenOfType(items, MamlValue::class.java).toList()
-
-        assertEquals("Items should contain 3 values", 3, itemValues.size)
+        val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
+        assertEquals("All items should have the array as parent", listOf(array, array, array), array.valueList.map { it.parent })
     }
 
     // Text Range Tests

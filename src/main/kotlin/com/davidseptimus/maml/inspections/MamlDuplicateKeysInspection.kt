@@ -2,7 +2,6 @@ package com.davidseptimus.maml.inspections
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlKey
-import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlVisitor
@@ -41,8 +40,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     }
 
     private fun checkForDuplicateKeys(obj: MamlObject, holder: ProblemsHolder) {
-        val members = obj.members ?: return
-        val keyValues = MamlPsiUtil.properties(members)
+        val keyValues = MamlPsiUtil.properties(obj)
 
         // Group key-value pairs by their key text
         val keyGroups = keyValues.groupBy { it.key.name }
@@ -103,6 +101,6 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     private companion object {
         /** The keys of the properties in [key]'s object, [key] included. */
         fun siblingKeys(key: MamlKey): List<MamlKey> =
-            MamlPsiUtil.properties(key.parent?.parent as? MamlMembers).map { it.key }
+            MamlPsiUtil.properties(key.parent?.parent as? MamlObject).map { it.key }
     }
 }

@@ -78,6 +78,22 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
         assertText("{\n  a: 1,\n  b: 3\n}")
     }
 
+    // A stray bracket before the property is an entry of the object, not its bracket.
+    fun testRemoveAfterAStrayBracket() {
+        configure("{ a: 1 ] b: 2 }")
+        val b = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).first { it.key.name == "b" }
+        write { MamlJsonSyntaxAdapter.removeProperty(b) }
+        assertText("{ a: 1 ]}")
+    }
+
+    // The missing closer's empty error is not a neighbour of the only property.
+    fun testRemoveOnlyPropertyOfAnUnclosedObject() {
+        configure("{\n  a: 1\n")
+        val a = PsiTreeUtil.findChildOfType(myFixture.file, MamlKeyValue::class.java)!!
+        write { MamlJsonSyntaxAdapter.removeProperty(a) }
+        assertText("{")
+    }
+
     fun testAppendToAnUnclosedObjectWithACommentAtTheEnd() {
         configure("{\n  a: 1 # note")
         appendTo(rootObject(), "n", "0")
