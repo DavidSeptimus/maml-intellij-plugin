@@ -159,6 +159,13 @@ class MamlLexerTest : MamlLexerTestCase() {
 
     fun testUnterminatedRawStringWithNewlines() = doTest("{ a: \"\"\"line1\nline2 }\n")
 
+    // Half-typed closing quotes at EOF belong to the raw string, not to a new quoted string.
+    fun testUnterminatedRawStringEndingInOneQuote() = doTest("{ a: \"\"\"abc\"")
+
+    fun testUnterminatedRawStringEndingInTwoQuotes() = doTest("{ a: \"\"\"abc\"\"")
+
+    fun testRawStringFollowedByQuotes() = doTest("\"\"\"abc\"\"\"\"")
+
     fun testDottedVersionNumber() = doTest("2.1.0")
 
     fun testLeadingPlus() = doTest("+1")

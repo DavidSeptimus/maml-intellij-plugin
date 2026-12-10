@@ -71,8 +71,9 @@ COMMENT=#[^\r\n]*
   // Multiline string (must come before regular string)
   \"\"\"({ML_CHAR})*\"\"\" { return MULTILINE_STRING; }
 
-  // Unterminated multiline string (runs to EOF; reported by MamlInvalidValueAnnotator)
-  \"\"\"({ML_CHAR})* { return UNTERMINATED_MULTILINE_STRING; }
+  // Unterminated multiline string: runs to EOF, including one or two quotes right before it
+  // (reported by MamlInvalidValueAnnotator)
+  \"\"\"({ML_CHAR})*\"{0,2} { return UNTERMINATED_MULTILINE_STRING; }
 
   // Regular string
   \"({STRING_CHAR}|{ESCAPE_SEQ})*\" { return STRING; }
