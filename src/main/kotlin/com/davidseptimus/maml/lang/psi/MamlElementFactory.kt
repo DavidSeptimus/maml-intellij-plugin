@@ -20,7 +20,7 @@ object MamlElementFactory {
         (createValue(project, "{ $keyText: $valueText }") as? MamlObject)?.keyValueList?.firstOrNull()
             ?: throw IllegalStateException("Failed to create key-value element")
 
-    /** The value [text] parses as, or null when it is not one value. */
+    /** The first value [text] parses to, or null when it does not start with one. Errors are the caller's to check. */
     fun createValue(project: Project, text: String): MamlValue? = createFile(project, text).firstChild as? MamlValue
 
     /** A comma token. */

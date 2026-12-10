@@ -15,8 +15,10 @@ abstract class MamlValueMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlV
     override fun getName(): String? = stringValue
 
     /**
-     * Both string tokens are closed: an unclosed one is a [MamlInvalidValue]. A raw string drops the line break right
-     * after its opening quotes; a quoted string keeps a malformed escape as written.
+     * The value as written, without checking it against the spec (an empty raw string is ""; see
+     * [MamlStringUtil.rawStringValue] for the strict reading). Both string tokens are closed: an unclosed one is a
+     * [MamlInvalidValue]. A raw string drops the line break right after its opening quotes; a quoted string keeps
+     * a malformed escape as written.
      */
     override val stringValue: String?
         get() = when (this) {

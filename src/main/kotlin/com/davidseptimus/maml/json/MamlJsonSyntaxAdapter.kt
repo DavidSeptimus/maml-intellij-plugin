@@ -254,6 +254,4 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     private fun startsLine(element: PsiElement): Boolean = whitespaceBefore(element).hasNewline()
 
     private fun PsiElement?.isComma(): Boolean = this?.elementType == MamlTypes.COMMA
-
-
 }
