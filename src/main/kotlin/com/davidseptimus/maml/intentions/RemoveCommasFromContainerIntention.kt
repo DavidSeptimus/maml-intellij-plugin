@@ -12,7 +12,8 @@ import com.intellij.psi.PsiElement
 
 /**
  * Removes the commas of the innermost array or object around the caret, putting each of its entries on its
- * own line first. Nested containers keep their commas, and so do commas next to an incomplete entry.
+ * own line first. Nested containers keep their commas, and so do commas next to an incomplete entry. The
+ * user asks for the commas to go, so a trailing comma goes too, whatever "Keep trailing commas" says.
  */
 class RemoveCommasFromContainerIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement::class.java), DumbAware {
 

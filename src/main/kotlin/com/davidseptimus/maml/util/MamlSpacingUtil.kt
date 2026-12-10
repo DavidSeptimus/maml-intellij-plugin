@@ -57,7 +57,8 @@ object MamlSpacingUtil {
     /**
      * Whether [comma] can go without changing what the file means: it is a separator of an array or object
      * whose entries a line break also separates, or a trailing comma ([isTrailingComma]). Commas next to an
-     * entry with a syntax error, or next to another comma, are left to the parser's error.
+     * incomplete entry (an error of its own, not one inside a closed container) or next to another comma are
+     * left to the parser's error.
      */
     fun isUnnecessaryComma(comma: PsiElement): Boolean {
         if (!isRemovableComma(comma)) return false
@@ -67,7 +68,7 @@ object MamlSpacingUtil {
 
     /**
      * Whether [comma] could go once its entries are on separate lines ([breakOntoLines]): it follows a complete
-     * entry and comes before another one, or after the last entry of a closed array or object.
+     * entry and comes before another complete entry, or after the last entry of a closed array or object.
      */
     fun isRemovableComma(comma: PsiElement): Boolean {
         if (comma.elementType != MamlTypes.COMMA || (comma.parent !is MamlMembers && comma.parent !is MamlItems)) return false
