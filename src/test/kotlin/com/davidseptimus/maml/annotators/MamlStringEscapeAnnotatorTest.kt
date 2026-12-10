@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.annotators
 
+import com.davidseptimus.maml.MamlBundle
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
@@ -82,61 +83,79 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     // ========== Valid Unicode Scalar Escapes ==========
 
     fun testValidUnicodeSingleDigit() {
-        myFixture.configureByText("test.maml", """{ key: "{0}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{0}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testValidUnicodeTwoDigits() {
-        myFixture.configureByText("test.maml", """{ key: "{41}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{41}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testValidUnicodeFourDigits() {
-        myFixture.configureByText("test.maml", """{ key: "{1F600}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{1F600}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testValidUnicodeSixDigits() {
-        myFixture.configureByText("test.maml", """{ key: "{10FFFF}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{10FFFF}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
-    fun testValidUnicodeLowercase() {
-        myFixture.configureByText("test.maml", """{ key: "{1f4a9}"}""")
+    // MAML is case-sensitive: every upstream parser takes only 0-9 and A-F.
+    fun testInvalidUnicodeLowercase() {
+        val text = """{ key: "<error descr="Invalid escape sequence: '\u{1f4a9}' (hex digits must be uppercase)">\u{1f4a9}</error>"}"""
+        myFixture.configureByText("test.maml", text)
         myFixture.checkHighlighting()
-        assertNoErrors()
     }
 
     fun testValidUnicodeUppercase() {
-        myFixture.configureByText("test.maml", """{ key: "{1F4A9}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{1F4A9}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
-    fun testValidUnicodeMixedCase() {
-        myFixture.configureByText("test.maml", """{ key: "{1F4a9}"}""")
+    fun testInvalidUnicodeMixedCase() {
+        val text = """{ key: "<error descr="Invalid escape sequence: '\u{1F4a9}' (hex digits must be uppercase)">\u{1F4a9}</error>"}"""
+        myFixture.configureByText("test.maml", text)
         myFixture.checkHighlighting()
-        assertNoErrors()
+    }
+
+    fun testUppercaseHexQuickFix() {
+        myFixture.configureByText("test.maml", """{ "\u{1f4a9}": "a\u{26<caret>3a}\u{1f600}" }""")
+        myFixture.launchAction(myFixture.findSingleIntention(FIX))
+        myFixture.checkResult("""{ "\u{1f4a9}": "a\u{263A}\u{1f600}" }""")
+    }
+
+    fun testUppercaseHexQuickFixInKey() {
+        myFixture.configureByText("test.maml", """{ "\u{1f<caret>4a9}": 1 }""")
+        myFixture.launchAction(myFixture.findSingleIntention(FIX))
+        myFixture.checkResult("""{ "\u{1F4A9}": 1 }""")
+    }
+
+    fun testNoUppercaseHexQuickFixForOtherInvalidHex() {
+        myFixture.configureByText("test.maml", """{ key: "\u{1<caret>g}" }""")
+        assertEmpty(myFixture.filterAvailableIntentions(FIX))
     }
 
     fun testValidUnicodeNull() {
-        myFixture.configureByText("test.maml", """{ key: "{0000}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{0000}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testMultipleValidUnicodeEscapes() {
-        myFixture.configureByText("test.maml", """{ key: "{48}{65}{6C}{6C}{6F}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{48}\u{65}\u{6C}\u{6C}\u{6F}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testMixedValidEscapes() {
-        myFixture.configureByText("test.maml", """{ key: "Hello\nWorld{2764}\tTab"}""")
+        myFixture.configureByText("test.maml", """{ key: "Hello\nWorld\u{2764}\tTab"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
@@ -267,19 +286,19 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     // ========== Edge Cases ==========
 
     fun testValidUnicodeJustBelowSurrogateRange() {
-        myFixture.configureByText("test.maml", """{ key: "{D7FF}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{D7FF}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testValidUnicodeJustAboveSurrogateRange() {
-        myFixture.configureByText("test.maml", """{ key: "{E000}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{E000}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
 
     fun testValidUnicodeMaxCodePoint() {
-        myFixture.configureByText("test.maml", """{ key: "{10FFFF}"}""")
+        myFixture.configureByText("test.maml", """{ key: "\u{10FFFF}"}""")
         myFixture.checkHighlighting()
         assertNoErrors()
     }
@@ -378,5 +397,9 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
             }
             fail("Expected no errors, but found:\n$errorMessages")
         }
+    }
+
+    private companion object {
+        val FIX = MamlBundle.message("annotator.invalid.escape.unicode.lowercase.hex.quickfix")
     }
 }

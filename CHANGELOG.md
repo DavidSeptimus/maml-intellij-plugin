@@ -36,6 +36,8 @@
 - The "Unquoted key that is not an identifier" fix shows a preview.
 - "Remove quotes when safe" leaves a key without its colon quoted.
 - Every tab of the MAML code style has a preview that shows its options. In `.editorconfig`, `ij_maml_space_after_comment_hash` is now written as `any`, `at_least_one` or `exactly_one` instead of a number; a number from an older file is still read.
+- A file without a value is now an error ("Value expected"), as the MAML spec and the other MAML parsers require. That includes an empty file, a file of blank lines, and a file of comments only. The error is a small mark after the last comment, or at the start of the file, and it goes away when you type a value.
+- Hex digits in a `\u{...}` escape must be uppercase: `\u{263A}` is valid and `\u{263a}` is now an error, as in the other MAML parsers. The "Use uppercase hex digits" fix rewrites the escape. Folding no longer shows a character for such an escape. Key names, duplicate-key checks and JSON Schema validation keep it as written instead of decoding it, and "Convert to multiline string" is not offered on a string that has one.
 
 ### Fixed
 

@@ -17,7 +17,7 @@ class MamlStringUtilTest {
 
     @Test
     fun quotedStringValueRejectsReservedAndMalformedEscapes() {
-        for (escape in listOf("\\b", "\\f", "\\x", "\\u", "\\u{}", "\\u{D800}", "\\u{110000}", "\\u{1234567}", "\\u{12")) {
+        for (escape in listOf("\\b", "\\f", "\\x", "\\u", "\\u{}", "\\u{263a}", "\\u{D800}", "\\u{110000}", "\\u{1234567}", "\\u{12")) {
             assertNull(escape, MamlStringUtil.quotedStringValue("\"a${escape}b\""))
         }
     }

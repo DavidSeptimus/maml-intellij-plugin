@@ -50,7 +50,7 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
     )
 
     fun testInvalidUnicodeEscapes() = doTest(
-        "\"\\u41 \\u{} \\u{110000} \\u{D800} \\u{1234567} \\u{zz} \\u{12 x\"",
+        "\"\\u41 \\u{} \\u{110000} \\u{D800} \\u{1234567} \\u{zz} \\u{263a} \\u{12 x\"",
         """
         STRING ('"')
         INVALID_UNICODE_ESCAPE_TOKEN ('\u')
@@ -64,6 +64,8 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
         INVALID_UNICODE_ESCAPE_TOKEN ('\u{1234567}')
         STRING (' ')
         INVALID_UNICODE_ESCAPE_TOKEN ('\u{zz}')
+        STRING (' ')
+        INVALID_UNICODE_ESCAPE_TOKEN ('\u{263a}')
         STRING (' ')
         INVALID_UNICODE_ESCAPE_TOKEN ('\u{12')
         STRING (' x"')
@@ -116,7 +118,7 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
 class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
 
     fun testInvalidEscapesHaveAnErrorOverTheSameRange() {
-        val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{12 x\", \"\\u{41\\\"}\", \"\\\uD83D\uDE00\", \"ok\\n\\u{41}\"] }"
+        val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{263a}\", \"\\u{12 x\", \"\\u{41\\\"}\", \"\\\uD83D\uDE00\", \"ok\\n\\u{41}\"] }"
         myFixture.configureByText("test.maml", text)
         val highlights = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.ERROR)
         assertTrue(highlights.all { it.forcedTextAttributesKey == MamlTokenAttributes.INVALID_ESCAPE })
@@ -131,7 +133,7 @@ class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
                 lexer.advance()
             }
         }
-        assertEquals(11, invalid.size)
+        assertEquals(12, invalid.size)
         assertEquals(invalid, errors)
     }
 }

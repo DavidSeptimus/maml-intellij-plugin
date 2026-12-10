@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.editor
 
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.lang.ASTNode
 import com.intellij.lang.folding.FoldingBuilderEx
 import com.intellij.lang.folding.FoldingDescriptor
@@ -102,7 +103,7 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
             while (content.startsWith("\\u{", i)) {
                 val closingBraceIndex = content.indexOf('}', i + 3)
                 if (closingBraceIndex == -1) break
-                val codePoint = parseUnicodeEscape(content.substring(i + 3, closingBraceIndex))
+                val codePoint = MamlStringUtil.unicodeEscapeAt(content, i)?.first
                 if (codePoint != null) {
                     codePoints.add(codePoint)
                     if (shouldFoldCodePoint(codePoint)) renderable = true
@@ -116,19 +117,6 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
         fun isEscapeFold(region: FoldRegion, text: CharSequence): Boolean {
             val run = escapeRun(text, 0)
             return run.foldable && run.end == text.length && run.text == region.placeholderText
-        }
-
-        /**
-         * Parse a hex string into a valid Unicode code point.
-         * Returns null if the escape is invalid.
-         */
-        private fun parseUnicodeEscape(hexDigits: String): Int? {
-            if (hexDigits.isEmpty() || hexDigits.length > 6) return null
-            if (!hexDigits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
-
-            val codePoint = hexDigits.toInt(16)
-            // Valid Unicode code point range (excluding surrogates)
-            return if (codePoint <= 0x10FFFF && codePoint !in 0xD800..0xDFFF) codePoint else null
         }
 
         /**

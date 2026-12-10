@@ -76,12 +76,11 @@ class MamlUnicodeFoldingBuilderTest : BasePlatformTestCase() {
         assertEquals("Should fold to 'A'", "A", regions[0].placeholderText)
     }
 
-    fun testValidHexDigitsMixedCase() {
+    fun testLowercaseHexDigitsAreNotFolded() {
         val text = """{ char: "\u{1F6Aa}" }"""
         configureFolding(text)
         val regions = myFixture.editor.foldingModel.allFoldRegions
-        assertEquals("Should have one folding region", 1, regions.size)
-        assertEquals("Should fold to door emoji", "🚪", regions[0].placeholderText)
+        assertEquals("Should not fold an escape with lowercase hex digits", 0, regions.size)
     }
 
     fun testInvalidHexDigits() {

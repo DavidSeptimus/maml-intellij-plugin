@@ -15,7 +15,7 @@ data class ConformanceCase(val kind: CaseKind, val name: String, val input: Stri
     override fun toString(): String = id
 }
 
-data class UpstreamLocation(val lineNumber: Int, val caretColumn: Int?)
+data class ErrorLocation(val lineNumber: Int, val caretColumn: Int?)
 
 object ConformanceCorpus {
 
@@ -41,10 +41,10 @@ object ConformanceCorpus {
     private val LINE = Regex("""on line (\d+)\.""")
     private val CARET = Regex("""^ {4}(\.*)\^$""")
 
-    fun upstreamLocation(case: ConformanceCase): UpstreamLocation {
+    fun upstreamLocation(case: ConformanceCase): ErrorLocation {
         val line = LINE.find(case.expected)?.groupValues?.get(1)?.toInt()
             ?: error("${case.id}: no 'on line N.' in upstream's message")
         val column = case.expected.lines().map { it.trimEnd() }.firstNotNullOfOrNull { CARET.find(it) }?.groupValues?.get(1)?.length
-        return UpstreamLocation(line, column)
+        return ErrorLocation(line, column)
     }
 }

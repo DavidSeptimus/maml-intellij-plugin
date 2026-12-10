@@ -13,6 +13,14 @@
 
 Cases the plugin does not pass yet are listed in the test's `KNOWN_BROKEN` map, each with a cause and a reason. A listed case that passes fails the test. After the run, the test prints a summary: counts by cause, and which layer reported the first error of each error case (parser, annotator or inspection).
 
+## Approved differences
+
+Some error cases report their first error somewhere other than upstream does, on purpose. The test's `APPROVED_DIFFERENCES` map lists each one with the position the plugin reports instead and the reason. Such a case passes when the first error is at that position, so it does not count as broken. If the plugin moves the error, to upstream's position or anywhere else, the case fails.
+
+| Case | Upstream | Plugin | Reason |
+|---|---|---|---|
+| `raw string without closing` | The end of input, on line 2 | The opening `"""`, on line 1 | The raw string runs to the end of the file. The opening quotes show where the unclosed string starts, which the end of the file does not. |
+
 ## Check divergences against every implementation
 
 Before you record a case as known-broken, or decide that upstream is wrong, check how all five parsers behave. The spec does not settle every question. For example, the ABNF's `HEXDIG` uses quoted literals, which ABNF treats as case-insensitive, yet all five parsers reject lowercase hex. The parsers and their test suites:
