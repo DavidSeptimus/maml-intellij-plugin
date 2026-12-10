@@ -45,19 +45,6 @@ abstract class MamlCodeInsightTestCase : BasePlatformTestCase() {
     }
 
     /**
-     * Runs an action that has no intention preview today, and asserts that it still has none.
-     * When the finding is fixed this fails; switch the call to [launch].
-     */
-    protected fun launchWithoutPreview(finding: String, @PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any) {
-        val action = findAction(key, *params)
-        assertNull(
-            "$finding: '${action.text}' now has a preview; use launch() instead",
-            myFixture.getIntentionPreviewText(action),
-        )
-        myFixture.launchAction(action)
-    }
-
-    /**
      * Runs basic completion and returns the lookup strings.
      *
      * Fails if completion inserted a single item on its own, which would otherwise hide that item

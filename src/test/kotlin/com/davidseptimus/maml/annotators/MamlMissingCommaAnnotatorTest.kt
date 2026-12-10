@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.annotators
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.lang.annotation.HighlightSeverity
 
@@ -132,36 +131,33 @@ class MamlMissingCommaAnnotatorTest : MamlCodeInsightTestCase() {
     }
 
     // Quick fix tests
-    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
     fun testInsertCommaQuickFix() {
         myFixture.configureByText("test.maml", "[1<caret> 2]")
-        launchWithoutPreview("INT-5", "annotator.missing.comma.quickfix.insert")
+        launch("annotator.missing.comma.quickfix.insert")
         myFixture.checkResult("[1, 2]")
     }
 
-    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
-    fun testBreakItemsOntoLinesQuickFix() {
-        myFixture.configureByText("test.maml", "[1<caret> 2 3]")
-        launchWithoutPreview("INT-5", "annotator.missing.comma.quickfix.break.lines")
-        myFixture.checkResult(
-            """
-            [1
-            2
-            3
-            ]
-        """.trimIndent()
-        )
+    fun testInsertCommaQuickFixInObject() {
+        myFixture.configureByText("test.maml", "{a: 1<caret> b: 2}")
+        launch("annotator.missing.comma.quickfix.insert")
+        myFixture.checkResult("{a: 1, b: 2}")
     }
 
-    @KnownBroken("INT-5", note = "the fix holds PSI in a field and has no preview")
+    fun testBreakItemsOntoLinesQuickFix() {
+        myFixture.configureByText("test.maml", "[1<caret> 2 3]")
+        launch("annotator.missing.comma.quickfix.break.lines")
+        myFixture.checkResult("[\n  1\n  2\n  3\n]")
+    }
+
     fun testBreakObjectItemsOntoLinesQuickFix() {
         myFixture.configureByText("test.maml", "{a: 1<caret> b: 2}")
-        launchWithoutPreview("INT-5", "annotator.missing.comma.quickfix.break.lines")
-        myFixture.checkResult(
-            """
-            {a: 1
-            b: 2}
-        """.trimIndent()
-        )
+        launch("annotator.missing.comma.quickfix.break.lines")
+        myFixture.checkResult("{\n  a: 1\n  b: 2\n}")
+    }
+
+    fun testBreakItemsKeepsCommasAndNestedContainers() {
+        myFixture.configureByText("test.maml", "[[1, 2], 3<caret> 4]")
+        launch("annotator.missing.comma.quickfix.break.lines")
+        myFixture.checkResult("[\n  [1, 2],\n  3\n  4\n]")
     }
 }

@@ -43,8 +43,8 @@ class MamlMissingCommaAnnotator : Annotator, DumbAware {
                     MamlBundle.message("annotator.missing.comma")
                 )
                     .range(TextRange(start, end))
-                    .newFix(MamlInsertMissingCommaQuickFix(currentValue)).registerFix()
-                    .newFix(MamlBreakItemsOntoLinesQuickFix(array)).registerFix()
+                    .withFix(MamlInsertMissingCommaQuickFix(currentValue))
+                    .withFix(MamlBreakItemsOntoLinesQuickFix(array))
                     .create()
             }
         }
@@ -67,8 +67,8 @@ class MamlMissingCommaAnnotator : Annotator, DumbAware {
                     MamlBundle.message("annotator.missing.comma")
                 )
                     .range(TextRange(start, end))
-                    .newFix(MamlInsertMissingCommaQuickFix(currentKv)).registerFix()
-                    .newFix(MamlBreakItemsOntoLinesQuickFix(obj)).registerFix()
+                    .withFix(MamlInsertMissingCommaQuickFix(currentKv))
+                    .withFix(MamlBreakItemsOntoLinesQuickFix(obj))
                     .create()
             }
         }
