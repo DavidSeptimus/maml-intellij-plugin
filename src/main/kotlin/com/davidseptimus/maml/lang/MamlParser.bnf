@@ -53,7 +53,9 @@ object ::= LBRACE <<enterObject>> members? <<exitObject>> RBRACE {
 members ::= member+
 
 // Entries on one line need a comma between them; a line break is enough otherwise.
-private member ::= !object_end key_value member_end {
+// A '{' or '[' where a member should start is parsed whole, inside an error, so recovery never stops
+// halfway through a bracketed group.
+private member ::= !object_end (key_value member_end | <<strayContainer value>>) {
   pin=1
   recoverWhile=member_recover
 }
@@ -69,17 +71,20 @@ private member_separator ::= !object_end <<newlineOrComma>> {
 
 // Recovery also runs after a member that parsed, so it stops at every key start. A key starts where
 // <<memberBoundary>> holds (a line start, a comma or a complete value before it). A string or bare word
-// also starts one after a bad character, or when a colon follows it. A number or keyword needs the
-// boundary and the colon: elsewhere it is the tail of a broken value (10.0.0.1:8080, 12:30:45,
-// 2024-01-01 12:30:00) and is skipped.
-private member_recover ::= !(object_end | <<memberBoundary>> string_key_start | <<afterBadCharacter>> string_key_start | string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON)
+// also starts one when a colon follows it. A number or keyword needs the boundary and the colon:
+// elsewhere it is the tail of a broken value (10.0.0.1:8080, 12:30:45, 2024-01-01 12:30:00) and is
+// skipped, as are the words of an unquoted URL.
+private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON)
 
 private string_key_start ::= STRING | IDENTIFIER | UNTERMINATED_STRING
 
-// A key without a colon is still a key value, with an error where the colon belongs.
-key_value ::= key (COLON value) {
-  pin(".*")=1
+// A key without a colon is still a key value, with an error where the colon belongs. It takes a value
+// on the same line ({ a 1 }), but not one on the next line or a key ({ a b: 1 }).
+key_value ::= key COLON key_value_value {
+  pin=1
 }
+
+private key_value_value ::= <<valueMayFollow>> value
 
 // The spec's identifier is 1*(ALPHA / DIGIT / "-" / "_"); the lexer reads all-digit and keyword
 // identifiers as NUMBER, TRUE, FALSE or NULL. A NUMBER that is not an identifier (1.5, 1e+5) still

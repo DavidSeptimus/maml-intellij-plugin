@@ -25,6 +25,12 @@ class MamlDuplicateKeysInspectionTest : MamlCodeInsightTestCase() {
         assertEquals(listOf("name@29: $message", "\"name\"@44: $message"), duplicateKeyHighlights())
     }
 
+    // A key typed without its colon yet is not a property (PAR-5).
+    fun testKeyWithoutColonIsNotADuplicate() {
+        configure("{\n  name: \"John\"\n  name\n}")
+        assertEmpty(duplicateKeyHighlights())
+    }
+
     fun testRenameFixOffered() {
         configure("{\n  name: \"John\"\n  na<caret>me: \"Jane\"\n}")
         assertOffered("inspection.duplicate.keys.quickfix.rename")

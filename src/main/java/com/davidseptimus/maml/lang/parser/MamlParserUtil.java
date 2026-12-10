@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.lang.parser;
 
+import com.davidseptimus.maml.MamlBundle;
 import com.intellij.lang.PsiBuilder;
 import com.intellij.lang.parser.GeneratedParserUtilBase;
 import com.intellij.openapi.util.Key;
@@ -21,6 +22,9 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
     public static final TokenSet VALUE_ENDS = TokenSet.create(
         STRING, MULTILINE_STRING, NUMBER, TRUE, FALSE, NULL, RBRACE, RBRACKET
     );
+
+    /** Tokens a key can start with. */
+    private static final TokenSet KEY_STARTS = TokenSet.create(STRING, IDENTIFIER, NUMBER, TRUE, FALSE, NULL, UNTERMINATED_STRING);
 
     /** How many objects and arrays enclose the current position: {@code [objects, arrays]}. */
     private static final Key<int[]> OPEN_CONTAINERS = Key.create("MamlParserUtil.OPEN_CONTAINERS");
@@ -77,9 +81,27 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
         return previous == null || previous == COMMA || VALUE_ENDS.contains(previous);
     }
 
-    /** True right after a bad character, ignoring whitespace and comments. Consumes nothing. */
-    public static boolean afterBadCharacter(PsiBuilder builder, int level) {
-        return previousSignificantToken(builder) == TokenType.BAD_CHARACTER;
+    /**
+     * True where the value of a key value may start: after its colon, or, when the colon is missing, on the
+     * same line and not at a key ({@code { a b: 1 }}). Consumes nothing.
+     */
+    public static boolean valueMayFollow(PsiBuilder builder, int level) {
+        if (previousSignificantToken(builder) == COLON) return true;
+        if (lineBreakBefore(builder)) return false;
+        return !(KEY_STARTS.contains(builder.getTokenType()) && builder.lookAhead(1) == COLON);
+    }
+
+    /**
+     * Parses an object or array where a member should start, wrapped in an error. Recovery would otherwise
+     * skip its tokens one by one and could stop at a key or closer inside it.
+     */
+    public static boolean strayContainer(PsiBuilder builder, int level, Parser value) {
+        IElementType type = builder.getTokenType();
+        if (type != LBRACE && type != LBRACKET) return false;
+        PsiBuilder.Marker error = builder.mark();
+        value.parse(builder, level);
+        error.error(MamlBundle.message("parser.error.value.without.key"));
+        return true;
     }
 
     private static int[] openContainers(PsiBuilder builder) {

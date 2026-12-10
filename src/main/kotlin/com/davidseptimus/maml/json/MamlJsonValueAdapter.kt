@@ -85,8 +85,7 @@ class MamlJsonArrayAdapter(array: MamlArray) : MamlJsonValueAdapter<MamlArray>(a
 
 class MamlJsonObjectAdapter(obj: MamlObject) : MamlJsonValueAdapter<MamlObject>(obj), JsonObjectValueAdapter {
     private val childAdapters by lazy {
-        val members = element.members?.keyValueList ?: emptyList()
-        members.map { MamlJsonPropertyAdapter(it) }
+        MamlPsiUtil.properties(element.members).map { MamlJsonPropertyAdapter(it) }
     }
 
     override fun isObject(): Boolean = true

@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.lang.psi
 
+import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.extapi.psi.ASTWrapperPsiElement
@@ -8,6 +9,7 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.impl.source.tree.LeafPsiElement
+import com.intellij.util.IncorrectOperationException
 
 /**
  * Mixin implementation for MAML keys that provides rename support and references.
@@ -25,8 +27,13 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
     }
 
     override fun setName(name: String): MamlNamedElement {
-        // A key is a single token: STRING, or one of MamlIdentifiers.UNQUOTED_KEY_TOKENS
+        // A key is a single token: STRING, UNTERMINATED_STRING, or one of MamlIdentifiers.UNQUOTED_KEY_TOKENS
         val keyNode = node.firstChildNode
+
+        // An unterminated key runs to the end of the line; replacing it would delete the rest of the line.
+        if (keyNode.elementType == MamlTypes.UNTERMINATED_STRING) {
+            throw IncorrectOperationException(MamlBundle.message("refactoring.rename.unterminated.key"))
+        }
 
         if (keyNode is LeafPsiElement) {
             val isQuoted = keyNode.elementType == MamlTypes.STRING || keyNode.elementType == MamlTypes.UNTERMINATED_STRING

@@ -9,7 +9,8 @@ Maml file
             PsiElement(IDENTIFIER)('key')
           PsiErrorElement:':' expected, got '"value"'
             <empty list>
-        PsiWhiteSpace(' ')
-        PsiElement(STRING)('"value"')
+          PsiWhiteSpace(' ')
+          MamlValueImpl(VALUE)
+            PsiElement(STRING)('"value"')
       PsiWhiteSpace(' ')
       PsiElement(})('}')

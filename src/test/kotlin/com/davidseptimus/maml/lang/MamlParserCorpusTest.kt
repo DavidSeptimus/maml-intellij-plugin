@@ -1,7 +1,9 @@
 package com.davidseptimus.maml.lang
 
+import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlValue
 import com.davidseptimus.maml.testing.MamlParsingTestCase
 import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.impl.source.tree.LeafPsiElement
@@ -63,7 +65,7 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 
 /**
  * Golden PSI dumps for malformed MAML. Each case also checks that recovery keeps every member: each
- * word or string followed by a colon is still a key (PAR-1). Number keys are exempt, because recovery
+ * word or string followed by a colon is still a key, unless it is a value (`url: http://...`) (PAR-1). Number keys are exempt, because recovery
  * skips a number after a bad character or an invalid value on purpose (the tail of `10.0.0.1:8080`).
  */
 class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
@@ -72,7 +74,8 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
         doTest()
         val lost = SyntaxTraverser.psiTraverser(myFile).filter(LeafPsiElement::class.java)
             .filter { it.elementType == MamlTypes.IDENTIFIER || it.elementType == MamlTypes.STRING }
-            .filter { PsiTreeUtil.nextVisibleLeaf(it)?.elementType == MamlTypes.COLON && it.parent !is MamlKey }
+            .filter { PsiTreeUtil.nextVisibleLeaf(it)?.elementType == MamlTypes.COLON }
+            .filter { it.parent !is MamlKey && it.parent !is MamlValue && it.parent !is MamlInvalidValue }
             .map { it.text }.toList()
         assertEmpty("words followed by a colon that are not keys", lost)
     }
@@ -80,6 +83,9 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     fun testArrayClosedByEnclosingBrace() = doCorpusTest()
 
     fun testBadCharacterAsSeparator() = doCorpusTest()
+
+    // The key takes the array after its missing colon, so the array's ']' does not end the object.
+    fun testBracketedValueAfterMissingColonInArray() = doCorpusTest()
 
     fun testColonInArray() = doCorpusTest()
 
@@ -138,6 +144,9 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
 
     fun testStrayCharacter() = doCorpusTest()
 
+    // Parsed whole inside an error; b is a key of the stray object, not of the outer one.
+    fun testStrayObjectInObject() = doCorpusTest()
+
     fun testTwoRootValues() = doCorpusTest()
 
     fun testUnclosedArray() = doCorpusTest()
@@ -153,4 +162,6 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     fun testUnterminatedRawString() = doCorpusTest()
 
     fun testUnterminatedRawStringKey() = doCorpusTest()
+
+    fun testUnquotedUrl() = doCorpusTest()
 }

@@ -63,7 +63,6 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
             "{ a: 1; \"200\": 2 }" to "\"200\"",
             "{ a: 1\"200\": 2 }" to "\"200\"",
             "{ a: 1\"b\": 2 }" to "\"b\"",
-            "{ a: 1 {\"200\": 2} }" to "\"200\"",
             "{ a: 1.\"5x\": 2 }" to "\"5x\"",
             "{ \"a\"b: 1 }" to "\"a\"",
         )
@@ -74,6 +73,16 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
             assertTrue("$text -> $result", result.contains(kept))
             checkFileStructureIgnoringErrorText(file)
         }
+    }
+
+    // A stray object is parsed whole (PAR-1), so 200 is the first key of that object and stays a key.
+    fun testRemoveQuotesInAStrayObject() {
+        CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
+            MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
+        val file = myFixture.configureByText("test.maml", "{ a: 1 {\"200\": 2} }")
+        WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+        assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.contains("{200: 2}"))
+        checkFileStructureIgnoringErrorText(file)
     }
 
     fun testSchemaWalkerMatchesLexer() {

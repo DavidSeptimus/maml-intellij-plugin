@@ -443,6 +443,38 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(1000 * 2 + 101, memberKeys(file).size)
     }
 
+    // After a missing colon the key takes a value on the same line, so the bracketed value is not skipped
+    // token by token, and its ']' does not end the object inside the array.
+    fun testMissingColonTakesTheValueOnItsLine() {
+        val file = parse("[ { tags [1, 2] } ]")
+        assertEquals(listOf("tags"), keysWithoutColon(file))
+        val keyValue = PsiTreeUtil.findChildOfType(file, MamlKeyValue::class.java)!!
+        assertEquals("[1, 2]", keyValue.value?.text)
+        assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlItems::class.java)!!.valueList.size)
+        assertNull(PsiTreeUtil.getChildOfType(file, PsiErrorElement::class.java))
+    }
+
+    fun testMissingColonDoesNotTakeAKeyOrTheNextLine() {
+        assertEquals(listOf("a", "b"), memberKeys(parse("{ a b: 1 }")))
+        assertEquals(listOf("a", "b"), memberKeys(parse("{\n  a\n  b: 1\n}")))
+    }
+
+    // A '{' or '[' where a member should start is parsed whole inside an error, so recovery never stops at
+    // a key or closer inside it.
+    fun testStrayContainerInObjectIsParsedWhole() {
+        val file = parse("[ { a: 1 \$ [1, 2] b: 2 } ]")
+        val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)!!
+        assertEquals(listOf("a", "b"), MamlPsiUtil.properties(obj.members).map { it.key.text })
+        assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlItems::class.java)!!.valueList.size)
+        val stray = parse("{ a: 1 {b: 2} c: 3 }")
+        val outer = PsiTreeUtil.findChildOfType(stray, MamlObject::class.java)!!
+        assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer.members).map { it.key.text })
+    }
+
+    fun testWordsOfAnUnquotedUrlAreNotKeys() {
+        assertEquals(listOf("url", "next"), memberKeys(parse("{ url: http://example.com/path, next: 1 }")))
+    }
+
     fun testRecoveryAfterIncompleteKeyKeepsNextMember() {
         val file = parse("{ a, b: 2 }")
         assertEquals(listOf("a", "b"), memberKeys(file))

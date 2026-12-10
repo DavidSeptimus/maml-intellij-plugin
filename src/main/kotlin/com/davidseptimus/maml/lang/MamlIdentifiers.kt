@@ -2,7 +2,7 @@ package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.parser.MamlParserUtil
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
-import com.davidseptimus.maml.lang.psi.MamlMembers
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
@@ -42,13 +42,13 @@ object MamlIdentifiers {
      * or null if it must stay quoted there. Unquoted, it must stay its own token next to the text around
      * it (`1"200"` would lex as `1200`, `1."5x"` as `1.5` and `x`). A NUMBER, TRUE, FALSE or NULL key
      * also parses only where the grammar takes one: not in a key without a colon, and only where
-     * [startsMember] holds. Pass [colonInserted] when the caller adds the colon (completion).
+     * [startsMember] holds.
      */
-    fun unquotedKeyTokenType(text: CharSequence, key: PsiElement, colonInserted: Boolean = false): IElementType? {
+    fun unquotedKeyTokenType(text: CharSequence, key: PsiElement): IElementType? {
         val type = unquotedKeyTokenType(text) ?: return null
         if (!staysOwnToken(text, type, key)) return null
         if (type == MamlTypes.IDENTIFIER) return type
-        if (!colonInserted && (key.parent as? MamlKeyValue)?.node?.findChildByType(MamlTypes.COLON) == null) return null
+        if ((key.parent as? MamlKeyValue)?.let(MamlPsiUtil::hasColon) != true) return null
         return if (startsMember(key)) type else null
     }
 
@@ -78,10 +78,10 @@ object MamlIdentifiers {
     }
 
     /**
-     * Where the parser reads a number or keyword key: as the first member, right after its own object's
-     * opening brace, or where member recovery stops for one, which is [MamlParserUtil.memberBoundary]:
-     * a line break, any comma, or a complete value before it. A brace that recovery skipped
-     * (`{ a: 1 {"200": 2} }`) is not the key's own and does not count.
+     * Where the parser reads a number or keyword key: as the first member, right after its object's opening
+     * brace, or where member recovery stops for one, which is [MamlParserUtil.memberBoundary]: a line break,
+     * any comma, or a complete value before it. Recovery never skips a brace (a stray object is parsed
+     * whole), so a brace before a key is always the key's own object's.
      */
     private fun startsMember(key: PsiElement): Boolean {
         var leaf: PsiElement? = PsiTreeUtil.prevLeaf(key)
@@ -90,10 +90,6 @@ object MamlIdentifiers {
             leaf = PsiTreeUtil.prevLeaf(leaf)
         }
         val type = leaf?.elementType ?: return true
-        return when (type) {
-            MamlTypes.LBRACE -> leaf.parent == (key.parent?.parent as? MamlMembers)?.parent
-            MamlTypes.COMMA -> true
-            else -> type in MamlParserUtil.VALUE_ENDS
-        }
+        return type == MamlTypes.LBRACE || type == MamlTypes.COMMA || type in MamlParserUtil.VALUE_ENDS
     }
 }

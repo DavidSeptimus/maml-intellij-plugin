@@ -29,7 +29,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         val key = element.parentOfType<MamlKey>(withSelf = true)
         if (key != null) {
             val keyValue = key.parent as? MamlKeyValue ?: return key
-            return if (keyValue.node.findChildByType(MamlTypes.COLON) == null) key else keyValue
+            return if (MamlPsiUtil.hasColon(keyValue)) keyValue else key
         }
 
         // Otherwise check for value or key-value pair
@@ -58,7 +58,6 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
                     }
                 }
 
-                // KeyValue in Members
                 // KeyValue in Members. From its own key, the step is the name being completed: skip it
                 // unless forced.
                 current is MamlKeyValue && parent is MamlMembers -> {
@@ -77,8 +76,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
     override fun getPropertyNamesOfParentObject(originalPosition: PsiElement, computedPosition: PsiElement?): Set<String> {
         val obj = originalPosition.parentOfType<MamlObject>() ?: return emptySet()
-        val members = obj.members ?: return emptySet()
-        return members.keyValueList.mapNotNullTo(HashSet()) { kv ->
+        return MamlPsiUtil.properties(obj.members).mapNotNullTo(HashSet()) { kv ->
             kv.key.name
         }
     }
