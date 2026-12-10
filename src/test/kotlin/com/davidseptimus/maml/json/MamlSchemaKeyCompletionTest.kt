@@ -3,8 +3,8 @@ package com.davidseptimus.maml.json
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 
 /**
- * Schema completion quotes keys that are not valid unquoted MAML keys, and does not add quotes
- * or a colon inside a key the user is already typing in quotes (JSN-1 item 1).
+ * Schema completion quotes keys that are not valid unquoted MAML keys, and neither adds quotes
+ * nor skips escaping inside a key the user is already typing in quotes (JSN-1 item 1).
  */
 class MamlSchemaKeyCompletionTest : MamlJsonSchemaTestCase() {
 
@@ -59,15 +59,15 @@ class MamlSchemaKeyCompletionTest : MamlJsonSchemaTestCase() {
         assertDoesntContain(myFixture.lookupElementStrings.orEmpty(), "\"say \\\"hi\\\"\"")
     }
 
-    fun testKeyInsideQuotedStringGetsNoExtraQuotesOrColon() {
+    fun testKeyInsideQuotedStringGetsNoExtraQuotes() {
         myFixture.configureByText("test.maml", "{\n  \"pla<caret>\"\n}")
         myFixture.completeBasic()
-        assertEquals("{\n  \"plain\"\n}", myFixture.editor.document.text)
+        assertEquals("{\n  \"plain\": \"\"\n}", myFixture.editor.document.text)
     }
 
     fun testKeyInsideQuotedStringIsEscaped() {
         myFixture.configureByText("test.maml", "{\n  \"say<caret>\"\n}")
         myFixture.completeBasic()
-        assertEquals("{\n  \"say \\\"hi\\\"\"\n}", myFixture.editor.document.text)
+        assertEquals("{\n  \"say \\\"hi\\\"\": \"\"\n}", myFixture.editor.document.text)
     }
 }

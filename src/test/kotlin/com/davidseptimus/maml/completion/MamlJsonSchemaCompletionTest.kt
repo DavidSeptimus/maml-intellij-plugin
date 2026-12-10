@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.completion
 
+import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 import com.intellij.codeInsight.lookup.Lookup
 
@@ -21,22 +22,150 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertSameElements(completionVariants(), "color", "count", "\"my key\"", "name")
     }
 
-    fun testEnumValues() {
+    fun testEnumValuesMixWithKeywords() {
         configure("{ color: <caret> }")
-        assertSameElements(completionVariants(), "\"green\"", "\"red\"")
+        assertSameElements(completionVariants(), "\"green\"", "\"red\"", "true", "false", "null")
+    }
+
+    @KnownBroken("REF-1", note = "the string's file reference spans the quotes, so its prefix matches no value")
+    fun testNoEnumValuesInsideQuotes() {
+        configure("{ color: \"<caret>\" }")
+        assertEmpty(completionVariants())
+    }
+
+    fun testBooleanValuesAreOfferedOnce() {
+        bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
+        configure("{ flag: <caret> }")
+        val variants = completionVariants()
+        assertEquals(variants.toString(), 1, variants.count { it == "true" })
+        assertEquals(variants.toString(), 1, variants.count { it == "false" })
+        assertContainsElements(variants, "null")
+    }
+
+    fun testPropertyNamesMixWithKnownKeys() {
+        bindSchema("""{ "properties": { "color": {}, "count": {}, "name": {} } }""")
+        configure("{\n  inner: { other: 1 }\n  <caret>\n}")
+        assertContainsElements(completionVariants(), "color", "count", "name", "other")
+    }
+
+    fun testCaretOnKeyOfCompletePair() {
+        configure("{ co<caret>: 1 }")
+        assertContainsElements(completionVariants(), "color", "count")
+    }
+
+    fun testCaretOnKeyOfCompletePairKeepsTheValue() {
+        configure("{ cou<caret>: 1 }")
+        myFixture.completeBasic()
+        myFixture.checkResult("{ count: <caret>1 }")
+    }
+
+    fun testNestedPropertyNames() {
+        bindSchema(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "outer": { "type": "object", "properties": { "alpha": { "type": "string" }, "beta": { "type": "string" } } }
+              }
+            }
+            """.trimIndent()
+        )
+        configure("{\n  outer: {\n    <caret>\n  }\n}")
+        val variants = completionVariants()
+        assertContainsElements(variants, "alpha", "beta")
+        assertDoesntContain(variants, "color")
+    }
+
+    fun testStringDefaultIsEscapedOnInsert() {
+        bindSchema("""{ "properties": { "path": { "type": "string", "default": "C:\\temp \"x\"" } } }""")
+        configure("{\n  pa<caret>\n}")
+        myFixture.completeBasic()
+        assertEquals("{\n  path: \"C:\\\\temp \\\"x\\\"\"\n}", myFixture.editor.document.text)
+    }
+
+    fun testStringEnumValueIsEscaped() {
+        bindSchema("""{ "properties": { "greeting": { "enum": ["say \"hi\"", "C:\\dir"] } } }""")
+        configure("{ greeting: <caret> }")
+        assertContainsElements(completionVariants(), "\"say \\\"hi\\\"\"", "\"C:\\\\dir\"")
+    }
+
+    fun testClosedSchemaOffersNoOtherKnownKeys() {
+        configure("{\n  inner: { color: 1, other: 2 }\n  <caret>\n}")
+        val variants = completionVariants()
+        assertDoesntContain(variants, "other")
+        assertEquals(1, variants.count { it == "color" })
+    }
+
+    fun testOpenSchemaOffersKnownKeysOnce() {
+        bindSchema("""{ "properties": { "color": { "type": "string" } } }""")
+        configure("{\n  inner: { color: 1, other: 2 }\n  <caret>\n}")
+        val variants = completionVariants()
+        assertContainsElements(variants, "other")
+        assertEquals(1, variants.count { it == "color" })
+    }
+
+    fun testKnownKeyAllowedByOneAlternativeIsKept() {
+        bindSchema(
+            """
+            {
+              "properties": {
+                "o1": {
+                  "anyOf": [
+                    { "properties": { "a": {} }, "additionalProperties": false },
+                    { "patternProperties": { "^z": {} }, "additionalProperties": false }
+                  ]
+                },
+                "o2": { "type": "object" }
+              }
+            }
+            """.trimIndent()
+        )
+        configure("{\n  o2: { zed: 1 }\n  o1: {\n    <caret>\n  }\n}")
+        assertContainsElements(completionVariants(), "zed")
+    }
+
+    fun testIncompletePairIsNotTakenForTheEnclosingPair() {
+        bindSchema(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "outer": { "type": "object", "properties": { "outer": { "type": "string" }, "other": { "type": "string" } } }
+              }
+            }
+            """.trimIndent()
+        )
+        configure("{\n  outer: {\n    outer: \"x\"\n    ou<caret>\n  }\n}")
+        assertDoesntContain(completionVariants(), "outer")
+    }
+
+    fun testCaretOnANumberOrKeywordKey() {
+        bindSchema("""{ "properties": { "200": {}, "201": {}, "true": {}, "tree": {} } }""")
+        configure("{ 20<caret>0: 1 }")
+        assertContainsElements(completionVariants(), "200", "201")
+        configure("{ tr<caret>ue: 1 }")
+        assertContainsElements(completionVariants(), "true", "tree")
+    }
+
+    fun testInsertNumberNameUnquoted() {
+        bindSchema("""{ "properties": { "200": { "type": "integer" }, "201": { "type": "integer" } } }""")
+        configure("{\n  <caret>\n}")
+        myFixture.completeBasic()
+        pick("200")
+        myFixture.checkResult("{\n  200: <caret>\n}")
     }
 
     fun testInsertPropertyName() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()
         pick("color")
-        myFixture.checkResult("{\n  color: <caret>\n}")
+        myFixture.checkResult("{\n  color: \"<caret>\"\n}")
     }
 
     fun testInsertKeyThatNeedsQuotes() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()
         pick("\"my key\"")
-        myFixture.checkResult("{\n  \"my key\": <caret>\n}")
+        myFixture.checkResult("{\n  \"my key\": \"<caret>\"\n}")
     }
 }

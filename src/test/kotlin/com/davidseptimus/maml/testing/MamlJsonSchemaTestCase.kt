@@ -17,20 +17,27 @@ import com.jetbrains.jsonSchema.ide.JsonSchemaService
  */
 abstract class MamlJsonSchemaTestCase : MamlCodeInsightTestCase() {
 
+    private var schemaFile: VirtualFile? = null
+    private var schemaCount = 0
+
+    /** Binds [schemaJson] to every `.maml` file. A later call in the same test replaces the binding. */
     protected fun bindSchema(schemaJson: String) {
-        val schemaFile = myFixture.addFileToProject("schemas/test-schema.json", schemaJson).virtualFile
-        val provider = object : JsonSchemaFileProvider {
-            override fun isAvailable(file: VirtualFile): Boolean = file.extension == "maml"
-            override fun getName(): String = "MAML test schema"
-            override fun getSchemaFile(): VirtualFile = schemaFile
-            override fun getSchemaType(): SchemaType = SchemaType.userSchema
+        val first = schemaFile == null
+        schemaFile = myFixture.addFileToProject("schemas/test-schema-${schemaCount++}.json", schemaJson).virtualFile
+        if (first) {
+            val provider = object : JsonSchemaFileProvider {
+                override fun isAvailable(file: VirtualFile): Boolean = file.extension == "maml"
+                override fun getName(): String = "MAML test schema"
+                override fun getSchemaFile(): VirtualFile? = this@MamlJsonSchemaTestCase.schemaFile
+                override fun getSchemaType(): SchemaType = SchemaType.userSchema
+            }
+            val factory = object : JsonSchemaProviderFactory {
+                override fun getProviders(project: Project): List<JsonSchemaFileProvider> = listOf(provider)
+            }
+            // Registered before the mask so it runs after the mask is lifted and clears the cached mapping.
+            Disposer.register(testRootDisposable) { JsonSchemaService.Impl.get(project).reset() }
+            ExtensionTestUtil.maskExtensions(JsonSchemaProviderFactory.EP_NAME, listOf(factory), testRootDisposable)
         }
-        val factory = object : JsonSchemaProviderFactory {
-            override fun getProviders(project: Project): List<JsonSchemaFileProvider> = listOf(provider)
-        }
-        // Registered before the mask so it runs after the mask is lifted and clears the cached mapping.
-        Disposer.register(testRootDisposable) { JsonSchemaService.Impl.get(project).reset() }
-        ExtensionTestUtil.maskExtensions(JsonSchemaProviderFactory.EP_NAME, listOf(factory), testRootDisposable)
         JsonSchemaService.Impl.get(project).reset()
     }
 

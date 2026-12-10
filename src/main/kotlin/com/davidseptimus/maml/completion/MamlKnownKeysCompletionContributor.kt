@@ -2,6 +2,7 @@ package com.davidseptimus.maml.completion
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.*
 import com.davidseptimus.maml.settings.MamlSettings
 import com.davidseptimus.maml.util.MamlStringUtil
@@ -12,7 +13,6 @@ import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.openapi.project.DumbAware
 import com.intellij.patterns.PlatformPatterns
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
@@ -20,6 +20,7 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
+import com.intellij.util.text.CharArrayUtil
 
 private const val fakeString = "IntellijIdeaRulezzz"
 
@@ -133,16 +134,12 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
     override fun handleInsert(context: InsertionContext, item: LookupElement) {
         val editor = context.editor
         val document = editor.document
-        val element = context.file.findElementAt(context.startOffset)
-
-        val keyElement = element?.parent
-        if (keyElement !is MamlKey) return
-
         // Get code style settings
         val mamlSettings = CodeStyle.getCustomSettings(context.file, MamlCodeStyleSettings::class.java)
 
-        // Find the actual token (IDENTIFIER, STRING, or UNTERMINATED_STRING)
-        val tokenNode = keyElement.firstChild
+        // The token at the start of the inserted name. Unquoted, the name may no longer lex as a key
+        // (`true`, `123`, `my key`), so only quoted tokens are matched by type.
+        val tokenNode = context.file.findElementAt(context.startOffset)
 
         if (tokenNode is LeafPsiElement) {
             val tokenStartOffset = tokenNode.textRange.startOffset
@@ -170,18 +167,19 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
                     finalCaretOffset = quoteStartOffset + item.lookupString.length + 1
                 }
 
-                // Case 3: Unquoted identifier
+                // Case 3: Unquoted key. The lookup string is already in the document; the rest of an
+                // identifier the caret was inside (kept when completing with Enter) is replaced too.
                 else -> {
-                    document.replaceString(tokenStartOffset, tokenEndOffset, item.lookupString)
-                    finalCaretOffset = tokenStartOffset + item.lookupString.length
+                    val keyText = item.lookupString.let { if (MamlIdentifiers.isValidUnquotedKey(it)) it else "\"$it\"" }
+                    val identifierEnd = context.offsetMap.getOffset(CompletionInitializationContext.IDENTIFIER_END_OFFSET)
+                    document.replaceString(context.startOffset, maxOf(context.tailOffset, identifierEnd), keyText)
+                    finalCaretOffset = context.startOffset + keyText.length
                 }
             }
 
-            // Commit document changes so PSI is updated
-            context.commitDocument()
-
-            // Check if a colon already exists after this key
-            val hasExistingColon = hasColonAfterKey(keyElement)
+            val chars = document.charsSequence
+            val next = CharArrayUtil.shiftForward(chars, finalCaretOffset, " \t\r\n")
+            val hasExistingColon = next < chars.length && chars[next] == ':'
 
             if (!hasExistingColon) {
                 // Add colon with spacing based on preferences
@@ -197,21 +195,5 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
 
             editor.caretModel.moveToOffset(finalCaretOffset)
         }
-    }
-
-    /**
-     * Checks if there's a colon token after the key element.
-     * Skips whitespace when looking for the colon.
-     */
-    private fun hasColonAfterKey(keyElement: PsiElement): Boolean {
-        var sibling = keyElement.nextSibling
-
-        // Skip whitespace
-        while (sibling is PsiWhiteSpace) {
-            sibling = sibling.nextSibling
-        }
-
-        // Check if the next non-whitespace element is a colon
-        return sibling is LeafPsiElement && sibling.elementType == MamlTypes.COLON
     }
 }
