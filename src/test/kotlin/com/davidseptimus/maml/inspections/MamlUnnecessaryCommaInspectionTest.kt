@@ -60,6 +60,11 @@ class MamlUnnecessaryCommaInspectionTest : MamlCodeInsightTestCase() {
         assertReported("{\n  a: [1,]^,\n  b: 2^,\n  c: 3,\n}")
     }
 
+    // In an array still being typed, the next item may follow the comma.
+    fun testCommaAtTheEndOfAnUnclosedArrayIsNotReported() {
+        assertReported("{\n  list: [1, 2,\n}")
+    }
+
     // Commas next to a syntax error are left to the parser's error.
     fun testCommasNextToErrorsAreNotReported() {
         assertReported("{\n  a: [1,,\n  2]\n  b:,\n  c: 3\n}")

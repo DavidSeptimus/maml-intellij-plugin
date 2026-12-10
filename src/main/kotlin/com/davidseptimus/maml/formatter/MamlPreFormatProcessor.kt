@@ -62,13 +62,14 @@ class MamlPreFormatProcessor : PreFormatProcessor {
     /**
      * With "remove commas" on, puts entries that share a line on lines of their own, then removes every comma
      * that has become unnecessary ([MamlSpacingUtil.isUnnecessaryComma]), as the "Unnecessary commas" fix does.
-     * The brackets stay where they are, for the wrapping options to place.
+     * "Keep trailing commas" keeps those. The brackets stay where they are, for the wrapping options to place.
      */
     private fun removeCommas(element: ASTNode, range: () -> TextRange, settings: MamlCodeStyleSettings) {
         if (!settings.REMOVE_COMMAS) return
         for (container in containers(element, range())) MamlSpacingUtil.breakOntoLines(container, range(), brackets = false)
         val commas = inRange(element, range(), PsiElement::class.java)
             .filter { it.elementType == MamlTypes.COMMA && MamlSpacingUtil.isUnnecessaryComma(it) }
+            .filterNot { settings.KEEP_TRAILING_COMMA && MamlSpacingUtil.isTrailingComma(it) }
         for (comma in commas.asReversed()) MamlSpacingUtil.removeComma(comma, range())
     }
 

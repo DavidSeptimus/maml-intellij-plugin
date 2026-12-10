@@ -30,8 +30,8 @@
 - Quick documentation from a JSON Schema works on values as well as keys.
 - The folding preview lengths for comments and raw strings moved to Settings > Editor > General > Code Folding, next to the other MAML folding options. The MAML page under Languages & Frameworks is gone. Values you set before are kept.
 - Reformat Code on a selection, and reformatting changed lines on save, change nothing outside the selection. Before, key quoting, comma removal, trailing-comma removal and comment spacing rewrote the whole object or array around it.
-- "Keep blank lines" now applies between entries written without commas. Before, blank lines between them were always kept.
-- New inspections "Unnecessarily quoted key" and "Unnecessary commas" report what the formatter's "Remove quotes when safe" and "Remove commas" options would change, with fixes that make the change in one place. Both are weak warnings, on by default.
+- "Keep blank lines" now applies between entries written without commas; before, blank lines between them were always kept. Its default is now 2 instead of 0, so blank lines between entries survive a reformat whether or not the entries have commas.
+- New inspections "Unnecessarily quoted key" and "Unnecessary commas" report what the formatter's "Remove quotes when safe" and "Remove commas" options would change, with fixes that make the change in one place. Both are weak warnings, on by default, and Code Cleanup does not apply them.
 - The "Unquoted key that is not an identifier" fix shows a preview.
 - "Remove quotes when safe" leaves a key without its colon quoted.
 - The "space after #" comment option moved to the Spaces tab of the MAML code style, and every tab has a preview that shows its options. In `.editorconfig`, `ij_maml_space_after_comment_hash` is now written as `any`, `at_least_one` or `exactly_one` instead of a number; a number from an older file is ignored.

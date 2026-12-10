@@ -122,4 +122,10 @@ class MamlFormatterRangeTest : MamlCodeInsightTestCase() {
             "{\n  a: [\n    1\n    2\n  ] # c\n  b: 3\n}",
         )
     }
+
+    // A comma on a line of its own goes with one of the line breaks around it, the one inside the selection.
+    fun testCommaOnItsOwnLineLeavesNoBlankLine() {
+        settings.REMOVE_COMMAS = true
+        doTest("{\n  a: 1<selection>\n  ,</selection>\n  b: 2\n}", "{\n  a: 1\n  b: 2\n}")
+    }
 }

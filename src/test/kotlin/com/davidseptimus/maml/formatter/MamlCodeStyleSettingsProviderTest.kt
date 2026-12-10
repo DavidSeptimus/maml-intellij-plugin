@@ -31,6 +31,14 @@ class MamlCodeStyleSettingsProviderTest : BasePlatformTestCase() {
         assertNotNull(settings.getCustomSettings(MamlCodeStyleSettings::class.java))
     }
 
+    // Blank lines between entries are kept by default, with or without commas.
+    fun testBlankLinesAreKeptByDefault() {
+        assertEquals(2, settings.getCommonSettings(MamlLanguage).KEEP_BLANK_LINES_IN_CODE)
+        val file = myFixture.configureByText("test.maml", "{\n  a: 1\n\n  # b\n  b: 2,\n\n  c: 3\n}")
+        WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+        myFixture.checkResult("{\n  a: 1\n\n  # b\n  b: 2,\n\n  c: 3\n}")
+    }
+
     fun testSamplesParse() {
         for (type in PREVIEW_TABS) {
             val file = MamlElementFactory.createFile(project, provider.getCodeSample(type)!!)

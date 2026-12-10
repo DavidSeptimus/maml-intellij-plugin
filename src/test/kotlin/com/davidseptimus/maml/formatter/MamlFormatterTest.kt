@@ -1490,4 +1490,16 @@ class MamlFormatterTest : BasePlatformTestCase() {
             keys.joinToString("\n", "{\n", "\n}") { "  \"$it\": 1" },
         )
     }
+
+    // A comma at the end of an array still being typed is not a trailing comma yet.
+    fun testCommaInUnclosedArrayIsKept() {
+        mamlSettings.KEEP_TRAILING_COMMA = false
+        doTest("{\n  list: [1, 2,\n}", "{\n  list: [\n    1,\n    2,\n}")
+    }
+
+    fun testKeepTrailingCommasWinsOverRemoveCommas() {
+        mamlSettings.KEEP_TRAILING_COMMA = true
+        mamlSettings.REMOVE_COMMAS = true
+        doTest("[1, 2,]", "[\n  1\n  2,\n]")
+    }
 }

@@ -159,9 +159,9 @@ class MamlLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider(
         commonSettings: CommonCodeStyleSettings,
         indentOptions: CommonCodeStyleSettings.IndentOptions
     ) {
+        // Blank lines keep the platform default (2): entries without commas follow that option too, and stripping
+        // every blank line would undo the grouping of hand-written config files.
         indentOptions.INDENT_SIZE = 2
-        // strip all blank lines by default
-        commonSettings.KEEP_BLANK_LINES_IN_CODE = 0
     }
 
     /** Options stored as numbers are written to `.editorconfig` by name. */

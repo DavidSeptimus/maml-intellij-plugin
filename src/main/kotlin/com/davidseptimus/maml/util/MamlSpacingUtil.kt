@@ -56,26 +56,31 @@ object MamlSpacingUtil {
 
     /**
      * Whether [comma] can go without changing what the file means: it is a separator of an array or object
-     * whose entries a line break also separates, or a trailing comma. Commas next to an entry with a syntax
-     * error, or next to another comma, are left to the parser's error.
+     * whose entries a line break also separates, or a trailing comma ([isTrailingComma]). Commas next to an
+     * entry with a syntax error, or next to another comma, are left to the parser's error.
      */
     fun isUnnecessaryComma(comma: PsiElement): Boolean {
         if (comma.elementType != MamlTypes.COMMA || (comma.parent !is MamlMembers && comma.parent !is MamlItems)) return false
         val previous = significantSibling(comma, forward = false)
         if (!isCompleteEntry(previous)) return false
-        val next = significantSibling(comma, forward = true) ?: return true
+        val next = significantSibling(comma, forward = true) ?: return isClosed(comma.parent.parent)
         return isCompleteEntry(next) && lineBreakBetween(previous!!, next)
     }
 
-    /** Whether [comma] comes after the last entry of its array or object. */
+    /**
+     * Whether [comma] comes after the last entry of an array or object that has its closing bracket. In one
+     * still being typed, the next entry may follow.
+     */
     fun isTrailingComma(comma: PsiElement): Boolean =
-        comma.elementType == MamlTypes.COMMA && significantSibling(comma, forward = true) == null
+        comma.elementType == MamlTypes.COMMA && significantSibling(comma, forward = true) == null &&
+            isClosed(comma.parent?.parent)
 
     /**
      * The trailing commas of [container]: those after its last entry, including the ones the parser wrapped in
-     * an error (`[1,,]`).
+     * an error (`[1,,]`). None while the container has no closing bracket.
      */
     fun trailingCommas(container: PsiElement): List<PsiElement> {
+        if (!isClosed(container)) return emptyList()
         val body = body(container) ?: return emptyList()
         val commas = mutableListOf<PsiElement>()
         var child = body.lastChild
@@ -135,10 +140,15 @@ object MamlSpacingUtil {
     private fun deleteComma(comma: PsiElement, range: TextRange? = null) {
         val before = PsiTreeUtil.prevLeaf(comma)
         val after = PsiTreeUtil.nextLeaf(comma)
-        // Keep one of the two gaps: the line break if only one side has it, the one before otherwise.
+        // Keep one of the two gaps: the line break if only one side has it, the one before otherwise. When
+        // both are line breaks, either can go, so one inside the range is chosen.
         val drop = if (before is PsiWhiteSpace && after is PsiWhiteSpace) {
-            (if (after.isLineBreak() && !before.isLineBreak()) before else after)
-                .takeIf { range == null || range.contains(it.textRange) }
+            val candidates = when {
+                after.isLineBreak() && !before.isLineBreak() -> listOf(before)
+                after.isLineBreak() -> listOf(after, before)
+                else -> listOf(after)
+            }
+            candidates.firstOrNull { range == null || range.contains(it.textRange) }
         } else {
             null
         }
@@ -162,6 +172,12 @@ object MamlSpacingUtil {
     private fun significantSibling(element: PsiElement, forward: Boolean): PsiElement? =
         generateSequence(if (forward) element.nextSibling else element.prevSibling) { if (forward) it.nextSibling else it.prevSibling }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment && it.textLength > 0 }
+
+    private fun isClosed(container: PsiElement?): Boolean = when (container) {
+        is MamlArray -> container.lastChild.elementType == MamlTypes.RBRACKET
+        is MamlObject -> container.lastChild.elementType == MamlTypes.RBRACE
+        else -> false
+    }
 
     private fun isCompleteEntry(element: PsiElement?): Boolean =
         (element is MamlValue || element is MamlKeyValue) && !PsiTreeUtil.hasErrorElements(element)

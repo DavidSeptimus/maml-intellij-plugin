@@ -101,7 +101,6 @@
                          shortName="MamlUnnecessarilyQuotedKey"
                          enabledByDefault="true"
                          level="WEAK WARNING"
-                         cleanupTool="true"
                          implementationClass="com.davidseptimus.maml.inspections.MamlUnnecessarilyQuotedKeyInspection"/>
         <localInspection language="MAML"
                          groupKey="inspection.unnecessary.comma.group.name"
@@ -111,7 +110,6 @@
                          shortName="MamlUnnecessaryComma"
                          enabledByDefault="true"
                          level="WEAK WARNING"
-                         cleanupTool="true"
                          editorAttributes="NOT_USED_ELEMENT_ATTRIBUTES"
                          implementationClass="com.davidseptimus.maml.inspections.MamlUnnecessaryCommaInspection"/>
 
