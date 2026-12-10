@@ -25,10 +25,17 @@ object MamlPsiUtil {
     fun hasColon(keyValue: MamlKeyValue): Boolean = keyValue.node.findChildByType(MamlTypes.COLON) != null
 
     /**
-     * The properties of [obj]: its key values that have a colon. Features that work with property names
-     * skip a key without its colon, as they skipped the incomplete key value it replaces.
+     * The key of [keyValue] when it is a property: it has a key and its colon. Features that work with property
+     * names skip a key without its colon, as they skipped the incomplete key value it replaces, and an invalid
+     * key ({ 😂: 1 }), which has no name.
      */
-    fun properties(obj: MamlObject?): List<MamlKeyValue> = obj?.keyValueList.orEmpty().filter(::hasColon)
+    fun propertyKey(keyValue: MamlKeyValue): MamlKey? = keyValue.key?.takeIf { hasColon(keyValue) }
+
+    /** The properties of [obj]: its key values that have a [propertyKey]. */
+    fun properties(obj: MamlObject?): List<MamlKeyValue> = obj?.keyValueList.orEmpty().filter { propertyKey(it) != null }
+
+    /** The keys of the [properties] of [obj]. */
+    fun propertyKeys(obj: MamlObject?): List<MamlKey> = obj?.keyValueList.orEmpty().mapNotNull(::propertyKey)
 
     /**
      * Whether [element] is the opening or closing bracket of the object or array it is in. A stray bracket that
@@ -39,6 +46,13 @@ object MamlPsiUtil {
         val closer = if (container is MamlObject) MamlTypes.RBRACE else MamlTypes.RBRACKET
         return element == container.firstChild || element == container.lastChild && element.node.elementType == closer
     }
+
+    /**
+     * Whether [value] is a word with a character no token takes (`😂`, `+1`, `a😂b`), rather than a string with no
+     * closing quote.
+     */
+    fun isInvalidWord(value: MamlInvalidValue): Boolean =
+        value.node.firstChildNode.elementType.let { it != MamlTypes.UNTERMINATED_STRING && it != MamlTypes.UNTERMINATED_MULTILINE_STRING }
 
     /** Whether [value] is a raw string with no closing quotes, rather than a quoted string with no closing quote. */
     fun isUnterminatedRawString(value: MamlInvalidValue): Boolean =
@@ -56,7 +70,7 @@ object MamlPsiUtil {
      * The decoded names of the keys from the root down to [key], [key] included, with every array index
      * as null: in `[{ a: { b: 1 } }]` the path of `b` is `[null, "a", "b"]`. Null for a key inside a value
      * that only recovery placed (a stray object in `{ x: 1, { x: 2 } }`), and when [key] or a key above it
-     * has no known name ([MamlKey.isNameKnown]).
+     * has no known name ([MamlKey.isNameKnown]), or an invalid key is above it (`{ 😂: { x: 1 } }`).
      */
     fun structuralPath(key: MamlKey): List<String?>? {
         val steps = ArrayList<String?>()
@@ -64,7 +78,10 @@ object MamlPsiUtil {
         while (current !is PsiFile) {
             val parent = current.parent ?: break
             when {
-                current is MamlKeyValue -> if (current.key.isNameKnown) steps.add(current.key.name) else return null
+                current is MamlKeyValue -> {
+                    val step = current.key?.takeIf { it.isNameKnown } ?: return null
+                    steps.add(step.name)
+                }
                 current is MamlValue && parent is MamlArray -> steps.add(null)
                 current is MamlValue && parent is PsiErrorElement -> return null
             }

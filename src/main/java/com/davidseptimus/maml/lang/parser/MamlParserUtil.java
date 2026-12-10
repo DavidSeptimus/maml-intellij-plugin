@@ -26,6 +26,9 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
     /** Tokens a key can start with. */
     private static final TokenSet KEY_STARTS = TokenSet.create(STRING, IDENTIFIER, NUMBER, TRUE, FALSE, NULL, UNTERMINATED_STRING);
 
+    /** Tokens that make up a word when nothing separates them: {@code a😂b} is three. */
+    private static final TokenSet WORD_TOKENS = TokenSet.create(IDENTIFIER, NUMBER, TRUE, FALSE, NULL, TokenType.BAD_CHARACTER);
+
     /** How many objects and arrays enclose the current position: {@code [objects, arrays]}. */
     private static final Key<int[]> OPEN_CONTAINERS = Key.create("MamlParserUtil.OPEN_CONTAINERS");
 
@@ -88,11 +91,50 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
      * {@code <value>} to what is expected, so the parser reports the missing value.
      */
     public static boolean valueMayFollow(PsiBuilder builder, int level) {
-        boolean atKey = KEY_STARTS.contains(builder.getTokenType()) && builder.lookAhead(1) == COLON;
+        int keyLength = KEY_STARTS.contains(builder.getTokenType()) ? 1 : invalidWordLength(builder);
+        boolean atKey = keyLength > 0 && builder.lookAhead(keyLength) == COLON;
         boolean lineBreak = lineBreakBefore(builder);
         boolean mayFollow = previousSignificantToken(builder) == COLON ? !(lineBreak && atKey) : !lineBreak && !atKey;
         if (!mayFollow) addVariant(builder, "<value>");
         return mayFollow;
+    }
+
+    /**
+     * Consumes a word with a character that no token takes, where a value belongs: {@code 😂}, {@code +1},
+     * {@code a😂b}. The word starts with that character or with a bare word, which is no value either. A number or
+     * keyword is a complete value, so a stray character after it is a missing separator instead ({@code 1;}).
+     */
+    public static boolean invalidValueWord(PsiBuilder builder, int level) {
+        IElementType type = builder.getTokenType();
+        return (type == TokenType.BAD_CHARACTER || type == IDENTIFIER) && consumeInvalidWord(builder);
+    }
+
+    /**
+     * Consumes a word with a character that no token takes, where a key belongs: {@code 😂}, {@code a😂},
+     * {@code b.c}. A key can be a number or keyword, so the word can start with any of its tokens.
+     */
+    public static boolean invalidKeyWord(PsiBuilder builder, int level) {
+        return consumeInvalidWord(builder);
+    }
+
+    private static boolean consumeInvalidWord(PsiBuilder builder) {
+        int length = invalidWordLength(builder);
+        for (int i = 0; i < length; i++) builder.advanceLexer();
+        return length > 0;
+    }
+
+    /**
+     * The number of tokens in the word at the current token, or 0 when it has no bad character. Nothing may
+     * separate the tokens of a word, not even a comment.
+     */
+    private static int invalidWordLength(PsiBuilder builder) {
+        builder.getTokenType(); // skips whitespace, so rawLookup(0) is the current token
+        int length = 0;
+        boolean bad = false;
+        for (IElementType type; (type = builder.rawLookup(length)) != null && WORD_TOKENS.contains(type); length++) {
+            bad |= type == TokenType.BAD_CHARACTER;
+        }
+        return bad ? length : 0;
     }
 
     /** True when whitespace or a comment separates the current token from the previous one. */

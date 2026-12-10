@@ -11,6 +11,7 @@ public interface MamlTypes {
   IElementType ARRAY = new MamlElementType("ARRAY");
   IElementType BOOLEAN_LITERAL = new MamlElementType("BOOLEAN_LITERAL");
   IElementType IDENTIFIER_LITERAL = new MamlElementType("IDENTIFIER_LITERAL");
+  IElementType INVALID_KEY = new MamlElementType("INVALID_KEY");
   IElementType INVALID_VALUE = new MamlElementType("INVALID_VALUE");
   IElementType KEY = new MamlElementType("KEY");
   IElementType KEY_VALUE = new MamlElementType("KEY_VALUE");
@@ -50,6 +51,9 @@ public interface MamlTypes {
       }
       else if (type == IDENTIFIER_LITERAL) {
         return new MamlIdentifierLiteralImpl(node);
+      }
+      else if (type == INVALID_KEY) {
+        return new MamlInvalidKeyImpl(node);
       }
       else if (type == INVALID_VALUE) {
         return new MamlInvalidValueImpl(node);

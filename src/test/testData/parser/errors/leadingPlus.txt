@@ -6,10 +6,9 @@ Maml file
       MamlKeyImpl(KEY)
         PsiElement(IDENTIFIER)('n')
       PsiElement(:)(':')
-      PsiErrorElement:<value> expected, got '+'
-        <empty list>
-    PsiWhiteSpace(' ')
-    PsiElement(BAD_CHARACTER)('+')
-    PsiElement(NUMBER)('1')
+      PsiWhiteSpace(' ')
+      MamlInvalidValueImpl(INVALID_VALUE)
+        PsiElement(BAD_CHARACTER)('+')
+        PsiElement(NUMBER)('1')
     PsiWhiteSpace(' ')
     PsiElement(})('}')

@@ -40,7 +40,9 @@
 // Whitespace and comments are automatically handled by Grammar-Kit
 mamlFile ::= value?
 
-value ::= object | array | literal | invalid_value {
+// An invalid value comes before the literals, so that a bare word with a stray character in it (a😂b) is one
+// invalid value rather than a word followed by a missing separator.
+value ::= object | array | invalid_value | literal {
   implements="com.davidseptimus.maml.lang.psi.MamlValueElement"
   mixin="com.davidseptimus.maml.lang.psi.MamlValueMixin"
 }
@@ -59,8 +61,9 @@ null_literal ::= NULL
 // error find it (a partial keyword such as "fa").
 identifier_literal ::= IDENTIFIER
 
-// A string with no closing quote, kept apart from the literals so that it is never read as a string value.
-invalid_value ::= UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
+// A string with no closing quote, or a word with a character no token takes (😂, +1, a😂b), kept apart from the
+// literals so that it is never read as a value. MamlInvalidValueAnnotator reports both.
+invalid_value ::= UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING | <<invalidValueWord>>
 
 // Members and items use the guarded, pinned element idiom (platform json.bnf): the guard pins each
 // element, so a broken one keeps its recovery instead of failing the object. Recovery stops at the
@@ -93,16 +96,17 @@ private member_separator ::= !object_end <<newlineOrComma>> {
 // Recovery also runs after a member that parsed, so it stops at every key start. A key starts where
 // <<memberBoundary>> holds (a line start, a comma or a complete value before it). A string or bare word
 // also starts one when a colon follows it and whitespace precedes it ({ a: 1; b: 2 }). A number or
-// keyword needs the boundary and the colon. Elsewhere it is the tail of a broken value and is skipped:
-// 10.0.0.1:8080, 12:30:45, 2024-01-01 12:30:00, http://localhost:8080.
-private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON)
+// keyword needs the boundary and the colon. An invalid key needs the whitespace and the colon ({ a: 1 😂: 2 }).
+// Elsewhere it is the tail of a broken value and is skipped: 10.0.0.1:8080, 12:30:45, 2024-01-01 12:30:00,
+// http://localhost:8080.
+private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | <<whitespaceBefore>> invalid_key COLON)
 
 private string_key_start ::= STRING | IDENTIFIER | UNTERMINATED_STRING
 
 // A key without a colon is still a key value, with an error where the colon belongs. It takes a value
 // on the same line ({ a 1 }), but not one on the next line or a key ({ a b: 1 }). After a colon the value
 // may be on the next line, unless that line starts with a key ({ a:⏎ b: 1 }).
-key_value ::= key COLON key_value_value {
+key_value ::= (invalid_key | key) COLON key_value_value {
   pin=1
 }
 
@@ -116,6 +120,10 @@ key ::= STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | UNTERMINATED_STRING
   implements="com.davidseptimus.maml.lang.psi.MamlNamedElement"
   mixin="com.davidseptimus.maml.lang.psi.MamlKeyMixin"
 }
+
+// A word with a character no token takes, where a key belongs (😂, a😂, b.c). It is not a key, so it has no name
+// for rename, usages, duplicates or the schema; MamlInvalidValueAnnotator reports it.
+invalid_key ::= <<invalidKeyWord>>
 
 array ::= LBRACKET <<enterArray>> items? <<exitArray>> RBRACKET {
   pin=1
@@ -138,4 +146,4 @@ private item_separator ::= !array_end <<newlineOrComma>> {
 
 private item_recover ::= !(array_end | value_start)
 
-private value_start ::= LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
+private value_start ::= LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING | <<invalidValueWord>>

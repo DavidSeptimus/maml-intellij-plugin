@@ -14,7 +14,8 @@ import com.intellij.psi.PsiFile
 /**
  * Copy Reference gives the structural path of the key or array item at the caret, in the JSON plugin's
  * format: decoded key names joined by dots, array indices in brackets, and a leading `$` before an index
- * (`a.list[1].c`, `$[0].id`). A key in a stray object has no path, as in [MamlPsiUtil.structuralPath].
+ * (`a.list[1].c`, `$[0].id`). A key in a stray object or under an invalid key has no path, as in
+ * [MamlPsiUtil.structuralPath].
  */
 class MamlQualifiedNameProvider : QualifiedNameProvider {
 
@@ -27,7 +28,7 @@ class MamlQualifiedNameProvider : QualifiedNameProvider {
         while (current !is PsiFile) {
             val parent = current.parent ?: break
             when {
-                current is MamlKeyValue -> steps.add("." + current.key.name)
+                current is MamlKeyValue -> steps.add("." + (current.key?.name ?: return null))
                 current is MamlValue && parent is MamlArray -> steps.add("[" + parent.valueList.indexOf(current) + "]")
                 current is MamlValue && parent is PsiErrorElement -> return null
             }

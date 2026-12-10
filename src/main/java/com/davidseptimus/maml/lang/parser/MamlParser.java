@@ -115,14 +115,25 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
+  // <<invalidKeyWord>>
+  public static boolean invalid_key(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "invalid_key")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, INVALID_KEY, "<invalid key>");
+    r = invalidKeyWord(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING | <<invalidValueWord>>
   public static boolean invalid_value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "invalid_value")) return false;
-    if (!nextTokenIs(b, "<invalid value>", UNTERMINATED_MULTILINE_STRING, UNTERMINATED_STRING)) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, INVALID_VALUE, "<invalid value>");
+    Marker m = enter_section_(b, l, _COLLAPSE_, INVALID_VALUE, "<invalid value>");
     r = consumeToken(b, UNTERMINATED_STRING);
     if (!r) r = consumeToken(b, UNTERMINATED_MULTILINE_STRING);
+    if (!r) r = invalidValueWord(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
@@ -250,17 +261,26 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // key COLON key_value_value
+  // (invalid_key | key) COLON key_value_value
   public static boolean key_value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value")) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, KEY_VALUE, "<key value>");
-    r = key(b, l + 1);
+    r = key_value_0(b, l + 1);
     p = r; // pin = 1
     r = r && report_error_(b, consumeToken(b, COLON));
     r = p && key_value_value(b, l + 1) && r;
     exit_section_(b, l, m, r, p, null);
     return r || p;
+  }
+
+  // invalid_key | key
+  private static boolean key_value_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "key_value_0")) return false;
+    boolean r;
+    r = invalid_key(b, l + 1);
+    if (!r) r = key(b, l + 1);
+    return r;
   }
 
   /* ********************************************************** */
@@ -357,7 +377,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON)
+  // !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | <<whitespaceBefore>> invalid_key COLON)
   static boolean member_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover")) return false;
     boolean r;
@@ -367,7 +387,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON
+  // object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | <<whitespaceBefore>> invalid_key COLON
   private static boolean member_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover_0")) return false;
     boolean r;
@@ -378,6 +398,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     if (!r) r = member_recover_0_3(b, l + 1);
     if (!r) r = member_recover_0_4(b, l + 1);
     if (!r) r = member_recover_0_5(b, l + 1);
+    if (!r) r = member_recover_0_6(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
@@ -425,6 +446,18 @@ public class MamlParser implements PsiParser, LightPsiParser {
     if (!r) r = consumeToken(b, TRUE);
     if (!r) r = consumeToken(b, FALSE);
     if (!r) r = consumeToken(b, NULL);
+    return r;
+  }
+
+  // <<whitespaceBefore>> invalid_key COLON
+  private static boolean member_recover_0_6(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "member_recover_0_6")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = whitespaceBefore(b, l + 1);
+    r = r && invalid_key(b, l + 1);
+    r = r && consumeToken(b, COLON);
+    exit_section_(b, m, null, r);
     return r;
   }
 
@@ -575,24 +608,25 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // object | array | literal | invalid_value
+  // object | array | invalid_value | literal
   public static boolean value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "value")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _COLLAPSE_, VALUE, "<value>");
     r = object(b, l + 1);
     if (!r) r = array(b, l + 1);
-    if (!r) r = literal(b, l + 1);
     if (!r) r = invalid_value(b, l + 1);
+    if (!r) r = literal(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
 
   /* ********************************************************** */
-  // LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
+  // LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING | <<invalidValueWord>>
   static boolean value_start(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "value_start")) return false;
     boolean r;
+    Marker m = enter_section_(b);
     r = consumeToken(b, LBRACE);
     if (!r) r = consumeToken(b, LBRACKET);
     if (!r) r = consumeToken(b, STRING);
@@ -604,6 +638,8 @@ public class MamlParser implements PsiParser, LightPsiParser {
     if (!r) r = consumeToken(b, IDENTIFIER);
     if (!r) r = consumeToken(b, UNTERMINATED_STRING);
     if (!r) r = consumeToken(b, UNTERMINATED_MULTILINE_STRING);
+    if (!r) r = invalidValueWord(b, l + 1);
+    exit_section_(b, m, null, r);
     return r;
   }
 

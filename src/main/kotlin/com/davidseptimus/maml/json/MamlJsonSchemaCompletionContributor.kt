@@ -64,7 +64,7 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
     }
 
     private fun objectSchemas(root: JsonSchemaObject, key: PsiElement, position: PsiElement): Collection<JsonSchemaObject> {
-        val pointer = MamlJsonPsiWalker.findPosition(key, false)
+        val pointer = MamlJsonPsiWalker.findPosition(key, false) ?: return emptyList()
         val request = JsonSchemaNodeExpansionRequest(MamlJsonPsiWalker.getParentPropertyAdapter(position)?.parentObject, false)
         return JsonSchemaResolver(key.project, root, pointer, request).resolve()
     }
