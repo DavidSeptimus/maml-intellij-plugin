@@ -64,6 +64,15 @@ class MamlColorProviderTest : MamlCodeInsightTestCase() {
         myFixture.checkResult("""{ fg: "#aabbcc" }""")
     }
 
+    fun testAPickerSessionKeepsTheOriginalNotation() {
+        configure("""{ fg: "rgb(10, 20, 30)<caret>" }""")
+        val token = leafAtCaret()
+        for (color in listOf(Color(10, 20, 30, 128), Color(10, 20, 30))) {
+            WriteAction.run<RuntimeException> { provider.setColorTo(token, color) }
+        }
+        myFixture.checkResult("""{ fg: "rgb(10, 20, 30)" }""")
+    }
+
     private fun leafAtCaret(): PsiElement = myFixture.file.findElementAt(myFixture.caretOffset - 1)!!
 
     private fun setColor(color: Color) {

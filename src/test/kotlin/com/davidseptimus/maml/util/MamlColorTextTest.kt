@@ -45,7 +45,7 @@ class MamlColorTextTest {
 
     @Test
     fun everyNotationRoundTrips() {
-        for (text in listOf("#abc", "#ABC", "#a1b2c3", "#A1B2C3", "#a1b2c380", "#A1B2C300", "rgb(1, 2, 3)", "rgba(1, 2, 3, 0.5)", "rgba(1, 2, 3, 0)", "rgba(1, 2, 3, 1)")) {
+        for (text in listOf("#abc", "#ABC", "#a1b2c3", "#A1B2C3", "#a1b2c380", "#A1B2C300", "rgb(1, 2, 3)", "rgba(1, 2, 3, 0.5)", "rgba(1, 2, 3, 0)", "rgba(1, 2, 3, 1)", "RGB(1,2,3)", "rgba(1,2,3,0.5)", "RGBA(1, 2, 3, 0.5)")) {
             val parsed = MamlColorText.parse(text) ?: error("not a colour: $text")
             assertEquals(text, parsed.format(parsed.color))
         }
@@ -71,6 +71,12 @@ class MamlColorTextTest {
         assertEquals("#11223380", format("#112233", Color(0x11, 0x22, 0x33, 0x80)))
         assertEquals("#11223380", format("#123", Color(0x11, 0x22, 0x33, 0x80)))
         assertEquals("rgba(17, 34, 51, 0.5)", format("rgb(0, 0, 0)", Color(17, 34, 51, 128)))
+    }
+
+    @Test
+    fun functionKeepsItsCaseAndSpacing() {
+        assertEquals("RGB(4,5,6)", format("RGB( 1 ,2,3 )", Color(4, 5, 6)))
+        assertEquals("RGBA(4, 5, 6, 0.5)", format("RGB(1, 2, 3)", Color(4, 5, 6, 128)))
     }
 
     @Test

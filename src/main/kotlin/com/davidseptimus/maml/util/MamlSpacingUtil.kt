@@ -110,11 +110,24 @@ object MamlSpacingUtil {
         MamlPsiUtil.withoutReformatting(container) { anchors.asReversed().forEach(::lineBreakAfter) }
     }
 
-    /** Deletes the commas of [container] itself. Entries that share a line need [breakOntoLines] first. */
+    /**
+     * Deletes the commas of [container] itself, and the line break after a comma that sits on a line of its own.
+     * Entries that share a line need [breakOntoLines] first.
+     */
     fun removeOwnCommas(container: PsiElement) {
         val commas = ownCommas(container)
-        MamlPsiUtil.withoutReformatting(container) { commas.forEach { it.node.treeParent.removeChild(it.node) } }
+        MamlPsiUtil.withoutReformatting(container) {
+            for (comma in commas) {
+                val after = PsiTreeUtil.nextLeaf(comma)
+                if (after is PsiWhiteSpace && after.isLineBreak() && PsiTreeUtil.prevLeaf(comma).isLineBreak()) {
+                    after.node.treeParent.removeChild(after.node)
+                }
+                comma.node.treeParent.removeChild(comma.node)
+            }
+        }
     }
+
+    private fun PsiElement?.isLineBreak(): Boolean = this is PsiWhiteSpace && '\n' in text
 
     /** Re-indents the lines of [element] without running the formatter's pre-processors. */
     fun adjustIndent(element: PsiElement) {

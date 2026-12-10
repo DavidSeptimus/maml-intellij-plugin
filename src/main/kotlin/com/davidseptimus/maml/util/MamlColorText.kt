@@ -7,22 +7,31 @@ import kotlin.math.roundToInt
 /**
  * A CSS-like colour written in a string value: `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r, g, b)` or `rgba(r, g, b, a)`.
  *
- * [format] writes a colour back in the same notation, so editing a colour keeps how it was written. A colour with
- * transparency moves to the notation's alpha form rather than losing its alpha. Numbers use [Locale.ROOT].
+ * [format] writes a colour back in the same notation, with the same letter case and the same spacing after commas,
+ * so editing a colour keeps how it was written. A colour with transparency moves to the notation's alpha form
+ * rather than losing its alpha. Numbers use [Locale.ROOT].
  */
-class MamlColorText private constructor(val color: Color, private val notation: Notation, private val upperCase: Boolean) {
+class MamlColorText private constructor(
+    val color: Color,
+    private val notation: Notation,
+    private val upperCase: Boolean,
+    private val separator: String = ", ",
+) {
 
     private enum class Notation { HEX3, HEX6, HEX8, RGB, RGBA }
 
     fun format(newColor: Color): String {
         val opaque = newColor.alpha == 255
         return when (notation) {
-            Notation.RGB, Notation.RGBA ->
-                if (notation == Notation.RGB && opaque) {
-                    "rgb(${newColor.red}, ${newColor.green}, ${newColor.blue})"
+            Notation.RGB, Notation.RGBA -> {
+                val channels = listOf(newColor.red, newColor.green, newColor.blue).map(Int::toString)
+                val (name, arguments) = if (notation == Notation.RGB && opaque) {
+                    "rgb" to channels
                 } else {
-                    "rgba(${newColor.red}, ${newColor.green}, ${newColor.blue}, ${alpha(newColor.alpha)})"
+                    "rgba" to channels + alpha(newColor.alpha)
                 }
+                (if (upperCase) name.uppercase(Locale.ROOT) else name) + arguments.joinToString(separator, "(", ")")
+            }
 
             Notation.HEX3, Notation.HEX6, Notation.HEX8 -> {
                 val channels = listOf(newColor.red, newColor.green, newColor.blue)
@@ -44,6 +53,7 @@ class MamlColorText private constructor(val color: Color, private val notation: 
             """rgba\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0|1|0?\.\d+|1\.0+)\s*\)""",
             RegexOption.IGNORE_CASE,
         )
+        private val SPACE_AFTER_COMMA = Regex(""",\s""")
 
         /** Parses a string value's text, without quotes, or returns null when it is not a colour. */
         fun parse(text: String): MamlColorText? {
@@ -62,14 +72,16 @@ class MamlColorText private constructor(val color: Color, private val notation: 
                     }
                 }
             }
+            val upperCase = text.startsWith("RGB")
+            val separator = if (SPACE_AFTER_COMMA.containsMatchIn(text)) ", " else ","
             RGB.matchEntire(text)?.let { match ->
                 val (r, g, b) = channels(match) ?: return null
-                return MamlColorText(Color(r, g, b), Notation.RGB, false)
+                return MamlColorText(Color(r, g, b), Notation.RGB, upperCase, separator)
             }
             RGBA.matchEntire(text)?.let { match ->
                 val (r, g, b) = channels(match) ?: return null
                 val alpha = (match.groupValues[4].toDouble() * 255).roundToInt()
-                return MamlColorText(Color(r, g, b, alpha), Notation.RGBA, false)
+                return MamlColorText(Color(r, g, b, alpha), Notation.RGBA, upperCase, separator)
             }
             return null
         }

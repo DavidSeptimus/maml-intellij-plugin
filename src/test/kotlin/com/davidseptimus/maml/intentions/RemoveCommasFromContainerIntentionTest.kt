@@ -46,6 +46,12 @@ class RemoveCommasFromContainerIntentionTest : MamlCodeInsightTestCase() {
         myFixture.checkResult("[\n  1\n  2\n  3\n]")
     }
 
+    fun testTrailingCommaOnItsOwnLine() {
+        configure("[1, <caret>2\n,]")
+        launch(TEXT)
+        myFixture.checkResult("[\n  1\n  2\n]")
+    }
+
     fun testNotOfferedWithoutCommas() {
         configure("[\n  1\n  <caret>2\n]")
         assertNotOffered(TEXT)

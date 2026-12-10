@@ -24,18 +24,19 @@ class MamlColorProvider : ElementColorProvider {
 
     /**
      * The platform's picker calls this with the token it was opened on for every colour the user picks.
-     * Writing a colour replaces that token, so the original remembers its latest replacement.
+     * Writing a colour replaces that token, so the original token keeps the picker session: the notation it was
+     * written in, and the token that holds the latest colour.
      */
     override fun setColorTo(element: PsiElement, color: Color) {
-        val token = element.getUserData(LATEST_TOKEN)?.takeIf { it.isValid } ?: element
-        val colorText = colorText(token) ?: return
+        val session = element.getUserData(SESSION) ?: Session(colorText(element) ?: return, element)
+        val token = session.token.takeIf { it.isValid && colorText(it) != null } ?: return
         val document = PsiDocumentManager.getInstance(token.project).getDocument(token.containingFile)
         CommandProcessor.getInstance().executeCommand(
             token.project,
             {
-                val replacement = ASTFactory.leaf(MamlTypes.STRING, "\"${colorText.format(color)}\"")
+                val replacement = ASTFactory.leaf(MamlTypes.STRING, "\"${session.notation.format(color)}\"")
                 MamlPsiUtil.replaceVerbatim(token, replacement)
-                element.putUserData(LATEST_TOKEN, replacement.psi)
+                element.putUserData(SESSION, Session(session.notation, replacement.psi))
             },
             MamlBundle.message("color.provider.command.name"),
             document,
@@ -47,7 +48,9 @@ class MamlColorProvider : ElementColorProvider {
         return MamlColorText.parse(element.text.removeSurrounding("\""))
     }
 
+    private class Session(val notation: MamlColorText, val token: PsiElement)
+
     private companion object {
-        val LATEST_TOKEN = Key.create<PsiElement>("maml.color.latest.token")
+        val SESSION = Key.create<Session>("maml.color.picker.session")
     }
 }
