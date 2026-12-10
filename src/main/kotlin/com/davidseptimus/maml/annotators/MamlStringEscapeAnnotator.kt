@@ -38,18 +38,18 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 // Check if it's a valid escape
                 when (val nextChar = content[i + 1]) {
                     !in VALID_ESCAPES -> {
-                        // Invalid escape sequence
+                        // Invalid escape sequence: the backslash and the character after it, a whole one
+                        val length = 1 + Character.charCount(Character.codePointAt(content, i + 1))
                         val startOffset = element.textRange.startOffset + 1 + i // +1 for opening quote
-                        val endOffset = startOffset + 2 // backslash + next char
 
                         holder.newAnnotation(
                             HighlightSeverity.ERROR,
-                            MamlBundle.message("annotator.invalid.escape", "\\$nextChar")
+                            MamlBundle.message("annotator.invalid.escape", content.substring(i, i + length))
                         )
-                            .range(TextRange(startOffset, endOffset))
-                                        .create()
+                            .range(TextRange(startOffset, startOffset + length))
+                            .create()
 
-                        i += 2 // Skip backslash and next char
+                        i += length
                     }
 
                     'u' -> i = validateUnicodeScalar(content, i, element.textRange.startOffset + 1, holder)

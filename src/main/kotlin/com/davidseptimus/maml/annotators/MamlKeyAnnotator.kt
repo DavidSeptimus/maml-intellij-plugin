@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.annotators
 
+import com.davidseptimus.maml.highlighting.MamlHighlightingLexer
 import com.davidseptimus.maml.highlighting.MamlTokenAttributes
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
@@ -21,9 +22,13 @@ class MamlKeyAnnotator : Annotator, DumbAware {
         val attributes =
             if (element.node.findChildByType(QUOTED_KEY_TOKENS) != null) MamlTokenAttributes.QUOTED_KEY
             else MamlTokenAttributes.KEY
-        holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
-            .textAttributes(attributes)
-            .create()
+        // The highlighter colours the escapes of a quoted key; the key colour goes around them.
+        for (piece in MamlHighlightingLexer.outsideEscapes(element)) {
+            holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+                .range(piece)
+                .textAttributes(attributes)
+                .create()
+        }
     }
 }
 

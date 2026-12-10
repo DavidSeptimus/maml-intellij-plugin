@@ -79,6 +79,12 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
         """.trimIndent(),
     )
 
+    // A character outside the BMP after a backslash is one escape, not half of one.
+    fun testEscapedSurrogatePairIsOneToken() = doTest(
+        "\"\\\uD83D\uDE00a\"",
+        "STRING ('\"')\nINVALID_CHARACTER_ESCAPE_TOKEN ('\\\uD83D\uDE00')\nSTRING ('a\"')",
+    )
+
     // Keys are strings too; raw strings have no escapes.
     fun testKeysAndRawStrings() = doTest(
         "{\"a\\n\": \"\"\"b\\n\"\"\"}",
@@ -99,7 +105,7 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
 class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
 
     fun testInvalidEscapesHaveAnErrorOverTheSameRange() {
-        val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{12 x\", \"ok\\n\\u{41}\"] }"
+        val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{12 x\", \"\\\uD83D\uDE00\", \"ok\\n\\u{41}\"] }"
         myFixture.configureByText("test.maml", text)
         val errors = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.ERROR)
             .map { it.startOffset to it.endOffset }
@@ -113,7 +119,7 @@ class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
                 lexer.advance()
             }
         }
-        assertEquals(9, invalid.size)
+        assertEquals(10, invalid.size)
         assertEquals(invalid, errors)
     }
 }

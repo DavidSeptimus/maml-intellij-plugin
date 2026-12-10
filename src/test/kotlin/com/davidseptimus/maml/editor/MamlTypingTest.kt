@@ -64,6 +64,13 @@ class MamlTypingTest : MamlCodeInsightTestCase() {
         myFixture.checkResult("{ a: \"<caret>\"\"\\nb\" }")
     }
 
+    // A string with an escape later on the line is closed, so typing a quote does not add a second one.
+    fun testTypingQuoteBeforeALineWithAnEscapedStringInsertsOne() {
+        configure("{ a: <caret>/tmp\", b: \"x\\ny\" }")
+        myFixture.type("\"")
+        myFixture.checkResult("{ a: \"<caret>/tmp\", b: \"x\\ny\" }")
+    }
+
     fun testEnterBetweenBraces() {
         configure("{<caret>}")
         myFixture.type("\n")

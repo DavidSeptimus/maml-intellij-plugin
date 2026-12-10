@@ -22,6 +22,13 @@ class MamlQuoteHandler :
     override fun isClosingQuote(iterator: HighlighterIterator, offset: Int): Boolean =
         super.isClosingQuote(iterator, offset) && !neighbourIsEscape(iterator, forward = true)
 
+    /** A piece followed by an escape is not the end of its string; the piece that ends it has the closing quote. */
+    override fun isNonClosedLiteral(iterator: HighlighterIterator, chars: CharSequence): Boolean = when {
+        neighbourIsEscape(iterator, forward = true) -> false
+        neighbourIsEscape(iterator, forward = false) -> chars[iterator.end - 1] != '"'
+        else -> super.isNonClosedLiteral(iterator, chars)
+    }
+
     override fun isInsideLiteral(iterator: HighlighterIterator): Boolean =
         super.isInsideLiteral(iterator) || iterator.tokenType in ESCAPES
 
