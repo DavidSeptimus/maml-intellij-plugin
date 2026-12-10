@@ -2,57 +2,36 @@ package com.davidseptimus.maml.lang.psi
 
 import com.davidseptimus.maml.lang.MamlFileType
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
+import com.intellij.psi.PsiParserFacade
 
 /**
- * Factory for creating MAML PSI elements.
- * This is used for refactoring operations like rename.
+ * Creates MAML PSI elements by parsing text in a dummy file. The texts are MAML as written: a key's quotes and
+ * escapes are the caller's.
  */
 object MamlElementFactory {
 
-    /**
-     * Creates a new key element with the given text.
-     *
-     * @param project the project context
-     * @param text the key text (with or without quotes)
-     * @return a new MamlKey element
-     */
-    fun createKey(project: Project, text: String): MamlKey {
-        // Create a temporary MAML file with a key-value pair
-        val fileText = "{ $text: null }"
-        val file = createFile(project, fileText)
+    /** The key spelled [text], which may be quoted. */
+    fun createKey(project: Project, text: String): MamlKey = createKeyValue(project, text, "null").key
 
-        // Extract the key from the created file
-        val keyValue = (file.firstChild as? MamlObject)?.keyValueList?.firstOrNull()
-        return keyValue?.key ?: throw IllegalStateException("Failed to create key element")
-    }
+    /** The key value `keyText: valueText`. */
+    fun createKeyValue(project: Project, keyText: String, valueText: String): MamlKeyValue =
+        (createValue(project, "{ $keyText: $valueText }") as? MamlObject)?.keyValueList?.firstOrNull()
+            ?: throw IllegalStateException("Failed to create key-value element")
 
-    /**
-     * Creates a new key-value pair with the given key and value.
-     *
-     * @param project the project context
-     * @param keyText the key text (with or without quotes)
-     * @param valueText the value text
-     * @return a new MamlKeyValue element
-     */
-    fun createKeyValue(project: Project, keyText: String, valueText: String): MamlKeyValue {
-        val fileText = "{ $keyText: $valueText }"
-        val file = createFile(project, fileText)
+    /** The value [text] parses as, or null when it is not one value. */
+    fun createValue(project: Project, text: String): MamlValue? = createFile(project, text).firstChild as? MamlValue
 
-        val keyValue = (file.firstChild as? MamlObject)?.keyValueList?.firstOrNull()
-        return keyValue ?: throw IllegalStateException("Failed to create key-value element")
-    }
+    /** A comma token. */
+    fun createComma(project: Project): PsiElement =
+        createValue(project, "[1, 2]")!!.node.findChildByType(MamlTypes.COMMA)!!.psi
 
-    /**
-     * Creates a temporary MAML file with the given text.
-     *
-     * @param project the project context
-     * @param text the file content
-     * @return a MamlFile
-     */
-    fun createFile(project: Project, text: String): MamlFile {
-        val name = "dummy.maml"
-        return PsiFileFactory.getInstance(project)
-            .createFileFromText(name, MamlFileType, text) as MamlFile
-    }
+    /** A whitespace token spelled [text]. */
+    fun createWhitespace(project: Project, text: String): PsiElement =
+        PsiParserFacade.getInstance(project).createWhiteSpaceFromText(text)
+
+    /** A dummy MAML file with [text]. */
+    fun createFile(project: Project, text: String): MamlFile =
+        PsiFileFactory.getInstance(project).createFileFromText("dummy.maml", MamlFileType, text) as MamlFile
 }

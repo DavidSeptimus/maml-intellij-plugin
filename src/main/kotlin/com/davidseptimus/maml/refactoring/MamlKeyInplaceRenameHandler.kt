@@ -40,7 +40,7 @@ private class MamlKeyInplaceRenamer(
     oldName: String?,
 ) : MemberInplaceRenamer(key, substituted, editor, initialName, oldName) {
 
-    private val quoted = key.firstChild.elementType == MamlTypes.STRING
+    private val quoted = key.isQuoted
 
     /** The text inside a quoted key's quotes, as for its usages; the template would otherwise replace the quotes too. */
     override fun getRangeToRename(element: PsiElement): TextRange =

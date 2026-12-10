@@ -7,7 +7,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
-import com.intellij.psi.PsiParserFacade
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -48,7 +47,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         PsiTreeUtil.findChildOfType(element.containingFile, PsiErrorElement::class.java) != null
 
     override fun createEmptyArray(project: Project, preferInline: Boolean): PsiElement =
-        MamlElementFactory.createFile(project, "[]").firstChild
+        MamlElementFactory.createValue(project, "[]")!!
 
     override fun addArrayItem(array: PsiElement, itemValue: String): PsiElement {
         val target = array as? MamlArray ?: throw IllegalArgumentException("Cannot add an item to a non-array element")
@@ -59,7 +58,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
     /** The only item of the array [text], or null when it does not parse as one. */
     private fun arrayItem(project: Project, text: String): MamlValue? {
-        val item = (MamlElementFactory.createFile(project, text).firstChild as? MamlArray)?.valueList?.singleOrNull() ?: return null
+        val item = (MamlElementFactory.createValue(project, text) as? MamlArray)?.valueList?.singleOrNull() ?: return null
         return item.takeIf { !hasErrors(it) }
     }
 
@@ -73,7 +72,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         if (self !is MamlKeyValue || newElement !is MamlKeyValue) return
         if (nextInList(self).isComma()) return
         if (startsLine(newElement) && !usesCommas(self.parent)) return
-        self.parent.addAfter(createComma(self.project), self)
+        self.parent.addAfter(MamlElementFactory.createComma(self.project), self)
     }
 
     override fun removeIfComma(forward: PsiElement?) {
@@ -182,10 +181,10 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         }
         val project = list.project
         if (usesCommas(list) && !nextInList(last).isComma()) {
-            list.addAfter(createComma(project), last)
+            list.addAfter(MamlElementFactory.createComma(project), last)
         }
         val added = list.addAfter(newElement, comment)
-        list.addAfter(whitespace(project, "\n" + indentOf(last)), comment)
+        list.addAfter(MamlElementFactory.createWhitespace(project, "\n" + indentOf(last)), comment)
         return added
     }
 
@@ -218,12 +217,12 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     private fun insertSeparator(list: PsiElement, first: PsiElement) {
         val project = list.project
         if (!startsLine(first)) {
-            list.addAfter(whitespace(project, " "), first)
-            list.addAfter(createComma(project), first)
+            list.addAfter(MamlElementFactory.createWhitespace(project, " "), first)
+            list.addAfter(MamlElementFactory.createComma(project), first)
             return
         }
-        list.addAfter(whitespace(project, "\n" + indentOf(first)), first)
-        if (usesCommas(list)) list.addAfter(createComma(project), first)
+        list.addAfter(MamlElementFactory.createWhitespace(project, "\n" + indentOf(first)), first)
+        if (usesCommas(list)) list.addAfter(MamlElementFactory.createComma(project), first)
     }
 
     private fun indentOf(element: PsiElement): String =
@@ -256,9 +255,5 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
     private fun PsiElement?.isComma(): Boolean = this?.elementType == MamlTypes.COMMA
 
-    private fun createComma(project: Project): PsiElement =
-        MamlElementFactory.createFile(project, "[1, 2]").firstChild.node.findChildByType(MamlTypes.COMMA)!!.psi
 
-    private fun whitespace(project: Project, text: String): PsiElement =
-        PsiParserFacade.getInstance(project).createWhiteSpaceFromText(text)
 }

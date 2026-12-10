@@ -42,8 +42,7 @@ class InlineContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement
         val target = targetContainer(element) ?: return
         val settings = CodeStyle.getLanguageSettings(element.containingFile, MamlLanguage)
         val text = inlined(target, settings.SPACE_WITHIN_BRACKETS, settings.SPACE_WITHIN_BRACES)
-        val file = MamlElementFactory.createFile(element.project, text)
-        val replacement = PsiTreeUtil.findChildOfType(file, MamlContainer::class.java) ?: return
+        val replacement = MamlElementFactory.createValue(element.project, text) as? MamlContainer ?: return
         MamlPsiUtil.replaceVerbatim(target, replacement.node)
     }
 

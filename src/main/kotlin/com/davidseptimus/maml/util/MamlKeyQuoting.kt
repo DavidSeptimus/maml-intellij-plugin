@@ -19,11 +19,8 @@ object MamlKeyQuoting {
      */
     fun unquotedText(key: MamlKey): String? {
         if ((key.parent as? MamlKeyValue)?.let(MamlPsiUtil::hasColon) != true) return null
-        val token = key.firstChild ?: return null
-        if (token.node.elementType != MamlTypes.STRING) return null
-        val text = token.text
-        if (text.length < 2 || !text.startsWith('"') || !text.endsWith('"')) return null
-        val content = text.substring(1, text.length - 1)
+        if (!key.isQuoted || key.isUnterminated) return null
+        val content = key.text.substring(1, key.text.length - 1)
         return content.takeIf { MamlIdentifiers.unquotedKeyTokenType(it, key) != null }
     }
 
@@ -35,7 +32,7 @@ object MamlKeyQuoting {
     }
 
     /** Whether [key] is written without quotes. */
-    fun isUnquoted(key: MamlKey): Boolean = key.firstChild?.node?.elementType in MamlIdentifiers.UNQUOTED_KEY_TOKENS
+    fun isUnquoted(key: MamlKey): Boolean = !key.isQuoted
 
     /** Puts an unquoted [key] in quotes. Its text needs no escaping: unquoted keys contain no `"` or `\`. */
     fun quote(key: MamlKey) {

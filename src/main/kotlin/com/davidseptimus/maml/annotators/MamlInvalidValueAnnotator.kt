@@ -5,14 +5,12 @@ import com.davidseptimus.maml.lang.psi.MamlIdentifierLiteral
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
-import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.elementType
 
 /**
  * Annotator that highlights invalid values in MAML files.
@@ -26,7 +24,7 @@ import com.intellij.psi.util.elementType
 class MamlInvalidValueAnnotator : Annotator, DumbAware {
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
-        if (element is MamlKey && element.firstChild.elementType == MamlTypes.UNTERMINATED_STRING) {
+        if (element is MamlKey && element.isUnterminated) {
             holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.string"))
                 .range(element.textRange)
                 .create()

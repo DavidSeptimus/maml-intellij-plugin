@@ -17,4 +17,10 @@ interface MamlNamedElement : PsiNameIdentifierOwner {
      * This will update the underlying text while preserving quotes if present.
      */
     override fun setName(name: String): MamlNamedElement
+
+    /** Whether the key is written in quotes, closed or not. */
+    val isQuoted: Boolean
+
+    /** Whether the key is a quoted string with no closing quote, which runs to the end of its line. */
+    val isUnterminated: Boolean
 }
