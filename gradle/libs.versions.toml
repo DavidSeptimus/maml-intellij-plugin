@@ -10,7 +10,7 @@ jflex = "1.9.2"
 # plugins
 changelog = "2.5.0"
 intelliJPlatform = "2.20.1"
-kotlin = "2.4.10"
+kotlin = "2.5.0"
 kover = "0.9.11"
 
 [libraries]
