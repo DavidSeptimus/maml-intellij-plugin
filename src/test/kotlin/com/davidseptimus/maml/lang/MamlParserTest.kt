@@ -398,6 +398,13 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("a", "200", "true", "null"), memberKeys(file))
     }
 
+    // A missing comma does not lose a number or keyword key, as it does not lose an identifier key.
+    fun testNumberAndKeywordKeysAfterMissingComma() {
+        assertEquals(listOf("a", "200"), memberKeys(parse("{ a: 1 200: 2 }")))
+        assertEquals(listOf("a", "true"), memberKeys(parse("{ a: \"x\" true: 1 }")))
+        assertEquals(listOf("a", "null"), memberKeys(parse("{ a: [1] null: 1 }")))
+    }
+
     fun testBrokenValueTailIsNotAKey() {
         val file = parse("{ host: 10.0.0.1:8080, next: 1 }")
         assertEquals(listOf("host", "next"), memberKeys(file))

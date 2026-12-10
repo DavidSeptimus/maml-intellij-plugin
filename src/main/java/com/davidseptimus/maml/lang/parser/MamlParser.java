@@ -258,7 +258,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(RBRACE | STRING | IDENTIFIER | <<atLineStart>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
+  // !(RBRACE | STRING | IDENTIFIER | <<afterValueOrLineBreak>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
   static boolean key_value_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover")) return false;
     boolean r;
@@ -268,7 +268,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // RBRACE | STRING | IDENTIFIER | <<atLineStart>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>
+  // RBRACE | STRING | IDENTIFIER | <<afterValueOrLineBreak>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>
   private static boolean key_value_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover_0")) return false;
     boolean r;
@@ -283,12 +283,12 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // <<atLineStart>> (NUMBER | TRUE | FALSE | NULL) COLON
+  // <<afterValueOrLineBreak>> (NUMBER | TRUE | FALSE | NULL) COLON
   private static boolean key_value_recover_0_3(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover_0_3")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = atLineStart(b, l + 1);
+    r = afterValueOrLineBreak(b, l + 1);
     r = r && key_value_recover_0_3_1(b, l + 1);
     r = r && consumeToken(b, COLON);
     exit_section_(b, m, null, r);

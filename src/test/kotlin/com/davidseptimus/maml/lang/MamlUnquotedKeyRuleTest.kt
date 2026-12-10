@@ -45,6 +45,15 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         PsiTestUtil.checkFileStructure(file)
     }
 
+    fun testRemoveQuotesAfterMissingCommaKeepsTheMember() {
+        CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
+            MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
+        val file = myFixture.configureByText("test.maml", "{ a: 1 \"200\": 2 }")
+        WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+        assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.contains("200: 2"))
+        PsiTestUtil.checkFileStructure(file)
+    }
+
     fun testSchemaWalkerMatchesLexer() {
         for (name in lexerIdentifiers) {
             assertTrue("'$name' should be valid", MamlJsonPsiWalker.isValidIdentifier(name, project))

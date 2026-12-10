@@ -68,9 +68,10 @@ invalid_key ::= UNTERMINATED_STRING
 
 // Recovery: skip tokens until we see what could be the next key, end of object, comma, or EOF.
 // It also runs after a member that parsed, so it must stop at every key start. A number or keyword
-// starts a key only at the start of a line and with a colon after it; elsewhere it is usually the
-// tail of a broken value (10.0.0.1:8080), and a key after a comma is found from the comma.
-private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | <<atLineStart>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
+// starts a key only with a colon after it, and only at the start of a line or right after a value
+// (a missing comma, reported by MamlMissingCommaAnnotator). After a bad character or a colon it is
+// the tail of a broken value (10.0.0.1:8080, 12:30:45) and is skipped.
+private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | <<afterValueOrLineBreak>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
 
 // The spec's identifier is 1*(ALPHA / DIGIT / "-" / "_"); the lexer reads all-digit and keyword
 // identifiers as NUMBER, TRUE, FALSE or NULL. A NUMBER that is not an identifier (1.5, 1e+5) still

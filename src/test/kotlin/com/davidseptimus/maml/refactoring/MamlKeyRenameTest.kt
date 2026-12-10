@@ -4,6 +4,7 @@ import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -32,6 +33,13 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
 
     // A key without a colon parses only as a string or identifier.
     fun testIncompleteKeyRenamedToNumberIsQuoted() = doTest("{ <caret>foo }", "200", "{ \"200\" }")
+
+    fun testKeyAfterMissingCommaRenamedToNumber() {
+        myFixture.configureByText("test.maml", "{ a: 1 <caret>b: 2 }")
+        myFixture.renameElementAtCaret("200")
+        assertEquals("{ a: 1 200: 2 }", myFixture.editor.document.text)
+        PsiTestUtil.checkFileStructure(myFixture.file)
+    }
 
     fun testValidatorAcceptsAnyNonEmptyName() {
         val validator = MamlNamesValidator()
