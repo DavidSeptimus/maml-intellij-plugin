@@ -2,6 +2,12 @@ package com.davidseptimus.maml.testing
 
 import com.davidseptimus.maml.MamlBundle
 import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiRecursiveElementWalkingVisitor
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.jetbrains.annotations.PropertyKey
 
@@ -42,6 +48,22 @@ abstract class MamlCodeInsightTestCase : BasePlatformTestCase() {
     /** Finds the action by bundle key, checks its preview matches the result, and runs it. */
     protected fun launch(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any) {
         myFixture.checkPreviewAndLaunchAction(findAction(key, *params))
+    }
+
+    /**
+     * The problems [tool] finds in the whole file, as Code | Inspect Code finds them. An inspection at "No
+     * highlighting, only fix" has no highlighting to read them from.
+     */
+    protected fun batchProblems(tool: LocalInspectionTool): List<ProblemDescriptor> {
+        val holder = ProblemsHolder(InspectionManager.getInstance(project), myFixture.file, false)
+        val visitor = tool.buildVisitor(holder, false)
+        myFixture.file.accept(object : PsiRecursiveElementWalkingVisitor() {
+            override fun visitElement(element: PsiElement) {
+                element.accept(visitor)
+                super.visitElement(element)
+            }
+        })
+        return holder.results
     }
 
     /**

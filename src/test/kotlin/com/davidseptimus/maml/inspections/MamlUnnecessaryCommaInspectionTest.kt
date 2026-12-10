@@ -30,8 +30,8 @@ class MamlUnnecessaryCommaInspectionTest : MamlCodeInsightTestCase() {
             }
         }
         configure(text.toString())
-        val reported = myFixture.doHighlighting().filter { it.inspectionToolId == "MamlUnnecessaryComma" }
-        assertEquals(expected, reported.map { it.startOffset })
+        val reported = batchProblems(MamlUnnecessaryCommaInspection()).map { it.psiElement }
+        assertEquals(expected, reported.map { it.textRange.startOffset })
         assertTrue(reported.all { it.text == "," })
     }
 
@@ -76,10 +76,10 @@ class MamlUnnecessaryCommaInspectionTest : MamlCodeInsightTestCase() {
         assertReported("[1, }, 2]")
     }
 
-    fun testMessageAndHighlighting() {
+    fun testMessage() {
         configure("[1,\n2]")
-        val problem = myFixture.doHighlighting().single { it.inspectionToolId == "MamlUnnecessaryComma" }
-        assertEquals(message("inspection.unnecessary.comma.message"), problem.description)
+        val problem = batchProblems(MamlUnnecessaryCommaInspection()).single()
+        assertEquals(message("inspection.unnecessary.comma.message"), problem.descriptionTemplate)
     }
 
     fun testQuickFixRemovesTheComma() {
