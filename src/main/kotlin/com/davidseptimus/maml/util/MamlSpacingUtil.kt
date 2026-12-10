@@ -60,11 +60,20 @@ object MamlSpacingUtil {
      * entry with a syntax error, or next to another comma, are left to the parser's error.
      */
     fun isUnnecessaryComma(comma: PsiElement): Boolean {
+        if (!isRemovableComma(comma)) return false
+        val next = significantSibling(comma, forward = true) ?: return true
+        return lineBreakBetween(significantSibling(comma, forward = false)!!, next)
+    }
+
+    /**
+     * Whether [comma] could go once its entries are on separate lines ([breakOntoLines]): it follows a complete
+     * entry and comes before another one, or after the last entry of a closed array or object.
+     */
+    fun isRemovableComma(comma: PsiElement): Boolean {
         if (comma.elementType != MamlTypes.COMMA || (comma.parent !is MamlMembers && comma.parent !is MamlItems)) return false
-        val previous = significantSibling(comma, forward = false)
-        if (!isCompleteEntry(previous)) return false
+        if (!isCompleteEntry(significantSibling(comma, forward = false))) return false
         val next = significantSibling(comma, forward = true) ?: return isClosed(comma.parent.parent)
-        return isCompleteEntry(next) && lineBreakBetween(previous!!, next)
+        return isCompleteEntry(next)
     }
 
     /**
@@ -124,11 +133,13 @@ object MamlSpacingUtil {
     }
 
     /**
-     * Deletes the commas of [container] itself, and the line break after a comma that sits on a line of its own.
-     * Entries that share a line need [breakOntoLines] first.
+     * Deletes the unnecessary commas of [container] itself ([isUnnecessaryComma]), and the line break after a
+     * comma that sits on a line of its own; with [keepTrailing], trailing commas stay. Commas next to an
+     * incomplete entry stay, since without them a value could join the entry before it. Entries that share a
+     * line need [breakOntoLines] first.
      */
-    fun removeOwnCommas(container: PsiElement) {
-        val commas = ownCommas(container)
+    fun removeOwnCommas(container: PsiElement, keepTrailing: Boolean = false) {
+        val commas = ownCommas(container).filter { isUnnecessaryComma(it) && !(keepTrailing && isTrailingComma(it)) }
         MamlPsiUtil.withoutReformatting(container) { commas.forEach { deleteComma(it) } }
     }
 

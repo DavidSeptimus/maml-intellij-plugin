@@ -38,6 +38,8 @@
 
 ### Fixed
 
+- "Expand contents" with "Remove commas" on, and the "Remove commas" intention, keep a comma next to an incomplete entry; without it, a value could join the entry before it. "Expand contents" also keeps trailing commas when "Keep trailing commas" is on, as Reformat Code does. "Remove commas" is not offered when no comma can go.
+- "Keep blank lines" applies at the top level of the file, between comments and the root value.
 - A syntax error no longer hides the rest of the file. After a double comma, a stray character or a bracket that does not belong, the following keys and items still appear in the structure view, folding, schema validation and completion.
 - A raw string value with no closing `"""` is reported as an error at its opening quotes, not only at the end of the file.
 - Keys with escape sequences (`"a\"b"`) are compared by their decoded name in duplicate-key checks, JSON Schema validation and completion.

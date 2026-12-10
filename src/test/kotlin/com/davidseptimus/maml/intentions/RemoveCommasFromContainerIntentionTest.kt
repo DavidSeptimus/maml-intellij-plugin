@@ -62,6 +62,19 @@ class RemoveCommasFromContainerIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
+    // A comma next to an incomplete entry stays: without it, "s" would become b's value.
+    fun testCommasNextToIncompleteEntriesStay() {
+        configure("{ <caret>a: 1, b: 2, c:, \"s\" }")
+        launch(TEXT)
+        myFixture.checkResult("{\n  a: 1\n  b: 2,\n  c:,\n  \"s\"\n}")
+    }
+
+    fun testNotOfferedWhenEveryCommaIsNextToAnIncompleteEntry() {
+        configure("{ <caret>b:, \"s\" }")
+        assertNotOffered(TEXT)
+    }
+
+
     companion object {
         private const val TEXT = "intention.remove.commas.text"
     }
