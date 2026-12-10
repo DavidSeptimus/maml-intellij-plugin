@@ -149,11 +149,6 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
 
     fun testStrayBracketBeforeMember() = doCorpusTest()
 
-    // The closers after the extra ']' are exactly what the object and array still need, so it is a stray (PAR-1).
-    fun testStrayBracketInObjectInArray() = doCorpusTest()
-
-    fun testStrayBraceInArrayInObject() = doCorpusTest()
-
     fun testStrayBracketInObject() = doCorpusTest()
 
     fun testStrayCharacter() = doCorpusTest()

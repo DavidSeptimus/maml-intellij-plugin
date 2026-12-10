@@ -8,15 +8,6 @@ import com.intellij.psi.TokenType;
 import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.tree.TokenSet;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
 
 /**
@@ -35,50 +26,39 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
     /** Tokens a key can start with. */
     private static final TokenSet KEY_STARTS = TokenSet.create(STRING, IDENTIFIER, NUMBER, TRUE, FALSE, NULL, UNTERMINATED_STRING);
 
-    /** The closers the open objects and arrays still need, outermost first. */
-    private static final Key<List<IElementType>> OPEN_CONTAINERS = Key.create("MamlParserUtil.OPEN_CONTAINERS");
+    /** How many objects and arrays enclose the current position: {@code [objects, arrays]}. */
+    private static final Key<int[]> OPEN_CONTAINERS = Key.create("MamlParserUtil.OPEN_CONTAINERS");
 
-    /**
-     * {@link #closesEnclosing} answers by raw token index. A closer is judged once, by the innermost container
-     * that meets it, and every enclosing container reuses that answer.
-     */
-    private static final Key<Map<Integer, Boolean>> CLOSER_DECISIONS = Key.create("MamlParserUtil.CLOSER_DECISIONS");
-
-    /** For each raw token index of an opener, the index of the closer that closes it, or -1 (see {@link #matches}). */
-    private static final Key<int[]> MATCHES = Key.create("MamlParserUtil.MATCHES");
-
-    /** Pushes an object onto the stack of open containers until {@link #exitObject}. Always true. */
+    /** Counts an object as open until {@link #exitObject}. Always true. */
     public static boolean enterObject(PsiBuilder builder, int level) {
-        openContainers(builder).add(RBRACE);
+        openContainers(builder)[0]++;
         return true;
     }
 
     public static boolean exitObject(PsiBuilder builder, int level) {
-        List<IElementType> open = openContainers(builder);
-        open.remove(open.size() - 1);
+        openContainers(builder)[0]--;
         return true;
     }
 
-    /** Pushes an array onto the stack of open containers until {@link #exitArray}. Always true. */
+    /** Counts an array as open until {@link #exitArray}. Always true. */
     public static boolean enterArray(PsiBuilder builder, int level) {
-        openContainers(builder).add(RBRACKET);
+        openContainers(builder)[1]++;
         return true;
     }
 
     public static boolean exitArray(PsiBuilder builder, int level) {
-        List<IElementType> open = openContainers(builder);
-        open.remove(open.size() - 1);
+        openContainers(builder)[1]--;
         return true;
     }
 
-    /** True when the current {@code ']'} closes an enclosing array rather than being a stray. Consumes nothing. */
-    public static boolean closesEnclosingArray(PsiBuilder builder, int level) {
-        return closesEnclosing(builder, RBRACKET);
+    /** True inside an array, so a {@code ']'} closes an enclosing array rather than being a stray. */
+    public static boolean insideArray(PsiBuilder builder, int level) {
+        return openContainers(builder)[1] > 0;
     }
 
-    /** True when the current {@code '}'} closes an enclosing object rather than being a stray. Consumes nothing. */
-    public static boolean closesEnclosingObject(PsiBuilder builder, int level) {
-        return closesEnclosing(builder, RBRACE);
+    /** True inside an object, so a {@code '}'} closes an enclosing object rather than being a stray. */
+    public static boolean insideObject(PsiBuilder builder, int level) {
+        return openContainers(builder)[0] > 0;
     }
 
     /**
@@ -135,92 +115,10 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
         return true;
     }
 
-    /**
-     * Whether the current {@code closer} closes the nearest enclosing container of its kind, leaving the
-     * containers inside that one unclosed. With none open it is a stray. Otherwise it is a stray when the
-     * closers after it still close every open container, in order ({@code [ { tags: [1, 2]] name: "x" } ]}):
-     * then it only makes sense as an extra one. Other extra closers after it may sit in between. In any other
-     * case it closes, which keeps the file's tail in the enclosing containers.
-     */
-    private static boolean closesEnclosing(PsiBuilder builder, IElementType closer) {
-        if (builder.getTokenType() != closer) return false;
-        List<IElementType> open = openContainers(builder);
-        if (!open.contains(closer)) return false;
-        Map<Integer, Boolean> decisions = builder.getUserData(CLOSER_DECISIONS);
-        if (decisions == null) builder.putUserData(CLOSER_DECISIONS, decisions = new HashMap<>());
-        return decisions.computeIfAbsent(builder.rawTokenIndex(), index -> {
-            List<IElementType> stillNeeded = new ArrayList<>(open);
-            Collections.reverse(stillNeeded);
-            return !closersAheadClose(builder, stillNeeded);
-        });
-    }
-
-    /**
-     * Whether the closers after the current token that match no opener after it include {@code expected}, in
-     * order; any others are extra. A closer also closes any container opened inside the one it matches. A
-     * container that {@link #matches} closes is skipped whole, with any stray closer inside it, which is that
-     * container's own error. So the scan visits the entries at this level, not every token.
-     */
-    private static boolean closersAheadClose(PsiBuilder builder, List<IElementType> expected) {
-        int[] matches = matches(builder);
-        int current = builder.rawTokenIndex();
-        int found = 0;
-        List<IElementType> nested = new ArrayList<>();
-        for (int index = current + 1; found < expected.size(); index++) {
-            IElementType type = builder.rawLookup(index - current);
-            if (type == null) return false;
-            if (type == LBRACE || type == LBRACKET) {
-                if (matches[index] >= 0) index = matches[index];
-                else nested.add(type == LBRACE ? RBRACE : RBRACKET);
-            }
-            else if (type == RBRACE || type == RBRACKET) {
-                int match = nested.lastIndexOf(type);
-                if (match >= 0) nested.subList(match, nested.size()).clear();
-                else if (expected.get(found) == type) {
-                    found++;
-                    nested.clear(); // everything opened after the current token was inside the container it closes
-                }
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Pairs every opener in the file with the closer that closes it, scanning once per parse: a closer closes
-     * the nearest open container of its kind, and any opened inside that one stay unclosed. A closer with no
-     * open container of its kind is left unpaired. One stack per kind keeps the pass linear.
-     */
-    private static int[] matches(PsiBuilder builder) {
-        int[] matches = builder.getUserData(MATCHES);
-        if (matches != null) return matches;
-        int current = builder.rawTokenIndex();
-        int count = 0;
-        for (int step = -current; builder.rawLookup(step) != null; step++) count++;
-        matches = new int[count];
-        Arrays.fill(matches, -1);
-        Deque<Integer> braces = new ArrayDeque<>();
-        Deque<Integer> brackets = new ArrayDeque<>();
-        for (int index = 0; index < count; index++) {
-            IElementType type = builder.rawLookup(index - current);
-            if (type == LBRACE) braces.push(index);
-            else if (type == LBRACKET) brackets.push(index);
-            else if (type == RBRACE || type == RBRACKET) {
-                Deque<Integer> own = type == RBRACE ? braces : brackets;
-                Deque<Integer> other = type == RBRACE ? brackets : braces;
-                if (own.isEmpty()) continue;
-                int opener = own.pop();
-                matches[opener] = index;
-                while (!other.isEmpty() && other.peek() > opener) other.pop();
-            }
-        }
-        builder.putUserData(MATCHES, matches);
-        return matches;
-    }
-
-    private static List<IElementType> openContainers(PsiBuilder builder) {
-        List<IElementType> open = builder.getUserData(OPEN_CONTAINERS);
+    private static int[] openContainers(PsiBuilder builder) {
+        int[] open = builder.getUserData(OPEN_CONTAINERS);
         if (open == null) {
-            open = new ArrayList<>();
+            open = new int[2];
             builder.putUserData(OPEN_CONTAINERS, open);
         }
         return open;

@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.psi.*
+import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlParsingTestCase
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -471,54 +472,20 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer.members).map { it.key.text })
     }
 
-    // An extra closer inside a container nested in the other kind is skipped when the closers after it are
-    // exactly what the open containers still need; otherwise it closes the enclosing container (PAR-1).
-    fun testStrayCloserInNestedContainerKeepsTheMembersAfterIt() {
+    // A ']' in an object inside an array is read as closing the array: the object is left unclosed and the
+    // members after the ']' fall out of it. Telling an extra ']' from the array's closer needs a lookahead
+    // over the rest of the file; three review rounds on one (#39) kept finding cases it got wrong or made slow.
+    @KnownBroken("PAR-1", note = "should keep name: an extra ']' in an object inside an array closes the array")
+    fun testStrayBracketInObjectInArrayClosesTheArray() {
         val file = parse("[\n  {\n    tags: [1, 2]]\n    name: \"x\"\n  }\n]")
-        assertEquals(listOf("tags", "name"), memberKeys(file))
-        assertEquals(listOf("',' or '}' expected, got ']'"), errorsIn(file).map { it.errorDescription })
+        assertEquals(listOf("tags"), memberKeys(file))
+    }
 
-        val array = parse("{ a: [1, {b: 2}}, 3], c: 1 }")
-        assertEquals(listOf("a", "b", "c"), memberKeys(array))
-        val items = PsiTreeUtil.findChildOfType(array, MamlItems::class.java)!!
-        assertEquals(listOf("1", "{b: 2}", "3"), items.valueList.map { it.text })
-
+    // A ']' that does close the enclosing array still does, leaving the inner object unclosed.
+    fun testBracketClosesEnclosingArray() {
         val closing = parse("{ list: [ { a: 1 ], b: 2 }")
-        assertEquals(listOf("list", "a", "b"), memberKeys(closing))
         val outer = PsiTreeUtil.findChildOfType(closing, MamlObject::class.java)!!
         assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer.members).map { it.key.text })
-    }
-
-    // A closer is judged once, by the innermost container that meets it. Here it closes the array, so the
-    // outer object ends there too, instead of skipping the ']' and taking c as its member.
-    fun testStrayCloserIsJudgedOnceForEveryLevel() {
-        val file = parse("[ { a: { b: 1 ] c: 2 } ]")
-        assertEquals(listOf("a", "b"), memberKeys(file))
-        val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
-        assertEquals("[ { a: { b: 1 ]", array.text)
-    }
-
-    // Two extra closers in one object, and an extra closer followed by a missing one: the closers after the
-    // first still close every open container in order, so it is a stray and the members stay in place.
-    fun testSeveralStrayClosersNearEachOther() {
-        val twice = parse("[ { a: [1]] b: [2]] c: 3 } ]")
-        val obj = PsiTreeUtil.findChildOfType(twice, MamlObject::class.java)!!
-        assertEquals(listOf("a", "b", "c"), MamlPsiUtil.properties(obj.members).map { it.key.text })
-
-        val missing = parse("{ list: [ { a: 1 ] b: [ 2 } ] }")
-        val inner = PsiTreeUtil.findChildOfType(missing, MamlItems::class.java)!!.valueList.single()
-        assertEquals(listOf("a", "b"), PsiTreeUtil.findChildrenOfType(inner, MamlKeyValue::class.java).map { it.key.text })
-    }
-
-    // Many extra closers in a large array: each check skips whole sibling objects, and every member survives.
-    fun testManyStrayClosersInALargeArray() {
-        val text = buildString {
-            append("[\n")
-            for (i in 1..3000) append("  { tags: [$i]] name: \"n$i\" }\n")
-            append("]\n")
-        }
-        val file = parse(text)
-        assertEquals(6000, memberKeys(file).size)
     }
 
     fun testWordsOfAnUnquotedUrlAreNotKeys() {
