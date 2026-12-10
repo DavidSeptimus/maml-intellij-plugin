@@ -7,21 +7,30 @@ import com.intellij.application.options.editor.CodeFoldingOptionsProvider
 import com.intellij.codeInsight.folding.CodeFoldingManager
 import com.intellij.ide.ui.search.BooleanOptionDescription
 import com.intellij.ide.ui.search.OptionDescription
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.options.ConfigurableWithOptionDescriptors
 import com.intellij.openapi.options.UiDslUnnamedConfigurable
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.TextRange
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.bindIntValue
 import com.intellij.ui.dsl.builder.bindSelected
+import com.intellij.util.concurrency.AppExecutorUtil
 import java.util.function.Function
 import kotlin.reflect.KMutableProperty0
 
 /**
  * The MAML group of Editor > General > Code Folding. After the page applies, the platform refreshes the
- * folding of every open editor. That refresh keeps an existing fold whose range and placeholder still
- * match, even when its folding group changed, so a change to the grouping option first drops the
- * Unicode escape folds of open MAML editors. Other folds, the user's included, stay as they are.
+ * folding of every open editor, which picks up the preview lengths and the collapse option.
+ *
+ * That refresh keeps a fold whose range and placeholder still match, even when its folding group changed,
+ * so a change to the grouping option rebuilds the Unicode escape folds of open MAML editors itself: it
+ * removes them, runs the folding pass in the background to add them back, and restores whether each was
+ * folded. Other folds, the user's included, stay as they are.
  */
 class MamlCodeFoldingOptionsProvider :
     UiDslUnnamedConfigurable.Simple(), CodeFoldingOptionsProvider, ConfigurableWithOptionDescriptors {
@@ -51,7 +60,7 @@ class MamlCodeFoldingOptionsProvider :
         onApply {
             if (folding.isGroupUnicodeEscapes != grouped) {
                 grouped = folding.isGroupUnicodeEscapes
-                dropUnicodeEscapeFolds()
+                rebuildUnicodeEscapeFolds()
             }
         }
     }
@@ -63,44 +72,67 @@ class MamlCodeFoldingOptionsProvider :
     ): List<OptionDescription> {
         val folding = MamlCodeFoldingSettings.getInstance()
         return listOf(
-            option(configurableId, nameConverter, "folding.unicode.escapes", folding::isCollapseUnicodeEscapes),
-            option(configurableId, nameConverter, "folding.unicode.escapes.group", folding::isGroupUnicodeEscapes),
+            option(nameConverter, configurableId, "folding.unicode.escapes", folding::isCollapseUnicodeEscapes) {
+                for (editor in mamlEditors()) CodeFoldingManager.getInstance(editor.project!!).scheduleAsyncFoldingUpdate(editor)
+            },
+            option(nameConverter, configurableId, "folding.unicode.escapes.group", folding::isGroupUnicodeEscapes) {
+                rebuildUnicodeEscapeFolds()
+            },
         )
     }
 
     private fun option(
-        configurableId: String,
         nameConverter: Function<in String?, String?>,
+        configurableId: String,
         key: String,
         property: KMutableProperty0<Boolean>,
+        onChange: () -> Unit,
     ): OptionDescription {
         val name = "${MamlBundle.message("settings.displayName")}: ${MamlBundle.message(key)}"
         return object : BooleanOptionDescription(nameConverter.apply(name), configurableId) {
             override fun isOptionEnabled(): Boolean = property.get()
 
             override fun setOptionState(enabled: Boolean) {
+                if (property.get() == enabled) return
                 property.set(enabled)
-                dropUnicodeEscapeFolds()
-                scheduleFoldingUpdate()
+                onChange()
             }
         }
     }
 
-    private fun mamlEditors() = EditorFactory.getInstance().allEditors.filter { editor ->
+    private fun mamlEditors(): List<Editor> = EditorFactory.getInstance().allEditors.filter { editor ->
         val project = editor.project
         project != null && !project.isDefault &&
             FileDocumentManager.getInstance().getFile(editor.document)?.fileType == MamlFileType
     }
 
-    private fun dropUnicodeEscapeFolds() {
+    private fun rebuildUnicodeEscapeFolds() {
         for (editor in mamlEditors()) {
             val folding = editor.foldingModel
-            val escapes = folding.allFoldRegions.filter { MamlUnicodeFoldingBuilder.isEscapeSequence(editor.document.getText(it.textRange)) }
-            if (escapes.isNotEmpty()) folding.runBatchFoldingOperation { escapes.forEach(folding::removeFoldRegion) }
+            val escapes = folding.allFoldRegions.filter {
+                MamlUnicodeFoldingBuilder.isEscapeFold(it, editor.document.getText(it.textRange))
+            }
+            if (escapes.isEmpty()) continue
+            val expanded = escapes.associate { it.textRange to it.isExpanded }
+            folding.runBatchFoldingOperation { escapes.forEach(folding::removeFoldRegion) }
+            rebuildFolds(editor, editor.project!!, expanded)
         }
     }
 
-    private fun scheduleFoldingUpdate() {
-        for (editor in mamlEditors()) CodeFoldingManager.getInstance(editor.project!!).scheduleAsyncFoldingUpdate(editor)
+    /** Runs the folding pass in the background, then gives the folds at the ranges in [expanded] their old state. */
+    private fun rebuildFolds(editor: Editor, project: Project, expanded: Map<TextRange, Boolean>) {
+        ReadAction.nonBlocking<Runnable?> { CodeFoldingManager.getInstance(project).updateFoldRegionsAsync(editor, false) }
+            .withDocumentsCommitted(project)
+            .expireWhen { editor.isDisposed || project.isDisposed }
+            .finishOnUiThread(ModalityState.any()) { update ->
+                update?.run()
+                val folding = editor.foldingModel
+                folding.runBatchFoldingOperation {
+                    for ((range, isExpanded) in expanded) {
+                        folding.getFoldRegion(range.startOffset, range.endOffset)?.isExpanded = isExpanded
+                    }
+                }
+            }
+            .submit(AppExecutorUtil.getAppExecutorService())
     }
 }
