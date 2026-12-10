@@ -126,6 +126,13 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("https://example.org/aAb", reference.url)
     }
 
+    // A decoded space or quote cannot appear in a URL as it is, so it is percent-encoded.
+    fun testDecodedUrlIsPercentEncoded() {
+        configure("{ site: \"https://example.org/a\\u{20}b?q=\\\"x\\\"&r=é\" }")
+        val reference = value().references.single() as WebReference
+        assertEquals("https://example.org/a%20b?q=%22x%22&r=é", reference.url)
+    }
+
     fun testFileCompletionInsideAPath() {
         myFixture.addFileToProject("sub/config.json", "{}")
         myFixture.addFileToProject("sub/other.txt", "")

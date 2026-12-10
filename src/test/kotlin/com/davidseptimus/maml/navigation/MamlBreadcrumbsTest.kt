@@ -34,6 +34,11 @@ class MamlBreadcrumbsTest : BasePlatformTestCase() {
         assertEquals(listOf("x\\ny", "b"), crumbs("{ \"x\\ny\": { b<caret>: 1 } }"))
     }
 
+    // A key whose name is not known shows its text as written, not with its backslash doubled.
+    fun testKeyWhoseNameIsNotKnownShowsItsText() {
+        assertEquals(listOf("a\\u{e9}", "b"), crumbs("{ \"a\\u{e9}\": { b<caret>: 1 } }"))
+    }
+
     private fun crumbs(text: String): List<String> {
         myFixture.configureByText("test.maml", text)
         return myFixture.breadcrumbsAtCaret.map { it.text }

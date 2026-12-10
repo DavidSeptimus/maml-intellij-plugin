@@ -1,6 +1,7 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.davidseptimus.maml.lang.psi
 
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.lang.ASTFactory
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
@@ -88,6 +89,16 @@ object MamlPsiUtil {
             current = parent
         }
         return steps.asReversed()
+    }
+
+    /**
+     * The name of [key] to show on one line: its name, escaped, or for a key whose name is not known
+     * ([MamlKey.isNameKnown]) its text as written inside the quotes.
+     */
+    fun displayName(key: MamlKey): String = when {
+        key.isNameKnown -> MamlStringUtil.escape(key.name)
+        key.isUnterminated -> key.text.substring(1)
+        else -> key.text.substring(1, key.text.length - 1)
     }
 
     /** Whether [a] and [b] are keys at the same [structuralPath] in the same file. */

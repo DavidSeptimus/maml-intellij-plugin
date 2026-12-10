@@ -2,7 +2,6 @@ package com.davidseptimus.maml.structure
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.*
-import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.icons.AllIcons
 import com.intellij.ide.projectView.PresentationData
 import com.intellij.ide.structureView.StructureViewTreeElement
@@ -46,7 +45,7 @@ class MamlStructureViewElement(
     override fun getAlphaSortKey(): String = when {
         // Zero-padded so that alphabetical sorting keeps array order (2 before 10).
         arrayIndex >= 0 -> String.format(Locale.ROOT, "%010d", arrayIndex)
-        element is MamlKeyValue -> MamlStringUtil.escape(element.key?.name.orEmpty())
+        element is MamlKeyValue -> element.key?.let(MamlPsiUtil::displayName).orEmpty()
         else -> navigatable?.name ?: ""
     }
 
@@ -92,7 +91,7 @@ internal fun isShownArrayItem(container: PsiElement): Boolean = when (container)
 
 private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPresentation {
     // Escaped so that keys with \n or \t stay on one row.
-    override fun getPresentableText(): String = MamlStringUtil.escape(keyValue.key?.name.orEmpty())
+    override fun getPresentableText(): String = keyValue.key?.let(MamlPsiUtil::displayName).orEmpty()
 
     override fun getLocationString(): String? {
         val value = keyValue.value ?: return null

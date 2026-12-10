@@ -30,8 +30,9 @@ STRING_CHAR=[^\\\"\u0000-\u001F\u007F]
 // A control character other than a line break, or DEL, is not allowed in a string either, but it stays
 // inside the string token so that the string keeps its closing quote. MamlStringEscapeAnnotator reports it.
 STRING_CONTROL_CHAR=[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]
-// Accept any escape sequence (validation happens in annotator/inspection)
-ESCAPE_SEQ=\\.
+// Accept any escape sequence (validation happens in annotator/inspection). Any character but a line break may
+// follow the backslash: JFlex's '.' also leaves out U+000B, U+000C, U+0085, U+2028 and U+2029.
+ESCAPE_SEQ=\\[^\r\n]
 
 // Raw string content: anything but three quotes in a row. Raw strings have no escapes.
 ML_CHAR=[^\"]|\"[^\"]|\"\"[^\"]

@@ -43,8 +43,9 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             }
             val range = ElementManipulators.getValueTextRange(element)
             val content = range.substring(element.text)
-            // A URL opens as its value, escapes decoded: `\u{20}` is a space and `\"` a quote.
-            val url = (element as MamlValue).stringValue ?: content
+            // A URL opens as its value, escapes decoded (`\u{41}` is `A`), with what a URL cannot hold, such as a decoded
+            // space or quote, percent-encoded.
+            val url = (element as MamlValue).stringValue?.let(::encodeForUrl) ?: content
             if (GlobalPathReferenceProvider.isWebReferenceUrl(url)) return arrayOf(WebReference(element, range, url))
 
             val schemeLength = if (content.startsWith(FILE_SCHEME)) FILE_SCHEME.length else 0
@@ -103,6 +104,20 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
         fun isPathLike(text: String): Boolean =
             text.isNotBlank() && "://" !in text && text.none { it == '\\' || it.isISOControl() } &&
                 ('/' in text || FILE_EXTENSION.containsMatchIn(text))
+
+        /**
+         * Percent-encodes, as UTF-8, the characters a URL may not contain as they are: whitespace, control characters,
+         * and the double quote, angle brackets, backslash, caret, backtick, braces and vertical bar.
+         */
+        fun encodeForUrl(text: String): String = buildString {
+            for (c in text) {
+                if (c <= ' ' || c == '\u007F' || c in "\"<>\\^`{|}") {
+                    c.toString().toByteArray(Charsets.UTF_8).forEach { append('%').append("%02X".format(it.toInt() and 0xFF)) }
+                } else {
+                    append(c)
+                }
+            }
+        }
 
         private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")
 

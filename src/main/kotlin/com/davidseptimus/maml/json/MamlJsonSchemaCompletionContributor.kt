@@ -46,7 +46,10 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
             atKey || inRawString -> { name -> name }
             else -> ::escapeQuotedValue
         }
+        // A raw string has no escapes, so a value it cannot hold (one with three quotes in a row, or ending in a quote)
+        // is not offered there.
         val offered = variants.map { MamlLookupElement(it, escape) }
+            .filter { !inRawString || MamlStringUtil.toRawString(it.lookupString) != null }
         // Inside a string a value replaces all the text before the caret, which may hold '/' or spaces.
         val schemaResult = when {
             inQuotedString -> result.withPrefixMatcher(quotedTextBeforeCaret(parameters))

@@ -258,6 +258,17 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkHighlighting()
     }
 
+    // A backslash before a form feed or vertical tab is one invalid escape, and the string keeps its closing quote.
+    fun testBackslashBeforeAFormFeedIsAnInvalidEscape() {
+        for (c in listOf('\u000C', '\u000B')) {
+            myFixture.configureByText(
+                "test.maml",
+                "{ a: \"x<error descr=\"Invalid escape sequence: '\\$c'\">\\$c</error>y\", b: 1 }",
+            )
+            myFixture.checkHighlighting()
+        }
+    }
+
     fun testControlCharactersInAKey() {
         myFixture.configureByText(
             "test.maml",

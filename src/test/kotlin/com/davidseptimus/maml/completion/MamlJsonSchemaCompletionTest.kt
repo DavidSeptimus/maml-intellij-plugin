@@ -61,6 +61,15 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEquals("{ path: \"\"\"\nmy value\"\"\" }", myFixture.editor.document.text)
     }
 
+    // A raw string has no escapes, so a value that would close it early is not offered there.
+    fun testValueARawStringCannotHoldIsNotOfferedInOne() {
+        bindSchema("""{ "properties": { "v": { "enum": ["say \"hi\"", "say \"\"\"hi\"\"\" ok", "say hello"] } } }""")
+        configure("{ v: \"\"\"say<caret>\"\"\" }")
+        // The only value left completes on its own.
+        myFixture.completeBasic()
+        assertEquals("{ v: \"\"\"say hello\"\"\" }", myFixture.editor.document.text)
+    }
+
     fun testBooleanValuesAreOfferedOnce() {
         bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
         configure("{ flag: <caret> }")
