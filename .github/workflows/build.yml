@@ -3,11 +3,11 @@
 # - Check that the committed lexer and parser match the grammars ('verifyGeneratedSources').
 # - Run the 'check' task.
 # - Run the 'verifyPlugin' task (IntelliJ Plugin Verifier), manual runs only.
-# - Create a draft release, manual runs only.
+# - Create a draft release, manual runs on main only.
 #
 # Pushes to main and pull requests run Build and Test. The Plugin Verifier uses many Actions minutes,
-# so it runs only when the workflow is started by hand (workflow_dispatch), and the release draft is
-# created only by that run, after the verifier passes.
+# so it runs only when the workflow is started by hand (workflow_dispatch). A manual run on main also
+# creates the release draft, after the verifier passes.
 #
 # GitHub Actions reference: https://help.github.com/en/actions
 #
@@ -180,10 +180,10 @@ jobs:
 
   # Prepare a draft release for GitHub Releases page for the manual verification
   # If accepted and published, the release workflow would be triggered
-  # Manual runs only, so every release draft has passed the Plugin Verifier
+  # Manual runs on main only, so every release draft has passed the Plugin Verifier
   releaseDraft:
     name: Release draft
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: [ build, test, verify ]
     runs-on: ubuntu-latest
     permissions:

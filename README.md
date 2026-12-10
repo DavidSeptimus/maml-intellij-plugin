@@ -136,8 +136,9 @@ Keeps formatting as-is.
 ```
 
 CI does not run the IntelliJ Plugin Verifier on pull requests or pushes. Run `./gradlew verifyPlugin` locally
-before a release. To create a release draft, run the Build workflow by hand from the Actions tab
+before a release. To create a release draft, run the Build workflow by hand on `main` from the Actions tab
 (**Run workflow**): that run also verifies the plugin, and the draft is created only if verification passes.
+Pushes to `main` no longer update the draft, so run the workflow again right before you publish one.
 
 ### Project Structure
 
