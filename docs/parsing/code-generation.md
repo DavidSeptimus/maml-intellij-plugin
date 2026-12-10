@@ -94,6 +94,12 @@ You changed the grammar and did not regenerate, or regenerated with a different 
 Regenerate as above and commit the result. To see what CI expects, diff `src/main/java` against
 `build/generated/sources/grammarkit-lexer/java/main` and `build/generated/sources/grammarkit-parser/java/main`.
 
+### `verifyGeneratedSources` stops with a compile error
+
+The parser task compiles the main sources first, so that Grammar-Kit can resolve the mixin classes.
+If Kotlin code already uses a token or PSI class that the committed generated code lacks, that
+compile fails before the comparison runs. The cause is the same: regenerate.
+
 ### Mixin constructors lose `@NotNull`
 
 **Symptom:** after `generate_parser`, `MamlKeyImpl` or `MamlValueImpl` have

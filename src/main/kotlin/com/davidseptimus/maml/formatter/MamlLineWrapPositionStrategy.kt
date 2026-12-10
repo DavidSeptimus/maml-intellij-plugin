@@ -36,6 +36,9 @@ class MamlLineWrapPositionStrategy : DefaultLineWrapPositionStrategy() {
 
         val wrapPosition = getMinWrapPosition(document, project, maxPreferredOffset)
         if (wrapPosition == SKIP_WRAPPING) return -1
+        // The token continues past this line (a multi-line or unterminated raw string). The base
+        // strategy would answer endOffset for an empty range, which breaks the line inside the token.
+        if (wrapPosition > endOffset) return -1
 
         val minWrapPosition = maxOf(startOffset, wrapPosition)
         return super.calculateWrapPosition(
