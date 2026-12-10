@@ -1,6 +1,6 @@
 # MAML conformance corpus
 
-`parse.test.txt` and `error.test.txt` are the conformance cases shared by the MAML parsers. maml.js, go-maml, maml-rs and maml-ast carry byte-identical copies.
+`parse.test.txt` and `error.test.txt` are the conformance cases shared by the MAML parsers. maml.js, go-maml, maml-rs, maml-ast and maml-php carry byte-identical copies, and each runs every case in its own test suite.
 
 - Source: [maml-dev/maml.js](https://github.com/maml-dev/maml.js), `test/parse.test.txt` and `test/error.test.txt`
 - Commit: `9c9142d0f75ae6dffded6c0352e4862723575191`
@@ -8,10 +8,24 @@
 
 `MamlConformanceTest` runs every case as its own test, with the plugin's own inspections on and JSON Schema compliance off.
 
-- A parse case passes when the file has no parser error and highlighting reports no error. The value that the JSON Schema value adapters read must also equal the expected JSON. Object key order does not count, and numbers compare by value, as JavaScript's `==` does.
+- A parse case passes when the file has no parser error and highlighting reports no error. The value that the JSON Schema value adapters read must also equal the expected JSON. Object key order does not count. Numbers compare as doubles, so `1e6` equals `1000000`, but `-0` and `0` differ, as they do in every upstream test suite.
 - An error case passes when highlighting reports an error and the first one starts on upstream's line, in the token at upstream's column or a token next to it. Whitespace does not count as a token.
 
 Cases the plugin does not pass yet are listed in the test's `KNOWN_BROKEN` map, each with a cause and a reason. A listed case that passes fails the test. After the run, the test prints a summary: counts by cause, and which layer reported the first error of each error case (parser, annotator or inspection).
+
+## Check divergences against every implementation
+
+Before you record a case as known-broken, or decide that upstream is wrong, check how all five parsers behave. The spec does not settle every question. For example, the ABNF's `HEXDIG` uses quoted literals, which ABNF treats as case-insensitive, yet all five parsers reject lowercase hex. The parsers and their test suites:
+
+| Implementation | Parser | Corpus copy |
+|---|---|---|
+| [maml.js](https://github.com/maml-dev/maml.js) | `src/parse.ts` | `test/` |
+| [maml-ast](https://github.com/maml-dev/maml-ast) | `src/parse.ts` | `test/` |
+| [go-maml](https://github.com/maml-dev/go-maml) | `ast/parse.go` | `testdata/` |
+| [maml-rs](https://github.com/maml-dev/maml-rs) | `src/parse.rs` | `tests/fixtures/` |
+| [maml-php](https://github.com/maml-dev/maml-php) | `src/Parser.php` | `tests/fixtures/` |
+
+[maml-grammar](https://github.com/maml-dev/maml-grammar) is a TextMate highlighting grammar, not a parser. It is looser than the parsers: it accepts lowercase hex and `\/`, which all five parsers reject.
 
 ## File format
 

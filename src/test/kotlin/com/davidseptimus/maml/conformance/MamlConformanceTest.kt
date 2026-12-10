@@ -118,7 +118,7 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
             adapter.isArray -> adapter.asArray!!.elements.map(::read)
             adapter.isNull -> null
             adapter.isBooleanLiteral -> MamlJsonPsiWalker.getNodeTextForValidation(element) == "true"
-            adapter.isNumberLiteral -> withoutNegativeZero(MamlJsonPsiWalker.getNodeTextForValidation(element).toDouble())
+            adapter.isNumberLiteral -> MamlJsonPsiWalker.getNodeTextForValidation(element).toDouble()
             adapter.isStringLiteral -> MamlJsonPsiWalker.getNodeTextForValidation(element).let { it.substring(1, it.length - 1) }
             else -> throw Unreadable(element.text)
         }
@@ -148,17 +148,20 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
 
         private val KNOWN_BROKEN: Map<String, Broken> = mapOf(
             "error: whitespace only" to Broken(
-                Cause.EMPTY_DOCUMENT_ACCEPTED, "The grammar allows an empty file (mamlFile ::= value?); the ABNF requires a value.",
+                Cause.EMPTY_DOCUMENT_ACCEPTED,
+                "The grammar allows an empty file (mamlFile ::= value?). The ABNF and all five upstream parsers require a value.",
             ),
             "error: comment without value" to Broken(
-                Cause.EMPTY_DOCUMENT_ACCEPTED, "A file with only a comment parses as an empty document, which the ABNF does not allow.",
+                Cause.EMPTY_DOCUMENT_ACCEPTED,
+                "A comment-only file parses as an empty document. The ABNF and all five upstream parsers reject it.",
             ),
             "error: invalid escape: lowercase hex digits not accepted" to Broken(
                 Cause.ESCAPE_NOT_REJECTED,
-                "\\u{263a} is accepted. maml.js rejects lowercase hex, but ABNF literals are case-insensitive, so HEXDIG allows it.",
+                "\\u{263a} is accepted. All five upstream parsers take only 0-9 and A-F, though ABNF literals are case-insensitive.",
             ),
             "error: raw string without closing" to Broken(
-                Cause.WRONG_POSITION, "The annotator marks the opening quotes on line 1; upstream reports the end of input on line 2.",
+                Cause.WRONG_POSITION,
+                "The annotator marks the opening quotes on line 1. All five upstream parsers report the end of input on line 2.",
             ),
         )
 
@@ -204,14 +207,12 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
             }
         }
 
-        private fun withoutNegativeZero(value: Double): Double = if (value == 0.0) 0.0 else value
-
         private fun jsonValue(json: JsonElement): Any? = when {
             json.isJsonNull -> null
             json.isJsonObject -> json.asJsonObject.entrySet().associate { (key, value) -> key to jsonValue(value) }
             json.isJsonArray -> json.asJsonArray.map(::jsonValue)
             json.asJsonPrimitive.isBoolean -> json.asBoolean
-            json.asJsonPrimitive.isNumber -> withoutNegativeZero(json.asDouble)
+            json.asJsonPrimitive.isNumber -> json.asDouble
             else -> json.asString
         }
 
