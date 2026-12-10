@@ -23,6 +23,8 @@ kotlin {
     compilerOptions {
         // Emit metadata and stdlib calls the oldest supported IDE can load. 2025.3 (pluginSinceBuild 253)
         // bundles kotlin-stdlib 2.2.20; keep these in step with pluginSinceBuild in gradle.properties.
+        // Kotlin 2.5 deprecates language version 2.2. A Kotlin release that drops it needs a floor of
+        // 261 (2026.1 bundles stdlib 2.3.20) before the plugin can move to it.
         languageVersion = KotlinVersion.KOTLIN_2_2
         apiVersion = KotlinVersion.KOTLIN_2_2
     }
