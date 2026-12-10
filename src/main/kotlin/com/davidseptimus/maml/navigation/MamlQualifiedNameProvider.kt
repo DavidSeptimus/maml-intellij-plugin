@@ -3,16 +3,18 @@ package com.davidseptimus.maml.navigation
 import com.davidseptimus.maml.lang.psi.MamlFile
 import com.davidseptimus.maml.lang.psi.MamlItems
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.ide.actions.QualifiedNameProvider
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
 
 /**
  * Copy Reference gives the structural path of the key or array item at the caret, in the JSON plugin's
  * format: decoded key names joined by dots, array indices in brackets, and a leading `$` before an index
- * (`a.list[1].c`, `$[0].id`).
+ * (`a.list[1].c`, `$[0].id`). A key in a stray object has no path, as in [MamlPsiUtil.structuralPath].
  */
 class MamlQualifiedNameProvider : QualifiedNameProvider {
 
@@ -27,6 +29,7 @@ class MamlQualifiedNameProvider : QualifiedNameProvider {
             when {
                 current is MamlKeyValue -> steps.add("." + current.key.name)
                 current is MamlValue && parent is MamlItems -> steps.add("[" + parent.valueList.indexOf(current) + "]")
+                current is MamlValue && parent is PsiErrorElement -> return null
             }
             current = parent
         }

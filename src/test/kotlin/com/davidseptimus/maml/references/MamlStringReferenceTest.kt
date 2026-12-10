@@ -49,6 +49,16 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("{ a: \"$renamed\", u: \"file://$renamed\" }", myFixture.editor.document.text)
     }
 
+    // The drive is the root: no reference covers "C:", and the path is absolute from the '/' after it.
+    fun testWindowsDrivePath() {
+        for (prefix in listOf("", "file:///")) {
+            configure("{ p: \"${prefix}C:/data/config.json\" }")
+            val references = value().references.filterIsInstance<FileReference>()
+            assertEquals(listOf("data", "config.json"), references.map { it.rangeInElement.substring(value().text) })
+            assertTrue(references.first().fileReferenceSet.isAbsolutePathReference)
+        }
+    }
+
     fun testFileCompletionOfAName() {
         myFixture.addFileToProject("config.json", "{}")
         myFixture.addFileToProject("config.jsonc", "")

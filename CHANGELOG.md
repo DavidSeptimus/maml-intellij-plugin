@@ -15,6 +15,7 @@
 ### Changed
 
 - Renaming a key renames only the keys at the same path in the same file, with any array index. Renaming `id` in one item of `[{ id: 1 }, { id: 2 }]` renames both; a `name` key under a different parent keeps its name. Before, every key with that name in the file was renamed.
+- Only strings that look like paths link to files: ones with a `/`, ones that end in a file extension, and `file:` URLs. A bare name such as `"Dockerfile"` no longer links. A relative path is looked up only next to the MAML file, no longer also in its parent folder.
 - The duplicate-key "Rename key" fix renames only the duplicate it was invoked on. It gives the key a free name (`name2`) and lets you edit it. Before, it renamed the first occurrence too and never cleared the error.
 
 - Keys made only of digits (`200: "OK"`) and the keys `true`, `false` and `null` now parse, as the MAML spec allows. Before, everything after such a key dropped out of the structure view, folding and schema validation. "Remove quotes" in the key quoting style now unquotes them, and rename leaves them unquoted.

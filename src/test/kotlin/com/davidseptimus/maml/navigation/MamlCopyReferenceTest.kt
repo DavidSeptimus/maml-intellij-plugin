@@ -28,6 +28,11 @@ class MamlCopyReferenceTest : BasePlatformTestCase() {
         assertEquals("m[1]", QualifiedNameProviderUtil.getQualifiedName(myFixture.file.findElementAt(myFixture.caretOffset)!!))
     }
 
+    fun testKeyInAStrayObjectHasNoPath() {
+        configure("{ x: 1, { y<caret>: 2 } }")
+        assertNull(QualifiedNameProviderUtil.getQualifiedName(myFixture.elementAtCaret))
+    }
+
     private fun configure(text: String) = myFixture.configureByText("test.maml", text)
 
     private fun copyReference(text: String): String {

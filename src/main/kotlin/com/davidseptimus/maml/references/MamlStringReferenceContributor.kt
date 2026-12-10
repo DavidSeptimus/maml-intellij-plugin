@@ -48,18 +48,23 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             val path = content.substring(schemeLength)
             // During completion the path holds the completion's placeholder, which ends in a space.
             if (!isPathLike(path.replace(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED, "").trimEnd())) return PsiReference.EMPTY_ARRAY
-            return MamlFileReferenceSet(path, element, range.startOffset + schemeLength).allReferences.toList().toTypedArray()
+            // A drive (C:/data, or /C:/data in a file: URL) is the root; the references start at the '/' after it.
+            val drive = DRIVE.find(path)?.groups?.get(1)
+            val pathStart = drive?.range?.last?.plus(1) ?: 0
+            return MamlFileReferenceSet(path.substring(pathStart), element, range.startOffset + schemeLength + pathStart, drive?.value.orEmpty())
+                .allReferences.toList().toTypedArray()
         }
     }
 
-    private class MamlFileReferenceSet(path: String, element: PsiElement, startInElement: Int) :
+    /** [drive] is empty, or the drive (`C:`) an absolute path is on. */
+    private class MamlFileReferenceSet(path: String, element: PsiElement, startInElement: Int, private val drive: String) :
         FileReferenceSet(path, element, startInElement, null, true, false) {
 
         override fun isSoft(): Boolean = true
 
         override fun computeDefaultContexts(): Collection<PsiFileSystemItem> {
             if (!isAbsolutePathReference) return super.computeDefaultContexts()
-            val root = element.containingFile.originalFile.virtualFile?.fileSystem?.findFileByPath("/") ?: return emptyList()
+            val root = element.containingFile.originalFile.virtualFile?.fileSystem?.findFileByPath("$drive/") ?: return emptyList()
             return listOfNotNull(element.manager.findDirectory(root))
         }
 
@@ -68,7 +73,7 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             object : FileReference(this, range, index, text) {
                 override fun bindToElement(element: PsiElement, absolute: Boolean): PsiElement {
                     val file = (element as? PsiFileSystemItem)?.virtualFile
-                    return if (absolute && file != null) rename(file.path) else super.bindToElement(element, absolute)
+                    return if (absolute && file != null) rename(file.path.removePrefix(drive)) else super.bindToElement(element, absolute)
                 }
             }
     }
@@ -78,6 +83,8 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
         private const val MAX_LENGTH = 1000
 
         private const val FILE_SCHEME = "file://"
+
+        private val DRIVE = Regex("""^/?([A-Za-z]:)/""")
 
         private val FILE_EXTENSION = Regex("""\.[A-Za-z][A-Za-z0-9]*$""")
 

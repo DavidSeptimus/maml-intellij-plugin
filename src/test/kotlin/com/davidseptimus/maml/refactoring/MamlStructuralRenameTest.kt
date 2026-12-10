@@ -86,6 +86,15 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         assertResult("""[{ "id": 1 }, { id: 2 }]""")
     }
 
+    // Esc puts back every usage as it was written, escapes included.
+    fun testEscLeavesEscapedUsagesAlone() {
+        myFixture.configureByText("test.maml", """[{ i<caret>d: 1 }, { "i\u{64}": 2 }]""")
+        TemplateManagerImpl.setTemplateTesting(testRootDisposable)
+        inplaceHandler().doRename(myFixture.elementAtCaret, myFixture.editor, dataContext())
+        TemplateManagerImpl.getTemplateState(myFixture.editor)!!.gotoEnd(true)
+        assertResult("""[{ id: 1 }, { "i\u{64}": 2 }]""")
+    }
+
     // A stray object is broken code, not another level of the path, so its keys are left alone.
     fun testKeysInAStrayObjectAreNotRenamed() = doTest(
         "{ x<caret>: 1, { x: 2 } }",
