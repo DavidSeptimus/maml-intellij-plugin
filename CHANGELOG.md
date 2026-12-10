@@ -13,12 +13,18 @@
 - The structure view shows arrays nested in arrays, labels array items "object" or "array", keeps array items in order when sorted, and shows multiline values on one row.
 - Two entries on the same line with no comma between them (`{ a: 1 b: 2 }`) are now a syntax error from the parser, so every feature sees it, not only the editor's highlighting. The "Insert comma" and "Break items onto separate lines" fixes are offered on that error.
 - Each syntax error is reported once, with a message that names the expected token (`':' expected, got '}'`). Before, most appeared twice, once in reworded form.
+- JSON Schema completion is the platform's own: nested properties, deprecated-property strikeout and default values on insert now work as in JSON and YAML. Keyword and known-key suggestions still appear next to schema suggestions.
+- JSON Schema quick fixes are the platform's: "Add missing properties" adds every missing property at once, and "Adjust spelling", "Replace with allowed value" and "Remove duplicated items" are now offered. The MAML-specific "Add required property" and "Remove disallowed property" fixes are gone.
+- Quick documentation from a JSON Schema works on values as well as keys.
 
 ### Fixed
 
 - A syntax error no longer hides the rest of the file. After a double comma, a stray character or a bracket that does not belong, the following keys and items still appear in the structure view, folding, schema validation and completion.
 - A raw string value with no closing `"""` is reported as an error at its opening quotes, not only at the end of the file.
 - Keys with escape sequences (`"a\"b"`) are compared by their decoded name in duplicate-key checks, JSON Schema validation and completion.
+- The JSON Schema "remove property" fix now appears for `Property 'x' is not allowed` and no longer leaves a stray comma.
+- JSON Schema completion works with the caret on the key of a complete pair.
+- Added properties and completed known keys are quoted when the name cannot be written unquoted (`"my key"`, `"$schema"`).
 - The colour settings preview is valid MAML and colours every key and escape sequence.
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
 
