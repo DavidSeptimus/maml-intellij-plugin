@@ -107,6 +107,15 @@ class MamlCodeStyleSettingsProviderTest : BasePlatformTestCase() {
         assertEquals("do_not_align", mapper.getAccessor("property_alignment")!!.asString)
     }
 
+    // Earlier versions wrote the comment option as a number; such a file still sets it.
+    fun testEditorConfigNumberForTheCommentOption() {
+        val accessor = provider.getPropertyMapper(settings).getAccessor("space_after_comment_hash")!!
+        assertTrue(accessor.setFromString("0"))
+        assertEquals(CommentHashSpaceOptions.ANY.id, settings.getCustomSettings(MamlCodeStyleSettings::class.java).SPACE_AFTER_COMMENT_HASH)
+        assertTrue(accessor.setFromString("exactly_one"))
+        assertEquals("exactly_one", accessor.asString)
+    }
+
     private fun formatSample(type: SettingsType): String {
         val file = myFixture.configureByText("sample.maml", provider.getCodeSample(type)!!)
         WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }

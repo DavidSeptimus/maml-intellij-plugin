@@ -184,12 +184,16 @@ class MamlLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider(
                 arrayOf("do_not_modify", "remove_quotes", "add_quotes")
             )
 
-            "SPACE_AFTER_COMMENT_HASH" -> MagicIntegerConstAccessor(
+            // Earlier versions wrote this one as a number, so a number is still read.
+            "SPACE_AFTER_COMMENT_HASH" -> object : MagicIntegerConstAccessor(
                 codeStyleObject,
                 field,
                 COMMENT_HASH_VALUES,
-                arrayOf("any", "at_least_one", "exactly_one")
-            )
+                COMMENT_HASH_NAMES
+            ) {
+                override fun parseString(string: String): String? =
+                    string.toIntOrNull()?.let { COMMENT_HASH_NAMES.getOrNull(COMMENT_HASH_VALUES.indexOf(it)) } ?: string
+            }
 
             else -> null
         }
@@ -204,6 +208,7 @@ private val KEY_QUOTING_VALUES = MamlCodeStyleSettings.KeyQuotingStyle.entries.m
 
 private val COMMENT_HASH_OPTIONS = CommentHashSpaceOptions.entries.map { MamlBundle.message(it.key) }.toTypedArray()
 private val COMMENT_HASH_VALUES = CommentHashSpaceOptions.entries.map { it.id }.toIntArray()
+private val COMMENT_HASH_NAMES = arrayOf("any", "at_least_one", "exactly_one")
 
 private val INDENT_SAMPLE = """
     {

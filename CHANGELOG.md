@@ -34,7 +34,7 @@
 - New inspections "Unnecessarily quoted key" and "Unnecessary commas" report what the formatter's "Remove quotes when safe" and "Remove commas" options would change, with fixes that make the change in one place. Both are weak warnings, on by default, and Code Cleanup does not apply them.
 - The "Unquoted key that is not an identifier" fix shows a preview.
 - "Remove quotes when safe" leaves a key without its colon quoted.
-- Every tab of the MAML code style has a preview that shows its options. In `.editorconfig`, `ij_maml_space_after_comment_hash` is now written as `any`, `at_least_one` or `exactly_one` instead of a number; a number from an older file is ignored.
+- Every tab of the MAML code style has a preview that shows its options. In `.editorconfig`, `ij_maml_space_after_comment_hash` is now written as `any`, `at_least_one` or `exactly_one` instead of a number; a number from an older file is still read.
 
 ### Fixed
 
