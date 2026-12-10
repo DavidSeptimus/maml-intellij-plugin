@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.json
 
+import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.intellij.psi.PsiElement
@@ -8,13 +9,14 @@ import com.jetbrains.jsonSchema.extension.adapters.JsonObjectValueAdapter
 import com.jetbrains.jsonSchema.extension.adapters.JsonPropertyAdapter
 import com.jetbrains.jsonSchema.extension.adapters.JsonValueAdapter
 
-class MamlJsonPropertyAdapter(private val keyValue: MamlKeyValue) : JsonPropertyAdapter {
+/** A property: [keyValue] with its [key], [com.davidseptimus.maml.lang.psi.MamlPsiUtil.propertyKey]. */
+class MamlJsonPropertyAdapter(private val keyValue: MamlKeyValue, private val key: MamlKey) : JsonPropertyAdapter {
     override fun getName(): String {
-        return keyValue.key.name
+        return key.name
     }
 
     override fun getNameValueAdapter(): JsonValueAdapter {
-        return MamlJsonGenericValueAdapter(keyValue.key)
+        return MamlJsonGenericValueAdapter(key)
     }
 
     override fun getDelegate(): PsiElement = keyValue

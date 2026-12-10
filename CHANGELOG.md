@@ -44,6 +44,7 @@
 
 ### Fixed
 
+- A character that MAML does not allow outside quotes, such as an emoji, `§` or the `+` in `+1`, is now marked across the whole word it is part of: "Invalid value '😂'" or "Invalid key 'a😂'". A value that starts with a number or keyword (`1.2.3`) still reports the missing separator at the stray character. Before, the error sat on the space before it, or for an emoji on nothing visible, with only the mark in the scrollbar. The member around an invalid key still parses, and the key gets no name: rename, Find Usages, duplicate-key checks, schema validation and the structure view skip it. "Wrap in quotes" and "Quote key" fix them.
 - "Expand contents" with "Remove commas" on, and the "Remove commas" intention, keep a comma next to an incomplete entry; without it, a value could join the entry before it. With "Remove commas" on, "Expand contents" also keeps trailing commas when "Keep trailing commas" is on, as Reformat Code does. "Remove commas" is not offered when no comma can go.
 - "Keep blank lines" applies at the top level of the file, between comments and the root value.
 - A syntax error no longer hides the rest of the file. After a double comma, a stray character or a bracket that does not belong, the following keys and items still appear in the structure view, folding, schema validation and completion.

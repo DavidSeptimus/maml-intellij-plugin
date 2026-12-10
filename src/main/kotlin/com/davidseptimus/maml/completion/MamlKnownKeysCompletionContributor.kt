@@ -87,7 +87,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
 
             // Get existing keys in the current object
             val currentObject = position.parentOfType<MamlObject>()
-            val existingKeys = MamlPsiUtil.properties(currentObject).map { it.key.name }.toSet()
+            val existingKeys = MamlPsiUtil.propertyKeys(currentObject).map { it.name }.toSet()
 
             // Get the current key being edited
             val currentKey = position.parentOfType<MamlKey>()

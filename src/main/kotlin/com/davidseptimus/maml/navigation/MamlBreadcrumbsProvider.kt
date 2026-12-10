@@ -17,7 +17,7 @@ class MamlBreadcrumbsProvider : BreadcrumbsProvider {
         element is MamlKeyValue || MamlPsiUtil.isArrayItem(element)
 
     override fun getElementInfo(element: PsiElement): String = when (element) {
-        is MamlKeyValue -> element.key.name.orEmpty()
+        is MamlKeyValue -> element.key?.name ?: element.invalidKey?.text.orEmpty()
         else -> (element.parent as MamlArray).valueList.indexOf(element).toString()
     }
 }

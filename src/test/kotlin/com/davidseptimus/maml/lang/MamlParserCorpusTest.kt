@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.lang
 
+import com.davidseptimus.maml.lang.psi.MamlInvalidKey
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlLiteral
@@ -78,7 +79,7 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
         val lost = SyntaxTraverser.psiTraverser(myFile).filter(LeafPsiElement::class.java)
             .filter { it.elementType == MamlTypes.IDENTIFIER || it.elementType == MamlTypes.STRING }
             .filter { PsiTreeUtil.nextVisibleLeaf(it)?.elementType == MamlTypes.COLON }
-            .filter { it.parent !is MamlKey && it.parent !is MamlLiteral && it.parent !is MamlInvalidValue }
+            .filter { it.parent !is MamlKey && it.parent !is MamlInvalidKey && it.parent !is MamlLiteral && it.parent !is MamlInvalidValue }
             .filter { it.prevSibling is PsiWhiteSpace || it.prevSibling is PsiComment }
             .map { it.text }.toList()
         assertEmpty("words followed by a colon that are not keys", lost)
@@ -106,6 +107,9 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     fun testIdentifierInArray() = doCorpusTest()
 
     fun testIncompleteKeyValue() = doCorpusTest()
+
+    // A word with a character no token takes is one invalid value or invalid key, and every member still parses.
+    fun testInvalidCharacters() = doCorpusTest()
 
     fun testIncompleteKeyValueWithOthers() = doCorpusTest()
 

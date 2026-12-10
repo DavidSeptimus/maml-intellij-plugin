@@ -71,9 +71,18 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
         assertText("{a: [1, \"say \\\"hi\\\"\", null]}")
     }
 
+    // A word with a stray character parses with no error element, as an invalid value, and still falls back to null.
+    fun testInvalidWordFallsBackToNull() {
+        configure("{a: [1]}")
+        val array = PsiTreeUtil.findChildOfType(myFixture.file, MamlArray::class.java)!!
+        write { MamlJsonSyntaxAdapter.addArrayItem(array, "+1") }
+        assertEquals("n: null", MamlJsonSyntaxAdapter.createProperty("n", "a.b", project).text)
+        assertText("{a: [1, null]}")
+    }
+
     fun testRemoveBeforeACommaThatEndsTheLine() {
         configure("{\n  a: 1, extra: 2,\n  b: 3\n}")
-        val extra = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).first { it.key.name == "extra" }
+        val extra = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).first { it.key!!.name == "extra" }
         write { MamlJsonSyntaxAdapter.removeProperty(extra) }
         assertText("{\n  a: 1,\n  b: 3\n}")
     }
@@ -81,7 +90,7 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
     // A stray bracket before the property is an entry of the object, not its bracket.
     fun testRemoveAfterAStrayBracket() {
         configure("{ a: 1 ] b: 2 }")
-        val b = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).first { it.key.name == "b" }
+        val b = PsiTreeUtil.findChildrenOfType(myFixture.file, MamlKeyValue::class.java).first { it.key!!.name == "b" }
         write { MamlJsonSyntaxAdapter.removeProperty(b) }
         assertText("{ a: 1 ]}")
     }

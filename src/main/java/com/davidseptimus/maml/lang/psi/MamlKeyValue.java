@@ -7,7 +7,10 @@ import com.intellij.psi.PsiElement;
 
 public interface MamlKeyValue extends PsiElement {
 
-  @NotNull
+  @Nullable
+  MamlInvalidKey getInvalidKey();
+
+  @Nullable
   MamlKey getKey();
 
   @Nullable

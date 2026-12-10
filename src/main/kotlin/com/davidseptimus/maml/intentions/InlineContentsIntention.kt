@@ -54,7 +54,7 @@ class InlineContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement
             is MamlArray -> Bracketed("[", "]", spaceInArray, container.valueList.map(::value))
             is MamlObject -> Bracketed(
                 "{", "}", spaceInObject,
-                container.keyValueList.map { kv -> "${kv.key.text}: ${kv.value?.let(::value).orEmpty()}" },
+                container.keyValueList.map { kv -> "${(kv.key ?: kv.invalidKey)?.text.orEmpty()}: ${kv.value?.let(::value).orEmpty()}" },
             )
             else -> return container.text
         }

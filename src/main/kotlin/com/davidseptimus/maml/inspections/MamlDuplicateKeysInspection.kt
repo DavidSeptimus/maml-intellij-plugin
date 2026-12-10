@@ -40,9 +40,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     }
 
     private fun checkForDuplicateKeys(obj: MamlObject, holder: ProblemsHolder) {
-        val keyValues = MamlPsiUtil.properties(obj)
-
-        val keyGroups = keyValues.filter { it.key.isNameKnown }.groupBy { it.key.name }
+        val keyGroups = MamlPsiUtil.propertyKeys(obj).filter { it.isNameKnown }.groupBy { it.name }
 
         // Report duplicates
         for ((keyName, duplicates) in keyGroups) {
@@ -50,7 +48,7 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
                 // All occurrences after the first are duplicates
                 for (duplicate in duplicates.drop(1)) {
                     holder.registerProblem(
-                        duplicate.key,
+                        duplicate,
                         MamlBundle.message("inspection.duplicate.keys.message", MamlStringUtil.escape(keyName)),
                         RenameKeyQuickFix(),
                         NavigateToDuplicatesQuickFix(),
@@ -100,6 +98,6 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     private companion object {
         /** The keys of the properties in [key]'s object, [key] included. */
         fun siblingKeys(key: MamlKey): List<MamlKey> =
-            MamlPsiUtil.properties(key.parent?.parent as? MamlObject).map { it.key }
+            MamlPsiUtil.propertyKeys(key.parent?.parent as? MamlObject)
     }
 }

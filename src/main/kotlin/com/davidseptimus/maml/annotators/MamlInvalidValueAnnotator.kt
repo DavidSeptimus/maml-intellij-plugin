@@ -2,6 +2,7 @@ package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlIdentifierLiteral
+import com.davidseptimus.maml.lang.psi.MamlInvalidKey
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
@@ -20,6 +21,7 @@ import com.intellij.psi.PsiElement
  * - Unterminated strings (e.g., "hello without closing quote), in a value or a key
  * - Unterminated raw strings (e.g., """hello with no closing triple quote)
  * - Invalid identifiers in value positions
+ * - Words with a character no token takes (e.g., 😂, +1 or a😂b), as a value or as a key
  */
 class MamlInvalidValueAnnotator : Annotator, DumbAware {
 
@@ -31,6 +33,20 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
             return
         }
         when {
+            element is MamlInvalidKey -> {
+                holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.key.characters", element.text))
+                    .range(element.textRange)
+                    .withFix(MamlQuoteInvalidKeyQuickFix(element))
+                    .create()
+            }
+
+            element is MamlInvalidValue && MamlPsiUtil.isInvalidWord(element) -> {
+                holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.characters", element.text))
+                    .range(element.textRange)
+                    .withFix(MamlWrapInQuotesQuickFix(element))
+                    .create()
+            }
+
             element is MamlIdentifierLiteral -> {
                 val text = element.text
                 val keyword = KEYWORDS.firstOrNull { it.startsWith(text, ignoreCase = true) }

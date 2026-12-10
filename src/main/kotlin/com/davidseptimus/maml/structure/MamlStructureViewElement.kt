@@ -46,7 +46,7 @@ class MamlStructureViewElement(
     override fun getAlphaSortKey(): String = when {
         // Zero-padded so that alphabetical sorting keeps array order (2 before 10).
         arrayIndex >= 0 -> String.format(Locale.ROOT, "%010d", arrayIndex)
-        element is MamlKeyValue -> MamlStringUtil.escape(element.key.name)
+        element is MamlKeyValue -> MamlStringUtil.escape(element.key?.name.orEmpty())
         else -> navigatable?.name ?: ""
     }
 
@@ -86,13 +86,13 @@ class MamlStructureViewElement(
  */
 internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
     is MamlObject -> MamlPsiUtil.properties(container).isNotEmpty()
-    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any(MamlPsiUtil::hasColon)
+    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any { MamlPsiUtil.propertyKey(it) != null }
     else -> false
 }
 
 private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPresentation {
     // Escaped so that keys with \n or \t stay on one row.
-    override fun getPresentableText(): String = MamlStringUtil.escape(keyValue.key.name)
+    override fun getPresentableText(): String = MamlStringUtil.escape(keyValue.key?.name.orEmpty())
 
     override fun getLocationString(): String? {
         val value = keyValue.value ?: return null

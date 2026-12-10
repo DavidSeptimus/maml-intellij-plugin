@@ -23,6 +23,10 @@ public class MamlVisitor extends PsiElementVisitor {
     visitLiteral(o);
   }
 
+  public void visitInvalidKey(@NotNull MamlInvalidKey o) {
+    visitPsiElement(o);
+  }
+
   public void visitInvalidValue(@NotNull MamlInvalidValue o) {
     visitValue(o);
   }

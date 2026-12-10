@@ -41,6 +41,23 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
         }
     }
 
+    // An invalid key has no name, so its member is not listed, as a key without its colon is not.
+    fun testInvalidKeyIsNotListed() {
+        configure("{ 😂: 1, a😂: { b: 2 }, c: 3 }")
+        myFixture.testStructureView { view ->
+            PlatformTestUtil.expandAll(view.tree)
+            PlatformTestUtil.assertTreeEqual(view.tree, "-test.maml\n c")
+        }
+    }
+
+    fun testArrayWithOnlyInvalidKeysIsNotListed() {
+        configure("{ list: [[{ 😂: 1 }]] }")
+        myFixture.testStructureView { view ->
+            PlatformTestUtil.expandAll(view.tree)
+            PlatformTestUtil.assertTreeEqual(view.tree, "-test.maml\n list")
+        }
+    }
+
     private fun render(element: TreeElement, depth: Int = 0, out: StringBuilder = StringBuilder()): String {
         val presentation = element.presentation
         val location = presentation.locationString?.let { " ($it)" } ?: ""

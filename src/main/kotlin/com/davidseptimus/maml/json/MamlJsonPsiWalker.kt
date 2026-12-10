@@ -38,9 +38,9 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     /**
      * Each pair adds its key's step once, as the walk passes from its key or value up to the pair,
      * or at the pair itself when the walk starts there. The step for [element]'s own pair or array
-     * slot is added only with [forceLastTransition].
+     * slot is added only with [forceLastTransition]. Null under an invalid key, which has no name to step by.
      */
-    override fun findPosition(element: PsiElement, forceLastTransition: Boolean): JsonPointerPosition {
+    override fun findPosition(element: PsiElement, forceLastTransition: Boolean): JsonPointerPosition? {
         val position = JsonPointerPosition()
         var current: PsiElement = element
 
@@ -48,8 +48,8 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
             val parent = current.parent ?: break
             val addStep = current != element || forceLastTransition
             when {
-                parent is MamlKeyValue -> if (addStep) position.addPrecedingStep(parent.key.name)
-                current is MamlKeyValue -> if (current == element && forceLastTransition) position.addPrecedingStep(current.key.name)
+                parent is MamlKeyValue -> if (addStep) position.addPrecedingStep(parent.key?.name ?: return null)
+                current is MamlKeyValue -> if (current == element && forceLastTransition) position.addPrecedingStep(current.key?.name ?: return null)
                 current is MamlValue && parent is MamlArray ->
                     if (addStep) position.addPrecedingStep(parent.valueList.indexOf(current))
             }
@@ -61,15 +61,16 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
     override fun getPropertyNamesOfParentObject(originalPosition: PsiElement, computedPosition: PsiElement?): Set<String> {
         val obj = originalPosition.parentOfType<MamlObject>() ?: return emptySet()
-        return MamlPsiUtil.properties(obj).mapNotNullTo(HashSet()) { kv ->
-            kv.key.name
-        }
+        return MamlPsiUtil.propertyKeys(obj).mapTo(HashSet()) { it.name }
     }
 
-    /** No adapter inside a key typed without its colon yet: the pair around it is a different property. */
+    /**
+     * No adapter inside a key typed without its colon yet, whose pair is a different property, or inside a pair with
+     * an invalid key, which has no name.
+     */
     override fun getParentPropertyAdapter(element: PsiElement): JsonPropertyAdapter? {
         val property = element.parentOfType<MamlKeyValue>(true) ?: return null
-        return if (MamlPsiUtil.hasColon(property)) MamlJsonPropertyAdapter(property) else null
+        return MamlPsiUtil.propertyKey(property)?.let { MamlJsonPropertyAdapter(property, it) }
     }
 
     override fun isTopJsonElement(element: PsiElement): Boolean = element is MamlFile
@@ -108,7 +109,8 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun escapeInvalidIdentifier(identifier: String): String = "\"" + MamlStringUtil.escape(identifier) + "\""
 
     override fun isQuotedString(element: PsiElement): Boolean =
-        element is MamlStringLiteral || element is MamlRawStringLiteral || element is MamlInvalidValue ||
+        element is MamlStringLiteral || element is MamlRawStringLiteral ||
+            element is MamlInvalidValue && !MamlPsiUtil.isInvalidWord(element) ||
             element is MamlKey && element.isQuoted
 
     override fun getSyntaxAdapter(project: Project): JsonLikeSyntaxAdapter = MamlJsonSyntaxAdapter

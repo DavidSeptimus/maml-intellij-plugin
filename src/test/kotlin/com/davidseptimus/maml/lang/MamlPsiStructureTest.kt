@@ -53,7 +53,7 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         val file = parse("{ key: \"value\" }")
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        assertEquals(listOf("key"), obj?.keyValueList?.map { it.key.name })
+        assertEquals(listOf("key"), obj?.keyValueList?.map { it.key!!.name })
     }
 
     fun testObjectContainsKeyValueChildren() {

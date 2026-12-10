@@ -14,7 +14,8 @@ import com.intellij.psi.util.PsiTreeUtil
 object MamlElementFactory {
 
     /** The key spelled [text], which may be quoted. */
-    fun createKey(project: Project, text: String): MamlKey = createKeyValue(project, text, "null").key
+    fun createKey(project: Project, text: String): MamlKey =
+        createKeyValue(project, text, "null").key ?: throw IllegalStateException("Not a key: $text")
 
     /** The key value `keyText: valueText`. */
     fun createKeyValue(project: Project, keyText: String, valueText: String): MamlKeyValue =

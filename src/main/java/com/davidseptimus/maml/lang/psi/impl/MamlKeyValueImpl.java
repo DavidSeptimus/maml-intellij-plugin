@@ -28,9 +28,15 @@ public class MamlKeyValueImpl extends ASTWrapperPsiElement implements MamlKeyVal
   }
 
   @Override
-  @NotNull
+  @Nullable
+  public MamlInvalidKey getInvalidKey() {
+    return findChildByClass(MamlInvalidKey.class);
+  }
+
+  @Override
+  @Nullable
   public MamlKey getKey() {
-    return findNotNullChildByClass(MamlKey.class);
+    return findChildByClass(MamlKey.class);
   }
 
   @Override

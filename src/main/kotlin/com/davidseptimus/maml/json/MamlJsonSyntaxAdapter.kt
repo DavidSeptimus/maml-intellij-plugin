@@ -43,8 +43,10 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
             value
         }
 
-    private fun hasErrors(element: PsiElement): Boolean =
-        PsiTreeUtil.findChildOfType(element.containingFile, PsiErrorElement::class.java) != null
+    /** Whether the text [element] was made from has a syntax error, an invalid key or an invalid value. */
+    private fun hasErrors(element: PsiElement): Boolean = PsiTreeUtil.findChildOfAnyType(
+        element.containingFile, PsiErrorElement::class.java, MamlInvalidKey::class.java, MamlInvalidValue::class.java,
+    ) != null
 
     override fun createEmptyArray(project: Project, preferInline: Boolean): PsiElement =
         MamlElementFactory.createValue(project, "[]")!!
