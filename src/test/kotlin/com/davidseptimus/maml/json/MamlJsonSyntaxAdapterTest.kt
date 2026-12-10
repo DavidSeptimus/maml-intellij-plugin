@@ -91,6 +91,13 @@ class MamlJsonSyntaxAdapterTest : MamlCodeInsightTestCase() {
         assertText("{inner: {n: 0}}")
     }
 
+    fun testRemoveOnlyPropertyKeepsACommentOnItsOwnLine() {
+        configure("{\n  # note\n  a: 1\n}")
+        val a = PsiTreeUtil.findChildOfType(myFixture.file, MamlKeyValue::class.java)!!
+        write { MamlJsonSyntaxAdapter.removeProperty(a) }
+        assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.startsWith("{\n"))
+    }
+
     fun testCreatePropertyEscapesAQuotedStringValue() {
         configure("{}")
         val pair = MamlJsonSyntaxAdapter.createProperty("p", "\"a\"b\\c\"", project) as MamlKeyValue

@@ -247,9 +247,13 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
     private fun List<PsiWhiteSpace>.deleteAll() = forEach { if (it.isValid) it.delete() }
 
-    /** Whitespace that ends a line comment stays, or the closing bracket would join the comment. */
+    /**
+     * Whitespace next to a comment stays: after a line comment it keeps the closing bracket off the
+     * comment, and before one it keeps the comment on its own line.
+     */
     private fun deleteWhitespaceIn(container: PsiElement) {
-        container.firstChild.siblings().filterIsInstance<PsiWhiteSpace>().filter { it.prevSibling !is PsiComment }.toList()
+        container.firstChild.siblings().filterIsInstance<PsiWhiteSpace>()
+            .filter { it.prevSibling !is PsiComment && it.nextSibling !is PsiComment }.toList()
             .forEach { it.delete() }
     }
 

@@ -33,6 +33,15 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEmpty(completionVariants())
     }
 
+    fun testBooleanValuesAreOfferedOnce() {
+        bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
+        configure("{ flag: <caret> }")
+        val variants = completionVariants()
+        assertEquals(variants.toString(), 1, variants.count { it == "true" })
+        assertEquals(variants.toString(), 1, variants.count { it == "false" })
+        assertContainsElements(variants, "null")
+    }
+
     fun testPropertyNamesMixWithKnownKeys() {
         bindSchema("""{ "properties": { "color": {}, "count": {}, "name": {} } }""")
         configure("{\n  inner: { other: 1 }\n  <caret>\n}")

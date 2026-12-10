@@ -24,8 +24,9 @@ import com.jetbrains.jsonSchema.impl.tree.JsonSchemaNodeExpansionRequest
  *
  * - The platform builds string values from decoded text and inserts names and values verbatim
  *   inside a quoted string. MAML escapes them (not in a raw string, which has no escapes).
- * - Keyword and known-key suggestions still mix in. At a key, a known key the schema already
- *   offers is dropped, and so is one that no schema resolved for the object allows.
+ * - Keyword and known-key suggestions still mix in, except one the schema already offers (such as
+ *   `true` for a boolean). At a key, a known key that no schema resolved for the object allows is
+ *   dropped too.
  */
 class MamlJsonSchemaCompletionContributor : CompletionContributor() {
     override fun fillCompletionVariants(parameters: CompletionParameters, result: CompletionResultSet) {
@@ -44,15 +45,14 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
         }
         val offered = variants.map { MamlLookupElement(it, escape) }
         result.addAllElements(offered)
-        if (!atKey) return
+        if (!atKey && offered.isEmpty()) return
 
         val offeredNames = offered.mapTo(HashSet()) { it.lookupString.removeSurrounding("\"") }
-        val objectSchemas = objectSchemas(schema, checkable!!, position)
+        val objectSchemas = if (atKey) objectSchemas(schema, checkable!!, position) else emptyList()
         result.runRemainingContributors(parameters) { other ->
             val name = other.lookupElement.lookupString.removeSurrounding("\"")
-            if (name !in offeredNames && (objectSchemas.isEmpty() || objectSchemas.any { it.allowsProperty(MamlStringUtil.unescape(name)) })) {
-                result.passResult(other)
-            }
+            val allowed = !atKey || objectSchemas.isEmpty() || objectSchemas.any { it.allowsProperty(MamlStringUtil.unescape(name)) }
+            if (name !in offeredNames && allowed) result.passResult(other)
         }
     }
 

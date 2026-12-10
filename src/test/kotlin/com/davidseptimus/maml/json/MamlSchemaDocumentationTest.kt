@@ -15,7 +15,8 @@ class MamlSchemaDocumentationTest : MamlJsonSchemaTestCase() {
               "type": "object",
               "properties": {
                 "color": { "description": "The fill colour.", "enum": ["red", "green"] },
-                "size": { "description": "Edge length in pixels.", "type": "integer" }
+                "size": { "description": "Edge length in pixels.", "type": "integer" },
+                "outer": { "description": "The outer box.", "type": "object" }
               }
             }
             """.trimIndent()
@@ -43,6 +44,11 @@ class MamlSchemaDocumentationTest : MamlJsonSchemaTestCase() {
 
     fun testNoSchemaDocOnAComment() {
         assertFalse(docAtCaret("{\n  size: 1 # a co<caret>mment\n}").orEmpty().contains("Edge length in pixels."))
+    }
+
+    fun testNoSchemaDocOnPunctuationOrWhitespace() {
+        assertFalse(docAtCaret("{ outer: <caret>{ a: 1 } }").orEmpty().contains("The outer box."))
+        assertFalse(docAtCaret("{ outer: { a: 1,<caret>  b: 2 } }").orEmpty().contains("The outer box."))
     }
 
     fun testNoSchemaDocWithoutSchema() {

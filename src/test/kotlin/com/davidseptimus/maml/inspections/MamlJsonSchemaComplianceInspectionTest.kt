@@ -188,7 +188,7 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         bindSchema("""{ "type": "object", "additionalProperties": false }""")
         configure("{\n  ex<caret>tra: 2 # note\n}")
         launchPlatformFix(removeFix("extra"))
-        myFixture.checkResult("{ # note\n}")
+        myFixture.checkResult("{\n  # note\n}")
     }
 
     fun testRemoveLastPropertyKeepsCommentOfThePreviousOne() {

@@ -14,7 +14,7 @@
 - Two entries on the same line with no comma between them (`{ a: 1 b: 2 }`) are now a syntax error from the parser, so every feature sees it, not only the editor's highlighting. The "Insert comma" and "Break items onto separate lines" fixes are offered on that error.
 - Each syntax error is reported once, with a message that names the expected token (`':' expected, got '}'`). Before, most appeared twice, once in reworded form.
 - JSON Schema completion is the platform's own: nested properties, deprecated-property strikeout and default values on insert now work as in JSON and YAML. Keyword and known-key suggestions still appear next to schema suggestions; a known key the schema already offers, or does not allow, is left out.
-- JSON Schema quick fixes are the platform's: "Add missing properties" adds every missing property at once, and "Adjust spelling", "Replace with allowed value" and "Remove duplicated items" are now offered. The MAML-specific "Add required property" and "Remove disallowed property" fixes are gone.
+- JSON Schema quick fixes are the platform's: "Add missing properties" adds every missing property at once, and "Adjust spelling", "Replace with allowed value" and "Remove duplicated items" are now offered. The MAML-specific "Add required property" and "Remove disallowed property" fixes are gone. Like the platform's fix in JSON and YAML, "Add missing properties" reformats the whole file before it adds them.
 - Quick documentation from a JSON Schema works on values as well as keys.
 
 ### Fixed
