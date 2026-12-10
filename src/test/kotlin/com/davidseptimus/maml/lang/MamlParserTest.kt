@@ -498,6 +498,18 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals("[ { a: { b: 1 ]", array.text)
     }
 
+    // Two extra closers in one object, and an extra closer followed by a missing one: the closers after the
+    // first still close every open container in order, so it is a stray and the members stay in place.
+    fun testSeveralStrayClosersNearEachOther() {
+        val twice = parse("[ { a: [1]] b: [2]] c: 3 } ]")
+        val obj = PsiTreeUtil.findChildOfType(twice, MamlObject::class.java)!!
+        assertEquals(listOf("a", "b", "c"), MamlPsiUtil.properties(obj.members).map { it.key.text })
+
+        val missing = parse("{ list: [ { a: 1 ] b: [ 2 } ] }")
+        val inner = PsiTreeUtil.findChildOfType(missing, MamlItems::class.java)!!.valueList.single()
+        assertEquals(listOf("a", "b"), PsiTreeUtil.findChildrenOfType(inner, MamlKeyValue::class.java).map { it.key.text })
+    }
+
     // Many extra closers in a large array: each check skips whole sibling objects, and every member survives.
     fun testManyStrayClosersInALargeArray() {
         val text = buildString {
