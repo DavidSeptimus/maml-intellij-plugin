@@ -37,6 +37,9 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
     override val isUnterminated: Boolean
         get() = node.firstChildNode?.elementType == MamlTypes.UNTERMINATED_STRING
 
+    override val isNameKnown: Boolean
+        get() = !isUnterminated && (!isQuoted || MamlStringUtil.quotedStringValue(text) != null)
+
     override fun setName(name: String): MamlNamedElement {
         // A key is a single token: STRING, UNTERMINATED_STRING, or one of MamlIdentifiers.UNQUOTED_KEY_TOKENS
         val keyNode = node.firstChildNode
@@ -45,8 +48,7 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
         if (isUnterminated) {
             throw IncorrectOperationException(MamlBundle.message("refactoring.rename.unterminated.key"))
         }
-        // The decoded name keeps an invalid escape as written; writing it back would escape its backslash.
-        if (isQuoted && MamlStringUtil.quotedStringValue(keyNode.text) == null) {
+        if (!isNameKnown) {
             throw IncorrectOperationException(MamlBundle.message("refactoring.rename.invalid.escape"))
         }
 
@@ -69,10 +71,10 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
 
     override fun getUseScope(): SearchScope = LocalSearchScope(containingFile)
 
-    // A key with no closing quote runs to the end of the line, so it refers to nothing and is never a rename
-    // usage of a key with the same name (its setName refuses).
+    // A key whose name is not known refers to nothing and is never a rename usage of a key with the same
+    // name (its setName refuses).
     override fun getReference(): PsiReference? {
-        if (isUnterminated) return null
+        if (!isNameKnown) return null
         return MamlKeyReference(this as MamlKey)
     }
 

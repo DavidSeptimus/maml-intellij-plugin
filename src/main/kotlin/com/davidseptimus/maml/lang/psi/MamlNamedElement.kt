@@ -23,4 +23,10 @@ interface MamlNamedElement : PsiNameIdentifierOwner {
 
     /** Whether the key is a quoted string with no closing quote, which runs to the end of its line. */
     val isUnterminated: Boolean
+
+    /**
+     * Whether [getName] is the key's name: false for an unterminated key and for one with an invalid escape
+     * sequence, whose name keeps the escape as written. Rename and Find Usages skip such a key.
+     */
+    val isNameKnown: Boolean
 }

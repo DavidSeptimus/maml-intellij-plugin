@@ -36,10 +36,10 @@
 - The "Unquoted key that is not an identifier" fix shows a preview.
 - "Remove quotes when safe" leaves a key without its colon quoted.
 - Every tab of the MAML code style has a preview that shows its options. In `.editorconfig`, `ij_maml_space_after_comment_hash` is now written as `any`, `at_least_one` or `exactly_one` instead of a number; a number from an older file is still read.
-- A file without a value is now an error ("Value expected"), as the MAML spec and the other MAML parsers require. That includes an empty file, a file of blank lines, and a file of comments only. The error is a small mark after the last comment, or at the start of the file, and it goes away when you type a value.
+- A file without a value is now an error ("Value expected"), as the MAML spec and the other MAML parsers require. That includes an empty file, a file of blank lines, and a file of comments only. The error is a small mark at the end of the last comment, or on the first line when there is no comment. It goes away when you type a value.
 - Hex digits in a `\u{...}` escape must be uppercase: `\u{263A}` is valid and `\u{263a}` is now an error, as in the other MAML parsers. The "Use uppercase hex digits" fix rewrites the escape. Key names, duplicate-key checks and JSON Schema validation keep it as written instead of decoding it, and "Convert to multiline string" is not offered on a string that has one.
 - Folding of `\u{...}` escapes stops at an invalid escape, which stays visible. Before, a fold over `\u{1F600}\u{GG}` showed only the valid character and hid the invalid escape.
-- Rename refuses a quoted key with an invalid escape sequence. Before, the new name turned the escape into a literal backslash.
+- A quoted key with an invalid escape sequence has no name that rename and Find Usages can use. Renaming it is refused, and renaming another key leaves it alone. Before, the new name turned the escape into a literal backslash.
 
 ### Fixed
 

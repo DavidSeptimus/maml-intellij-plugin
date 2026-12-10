@@ -156,14 +156,14 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return closingBraceIndex + 1
         }
 
-        if (!hexDigits.all(MamlStringUtil::isEscapeHexDigit)) {
-            val lowercase = hexDigits.all { it in 'a'..'f' || MamlStringUtil.isEscapeHexDigit(it) }
-            val message = if (lowercase) "annotator.invalid.escape.unicode.lowercase.hex" else "annotator.invalid.escape.unicode.invalid.hex"
-            val annotation = holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message(message, hexDigits))
+        if (!hexDigits.all { it in 'a'..'f' || MamlStringUtil.isEscapeHexDigit(it) }) {
+            holder.newAnnotation(
+                HighlightSeverity.ERROR,
+                MamlBundle.message("annotator.invalid.escape.unicode.invalid.hex", hexDigits)
+            )
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
-            if (lowercase && MamlStringUtil.unicodeEscapeAt("\\u{${hexDigits.uppercase()}}", 0) != null) annotation.withFix(MamlUppercaseHexQuickFix(element, hexRange.shiftRight(contentStartOffset - element.textRange.startOffset)))
-            annotation.create()
+                .create()
             return closingBraceIndex + 1
         }
 
@@ -194,7 +194,18 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return closingBraceIndex + 1
         }
 
-        // Valid unicode scalar
+        // Checked last, so the fix leaves a valid escape
+        if (!hexDigits.all(MamlStringUtil::isEscapeHexDigit)) {
+            holder.newAnnotation(
+                HighlightSeverity.ERROR,
+                MamlBundle.message("annotator.invalid.escape.unicode.lowercase.hex", hexDigits)
+            )
+                .range(TextRange(startOffset, endOffset))
+                .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
+                .withFix(MamlUppercaseHexQuickFix(element, hexRange.shiftRight(contentStartOffset - element.textRange.startOffset)))
+                .create()
+        }
+
         return closingBraceIndex + 1
     }
 }

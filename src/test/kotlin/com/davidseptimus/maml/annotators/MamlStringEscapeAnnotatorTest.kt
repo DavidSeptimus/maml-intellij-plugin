@@ -136,9 +136,11 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkResult("""{ "\u{1F4A9}": 1 }""")
     }
 
-    // Uppercase, it is still a surrogate, so the fix would not fix it.
-    fun testNoUppercaseHexQuickFixWhenTheEscapeStaysInvalid() {
-        myFixture.configureByText("test.maml", """{ key: "\u{d<caret>800}" }""")
+    // Uppercase, it is still a surrogate, so that is the error to fix first.
+    fun testLowercaseSurrogateIsReportedAsASurrogate() {
+        val text = """{ key: "<error descr="Invalid escape sequence: '\u{d800}' (surrogate code point)">\u{d<caret>800}</error>" }"""
+        myFixture.configureByText("test.maml", text)
+        myFixture.checkHighlighting()
         assertEmpty(myFixture.filterAvailableIntentions(FIX))
     }
 

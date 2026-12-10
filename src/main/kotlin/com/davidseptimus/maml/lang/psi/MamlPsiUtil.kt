@@ -74,13 +74,15 @@ object MamlPsiUtil {
 
     /** Whether [a] and [b] are keys at the same [structuralPath] in the same file. */
     fun isAtSamePath(a: MamlKey, b: MamlKey): Boolean =
-        a.name == b.name && a.containingFile == b.containingFile && structuralPath(a)?.equals(structuralPath(b)) == true
+        a.name == b.name && a.isNameKnown && b.isNameKnown && a.containingFile == b.containingFile &&
+            structuralPath(a)?.equals(structuralPath(b)) == true
 
     /** The keys other than [key] at its [structuralPath] in its file: what rename and Find Usages change and find. */
     fun keysAtSamePath(key: MamlKey): List<MamlKey> {
+        if (!key.isNameKnown) return emptyList()
         val path = structuralPath(key) ?: return emptyList()
         return PsiTreeUtil.findChildrenOfType(key.containingFile, MamlKey::class.java)
-            .filter { it != key && it.name == key.name && structuralPath(it) == path }
+            .filter { it != key && it.name == key.name && it.isNameKnown && structuralPath(it) == path }
     }
 
     fun container(element: PsiElement?): MamlContainer? = PsiTreeUtil.getParentOfType(element, MamlContainer::class.java)
