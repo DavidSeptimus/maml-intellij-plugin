@@ -45,7 +45,8 @@ invalid_value ::= IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRI
 // element, so a broken one keeps its recovery instead of failing the object. Recovery stops at the
 // object's own closer and at a closer of an enclosing container, never at a stray one, which it skips.
 // <<enterObject>> and <<exitObject>> keep the stack of open containers; after the pin both always run.
-// <<closesEnclosingArray>> looks ahead to tell an enclosing array's ']' from a stray one.
+// <<closesEnclosingArray>> and <<closesEnclosingObject>> look ahead to tell an enclosing container's
+// closer from a stray one.
 
 object ::= LBRACE <<enterObject>> members? <<exitObject>> RBRACE {
   pin=1

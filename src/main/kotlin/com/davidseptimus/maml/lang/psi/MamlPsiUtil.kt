@@ -8,7 +8,6 @@ import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.psi.util.elementType
 
 object MamlPsiUtil {
     fun hasElementType(node: ASTNode, type: IElementType): Boolean =
@@ -62,6 +61,4 @@ object MamlPsiUtil {
     fun withoutReformatting(context: PsiElement, edit: () -> Unit) {
         CodeStyleManager.getInstance(context.project).performActionWithFormatterDisabled(edit)
     }
-
-
 }

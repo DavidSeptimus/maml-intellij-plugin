@@ -451,7 +451,7 @@ class MamlParserTest : MamlParsingTestCase() {
         val keyValue = PsiTreeUtil.findChildOfType(file, MamlKeyValue::class.java)!!
         assertEquals("[1, 2]", keyValue.value?.text)
         assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlItems::class.java)!!.valueList.size)
-        assertNull(PsiTreeUtil.getChildOfType(file, PsiErrorElement::class.java))
+        assertEquals(listOf("':' expected, got '['"), errorsIn(file).map { it.errorDescription })
     }
 
     fun testMissingColonDoesNotTakeAKeyOrTheNextLine() {
@@ -476,7 +476,7 @@ class MamlParserTest : MamlParsingTestCase() {
     fun testStrayCloserInNestedContainerKeepsTheMembersAfterIt() {
         val file = parse("[\n  {\n    tags: [1, 2]]\n    name: \"x\"\n  }\n]")
         assertEquals(listOf("tags", "name"), memberKeys(file))
-        assertNull(PsiTreeUtil.getChildOfType(file, PsiErrorElement::class.java))
+        assertEquals(listOf("',' or '}' expected, got ']'"), errorsIn(file).map { it.errorDescription })
 
         val array = parse("{ a: [1, {b: 2}}, 3], c: 1 }")
         assertEquals(listOf("a", "b", "c"), memberKeys(array))
@@ -487,6 +487,26 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("list", "a", "b"), memberKeys(closing))
         val outer = PsiTreeUtil.findChildOfType(closing, MamlObject::class.java)!!
         assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer.members).map { it.key.text })
+    }
+
+    // A closer is judged once, by the innermost container that meets it. Here it closes the array, so the
+    // outer object ends there too, instead of skipping the ']' and taking c as its member.
+    fun testStrayCloserIsJudgedOnceForEveryLevel() {
+        val file = parse("[ { a: { b: 1 ] c: 2 } ]")
+        assertEquals(listOf("a", "b"), memberKeys(file))
+        val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
+        assertEquals("[ { a: { b: 1 ]", array.text)
+    }
+
+    // Many extra closers in a large array: each check skips whole sibling objects, and every member survives.
+    fun testManyStrayClosersInALargeArray() {
+        val text = buildString {
+            append("[\n")
+            for (i in 1..3000) append("  { tags: [$i]] name: \"n$i\" }\n")
+            append("]\n")
+        }
+        val file = parse(text)
+        assertEquals(6000, memberKeys(file).size)
     }
 
     fun testWordsOfAnUnquotedUrlAreNotKeys() {
