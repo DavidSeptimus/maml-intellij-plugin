@@ -6,6 +6,7 @@ import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.paths.WebReference
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.ElementManipulators
@@ -15,7 +16,8 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.elementType
 
 /**
- * Annotator that highlights URLs and resolved file paths in string values and comments.
+ * Annotator that highlights URLs and resolved file paths in string values, following their references, and URLs
+ * in comments.
  */
 class MamlReferenceAnnotator : Annotator, DumbAware {
 
@@ -32,13 +34,11 @@ class MamlReferenceAnnotator : Annotator, DumbAware {
         val type = element.firstChild.elementType
         if (type != MamlTypes.STRING && type != MamlTypes.MULTILINE_STRING) return
 
-        val range = ElementManipulators.getValueTextRange(element)
-        val content = range.substring(element.text)
-        val contentRange = range.shiftRight(element.textRange.startOffset)
+        val references = element.references
+        val contentRange = ElementManipulators.getValueTextRange(element).shiftRight(element.textRange.startOffset)
         when {
-            content.startsWith("http://") || content.startsWith("https://") || content.startsWith("file://") ->
-                highlightAsUrl(holder, contentRange)
-            element.references.filterIsInstance<FileReference>().lastOrNull()?.multiResolve(false)?.isNotEmpty() == true ->
+            references.any { it is WebReference } -> highlightAsUrl(holder, contentRange)
+            references.filterIsInstance<FileReference>().lastOrNull()?.multiResolve(false)?.isNotEmpty() == true ->
                 highlightAsFilePath(holder, contentRange)
         }
     }

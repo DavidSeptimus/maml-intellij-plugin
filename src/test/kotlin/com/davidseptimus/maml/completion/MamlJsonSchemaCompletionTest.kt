@@ -39,6 +39,17 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEquals("{ color: \"red\" }", myFixture.editor.document.text)
     }
 
+    // The whole text before the caret is the prefix, not the last path segment or word, so it is replaced whole.
+    fun testValueWithSlashOrSpaceCompletesInsideQuotes() {
+        bindSchema("""{ "properties": { "type": { "enum": ["text/plain", "text/html", "my value"] } } }""")
+        configure("{ type: \"text/pl<caret>\" }")
+        myFixture.completeBasic()
+        assertEquals("{ type: \"text/plain\" }", myFixture.editor.document.text)
+        configure("{ type: \"my v<caret>\" }")
+        myFixture.completeBasic()
+        assertEquals("{ type: \"my value\" }", myFixture.editor.document.text)
+    }
+
     fun testBooleanValuesAreOfferedOnce() {
         bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
         configure("{ flag: <caret> }")

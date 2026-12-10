@@ -59,6 +59,16 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         }
     }
 
+    // The new path replaces the drive too, so a drive written in another case is not repeated.
+    fun testRebindingAnAbsolutePathReplacesTheDrive() {
+        val target = myFixture.addFileToProject("sub/config.json", "{}")
+        configure("{ p: \"c:/sub/config.json\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            value().references.filterIsInstance<FileReference>().last().bindToElement(target)
+        }
+        assertEquals("{ p: \"${target.virtualFile.path}\" }", myFixture.editor.document.text)
+    }
+
     fun testFileCompletionOfAName() {
         myFixture.addFileToProject("config.json", "{}")
         myFixture.addFileToProject("config.jsonc", "")

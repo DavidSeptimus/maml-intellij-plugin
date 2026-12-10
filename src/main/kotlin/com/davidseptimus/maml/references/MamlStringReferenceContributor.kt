@@ -68,12 +68,15 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             return listOfNotNull(element.manager.findDirectory(root))
         }
 
-        // The platform rebinds an absolute path relative to a content root; this one names the file's real path.
+        // The platform rebinds an absolute path relative to a content root. This writes the file's real path
+        // over the path and its drive, so a drive in another case or on another disk is not kept in front of it.
         override fun createFileReference(range: TextRange, index: Int, text: String): FileReference =
             object : FileReference(this, range, index, text) {
                 override fun bindToElement(element: PsiElement, absolute: Boolean): PsiElement {
                     val file = (element as? PsiFileSystemItem)?.virtualFile
-                    return if (absolute && file != null) rename(file.path.removePrefix(drive)) else super.bindToElement(element, absolute)
+                    if (!absolute || file == null) return super.bindToElement(element, absolute)
+                    val pathRange = TextRange(fileReferenceSet.startInElement - drive.length, rangeInElement.endOffset)
+                    return ElementManipulators.handleContentChange(getElement(), pathRange, file.path)
                 }
             }
     }

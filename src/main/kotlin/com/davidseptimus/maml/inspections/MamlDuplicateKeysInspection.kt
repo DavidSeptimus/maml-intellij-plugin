@@ -84,6 +84,8 @@ class MamlDuplicateKeysInspection : LocalInspectionTool(), DumbAware {
     private class NavigateToDuplicatesQuickFix : ModCommandQuickFix() {
         override fun getFamilyName(): String = MamlBundle.message("inspection.duplicate.keys.quickfix.navigate")
 
+        override fun availableInBatchMode(): Boolean = false
+
         override fun perform(project: Project, descriptor: ProblemDescriptor): ModCommand {
             val key = descriptor.psiElement as? MamlKey ?: return ModCommand.nop()
             val others = siblingKeys(key).filter { it != key && it.name == key.name }

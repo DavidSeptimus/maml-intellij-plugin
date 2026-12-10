@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.inspections
 
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
+import com.intellij.codeInspection.ex.QuickFixWrapper
 import com.intellij.modcommand.ActionContext
 import com.intellij.modcommand.ModChooseAction
 
@@ -65,6 +66,13 @@ class MamlDuplicateKeysInspectionTest : MamlCodeInsightTestCase() {
         myFixture.launchAction(findAction("inspection.duplicate.keys.quickfix.navigate"))
         assertEquals(4, myFixture.caretOffset)
         assertEquals("name", myFixture.editor.selectionModel.selectedText)
+    }
+
+    // Navigation changes nothing, so "Fix all" and Code Cleanup do not run it.
+    fun testNavigateIsNotABatchFix() {
+        configure("{\n  name: 1\n  na<caret>me: 2\n}")
+        assertFalse(QuickFixWrapper.unwrap(findAction("inspection.duplicate.keys.quickfix.navigate"))!!.availableInBatchMode())
+        assertTrue(QuickFixWrapper.unwrap(findAction("inspection.duplicate.keys.quickfix.rename"))!!.availableInBatchMode())
     }
 
     fun testNavigateOffersEveryOtherOccurrence() {
