@@ -26,8 +26,9 @@ class MamlInvalidKeyInspectionTest : MamlCodeInsightTestCase() {
         assertEquals(listOf("1.5", "1e+5", "-2.5"), reportedKeys())
     }
 
+    // Recovery skips the tail of a broken value, so its numbers never become keys.
     fun testPieceOfBrokenValueIsNotReported() {
-        configure("{ v: 1.2.3.4 }")
+        configure("{ v: 1.2.3.4, host: 10.0.0.1:8080, t: 12:30:45 }")
         assertEmpty(reportedKeys())
     }
 

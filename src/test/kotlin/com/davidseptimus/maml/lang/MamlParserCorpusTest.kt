@@ -29,6 +29,8 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 
     fun testNumericKey() = doCorpusTest()
 
+    fun testNumericKeysNewlineSeparated() = doCorpusTest()
+
     fun testNestedStructures() = doCorpusTest()
 
     fun testNumbers() = doCorpusTest()
@@ -78,6 +80,9 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     fun testMissingValue() = doTest()
 
     fun testMissingValueBeforeNext() = doTest()
+
+    // Recovery skips 0.1:8080 and 30:45 instead of making keys of them, and keeps next.
+    fun testBrokenValueTailIsNotAKey() = doTest()
 
     // `value` is an invalid value; the numeric key and the member after it still parse (PAR-2).
     fun testNumericKeyBetweenMembers() = doTest()

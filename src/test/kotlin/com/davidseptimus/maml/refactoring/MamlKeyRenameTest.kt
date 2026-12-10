@@ -30,6 +30,9 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
 
     fun testQuotedKeyCanBecomeAKeyword() = doTest("{ \"<caret>x\": 1 }", "null", "{ \"null\": 1 }")
 
+    // A key without a colon parses only as a string or identifier.
+    fun testIncompleteKeyRenamedToNumberIsQuoted() = doTest("{ <caret>foo }", "200", "{ \"200\" }")
+
     fun testValidatorAcceptsAnyNonEmptyName() {
         val validator = MamlNamesValidator()
         for (name in listOf("true", "my key", "200", "a\"b", "b-2")) {

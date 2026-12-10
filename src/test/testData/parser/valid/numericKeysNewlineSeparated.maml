@@ -1,0 +1,8 @@
+{
+  a: 1
+  200: "OK"
+  true: 2
+  # comment
+  404: "Not found"
+  null: 3
+}

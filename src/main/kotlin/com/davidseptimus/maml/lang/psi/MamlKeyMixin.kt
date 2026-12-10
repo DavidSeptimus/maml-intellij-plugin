@@ -28,7 +28,8 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
             val isQuoted = keyNode.elementType == MamlTypes.STRING
 
             // Keep the key's quoting style, but quote any name that cannot be written unquoted.
-            val newText = if (isQuoted || !MamlIdentifiers.isValidUnquotedKey(name)) {
+            val canUnquote = MamlIdentifiers.unquotedKeyTokenType(name, incomplete = parent is MamlIncompleteKeyValue) != null
+            val newText = if (isQuoted || !canUnquote) {
                 "\"${MamlStringUtil.escape(name)}\""
             } else {
                 name

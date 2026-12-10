@@ -20,12 +20,17 @@ object MamlIdentifiers {
      */
     fun isValidUnquotedKey(text: CharSequence): Boolean = unquotedKeyTokenType(text) != null
 
-    /** The token [text] lexes as when written as an unquoted key, or null if it needs quotes. */
-    fun unquotedKeyTokenType(text: CharSequence): IElementType? {
+    /**
+     * The token [text] lexes as when written as an unquoted key, or null if it needs quotes. A key
+     * without a colon ([incomplete]) parses only as STRING or IDENTIFIER, so a number or keyword
+     * name there needs quotes too.
+     */
+    fun unquotedKeyTokenType(text: CharSequence, incomplete: Boolean = false): IElementType? {
         if (!SPEC_IDENTIFIER.matches(text)) return null
         val lexer = MamlLexerAdapter()
         lexer.start(text)
         val type = lexer.tokenType
-        return if (type in UNQUOTED_KEY_TOKENS && lexer.tokenEnd == text.length) type else null
+        if (type !in UNQUOTED_KEY_TOKENS || lexer.tokenEnd != text.length) return null
+        return if (incomplete && type != MamlTypes.IDENTIFIER) null else type
     }
 }

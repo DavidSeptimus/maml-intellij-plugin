@@ -35,6 +35,16 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         PsiTestUtil.checkFileStructure(file)
     }
 
+    // A key without a colon parses only as a string or identifier, so 200 keeps its quotes there.
+    fun testRemoveQuotesKeepsNumberQuotedInIncompleteKey() {
+        CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
+            MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
+        val file = myFixture.configureByText("test.maml", "{\n  \"200\"\n  \"ok\"\n}")
+        WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+        myFixture.checkResult("{\n  \"200\"\n  ok\n}")
+        PsiTestUtil.checkFileStructure(file)
+    }
+
     fun testSchemaWalkerMatchesLexer() {
         for (name in lexerIdentifiers) {
             assertTrue("'$name' should be valid", MamlJsonPsiWalker.isValidIdentifier(name, project))

@@ -392,6 +392,17 @@ class MamlParserTest : MamlParsingTestCase() {
         assertHasErrors(file)
     }
 
+    fun testNumberAndKeywordKeysOnTheirOwnLines() {
+        val file = parse("{\n  a: 1\n  200: 2\n  true: 3\n  # c\n  null: 4\n}")
+        assertNoErrors(file)
+        assertEquals(listOf("a", "200", "true", "null"), memberKeys(file))
+    }
+
+    fun testBrokenValueTailIsNotAKey() {
+        val file = parse("{ host: 10.0.0.1:8080, next: 1 }")
+        assertEquals(listOf("host", "next"), memberKeys(file))
+    }
+
     fun testNumericKeyKeepsFollowingMembers() {
         val file = parse("{ key: value, 123: \"error\", good: \"value\" }")
         assertEquals(listOf("key", "123", "good"), memberKeys(file))

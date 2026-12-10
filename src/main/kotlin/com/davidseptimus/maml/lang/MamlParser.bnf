@@ -67,8 +67,10 @@ incomplete_key_value ::= invalid_key | (&(STRING | IDENTIFIER) key &(!(COLON)))
 invalid_key ::= UNTERMINATED_STRING
 
 // Recovery: skip tokens until we see what could be the next key, end of object, comma, or EOF.
-// A number or keyword is a key start only when a colon follows it.
-private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
+// It also runs after a member that parsed, so it must stop at every key start. A number or keyword
+// starts a key only at the start of a line and with a colon after it; elsewhere it is usually the
+// tail of a broken value (10.0.0.1:8080), and a key after a comma is found from the comma.
+private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | <<atLineStart>> (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
 
 // The spec's identifier is 1*(ALPHA / DIGIT / "-" / "_"); the lexer reads all-digit and keyword
 // identifiers as NUMBER, TRUE, FALSE or NULL. A NUMBER that is not an identifier (1.5, 1e+5) still
