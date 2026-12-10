@@ -25,6 +25,7 @@
 - The JSON Schema "remove property" fix now appears for `Property 'x' is not allowed` and no longer leaves a stray comma.
 - JSON Schema completion works with the caret on the key of a complete pair.
 - Added properties and completed known keys are quoted when the name cannot be written unquoted (`"my key"`, `"$schema"`).
+- Unquoted keys now match a JSON Schema `propertyNames` enum.
 - The colour settings preview is valid MAML and colours every key and escape sequence.
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
 
