@@ -50,7 +50,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
             CompletionType.BASIC,
             PlatformPatterns.psiElement().withElementType(MamlTypes.UNTERMINATED_STRING).and(
                 PlatformPatterns.psiElement().withParent(
-                    MamlInvalidKey::class.java
+                    MamlKey::class.java
                 )
             ),
             provider
@@ -136,7 +136,7 @@ private class QuoteAwareInsertHandler : InsertHandler<LookupElement> {
         val element = context.file.findElementAt(context.startOffset)
 
         val keyElement = element?.parent
-        if (keyElement !is MamlKey && keyElement !is MamlInvalidKey) return
+        if (keyElement !is MamlKey) return
 
         // Get code style settings
         val mamlSettings = CodeStyle.getCustomSettings(context.file, MamlCodeStyleSettings::class.java)

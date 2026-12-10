@@ -29,12 +29,6 @@ public class MamlMembersImpl extends ASTWrapperPsiElement implements MamlMembers
 
   @Override
   @NotNull
-  public List<MamlIncompleteKeyValue> getIncompleteKeyValueList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, MamlIncompleteKeyValue.class);
-  }
-
-  @Override
-  @NotNull
   public List<MamlKeyValue> getKeyValueList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, MamlKeyValue.class);
   }

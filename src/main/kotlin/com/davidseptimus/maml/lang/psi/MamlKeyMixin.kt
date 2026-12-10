@@ -16,8 +16,12 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
 
     /** The key's name: the text of an unquoted key, or the unescaped content of a quoted one. */
     override fun getName(): String {
-        val string = node.findChildByType(MamlTypes.STRING) ?: return text
-        return MamlStringUtil.unescape(string.text.removeSurrounding("\""))
+        val token = node.firstChildNode ?: return text
+        return when (token.elementType) {
+            MamlTypes.STRING -> MamlStringUtil.unescape(token.text.removeSurrounding("\""))
+            MamlTypes.UNTERMINATED_STRING -> MamlStringUtil.unescape(token.text.removePrefix("\""))
+            else -> token.text
+        }
     }
 
     override fun setName(name: String): MamlNamedElement {
@@ -25,7 +29,7 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
         val keyNode = node.firstChildNode
 
         if (keyNode is LeafPsiElement) {
-            val isQuoted = keyNode.elementType == MamlTypes.STRING
+            val isQuoted = keyNode.elementType == MamlTypes.STRING || keyNode.elementType == MamlTypes.UNTERMINATED_STRING
 
             // Keep the key's quoting style, but quote any name that cannot be written unquoted.
             val canUnquote = MamlIdentifiers.unquotedKeyTokenType(name, this) != null

@@ -13,5 +13,5 @@ Maml file
         PsiWhiteSpace(' ')
         MamlValueImpl(VALUE)
           PsiElement(NUMBER)('3')
-      PsiErrorElement:',', <value> or ']' expected
+      PsiErrorElement:']' expected
         <empty list>

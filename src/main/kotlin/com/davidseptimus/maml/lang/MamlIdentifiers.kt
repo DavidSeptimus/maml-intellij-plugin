@@ -1,7 +1,7 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.parser.MamlParserUtil
-import com.davidseptimus.maml.lang.psi.MamlIncompleteKeyValue
+import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.psi.PsiComment
@@ -42,13 +42,13 @@ object MamlIdentifiers {
      * or null if it must stay quoted there. Unquoted, it must stay its own token next to the text around
      * it (`1"200"` would lex as `1200`, `1."5x"` as `1.5` and `x`). A NUMBER, TRUE, FALSE or NULL key
      * also parses only where the grammar takes one: not in a key without a colon, and only where
-     * [startsMember] holds.
+     * [startsMember] holds. Pass [colonInserted] when the caller adds the colon (completion).
      */
-    fun unquotedKeyTokenType(text: CharSequence, key: PsiElement): IElementType? {
+    fun unquotedKeyTokenType(text: CharSequence, key: PsiElement, colonInserted: Boolean = false): IElementType? {
         val type = unquotedKeyTokenType(text) ?: return null
         if (!staysOwnToken(text, type, key)) return null
         if (type == MamlTypes.IDENTIFIER) return type
-        if (key.parent is MamlIncompleteKeyValue) return null
+        if (!colonInserted && (key.parent as? MamlKeyValue)?.node?.findChildByType(MamlTypes.COLON) == null) return null
         return if (startsMember(key)) type else null
     }
 
@@ -79,21 +79,20 @@ object MamlIdentifiers {
 
     /**
      * Where the parser reads a number or keyword key: as the first member, right after its own object's
-     * opening brace; after a comma that separates this object's members; or where recovery stops,
-     * which is the same test as [MamlParserUtil.afterValueOrLineBreak]. A brace or comma that recovery
-     * skipped (`{ a: 1 {"200": 2} }`) belongs to no member list and does not count.
+     * opening brace, or where member recovery stops for one, which is [MamlParserUtil.memberBoundary]:
+     * a line break, any comma, or a complete value before it. A brace that recovery skipped
+     * (`{ a: 1 {"200": 2} }`) is not the key's own and does not count.
      */
     private fun startsMember(key: PsiElement): Boolean {
         var leaf: PsiElement? = PsiTreeUtil.prevLeaf(key)
-        while (leaf is PsiWhiteSpace || leaf is PsiComment) {
+        while (leaf is PsiWhiteSpace || leaf is PsiComment || leaf != null && leaf.textLength == 0) {
             if (leaf is PsiWhiteSpace && (leaf.textContains('\n') || leaf.textContains('\r'))) return true
             leaf = PsiTreeUtil.prevLeaf(leaf)
         }
         val type = leaf?.elementType ?: return true
-        val members = key.parent?.parent as? MamlMembers ?: return false
         return when (type) {
-            MamlTypes.LBRACE -> leaf.parent == members.parent
-            MamlTypes.COMMA -> leaf.parent == members
+            MamlTypes.LBRACE -> leaf.parent == (key.parent?.parent as? MamlMembers)?.parent
+            MamlTypes.COMMA -> true
             else -> type in MamlParserUtil.VALUE_ENDS
         }
     }

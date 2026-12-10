@@ -1,5 +1,7 @@
 package com.davidseptimus.maml.json
 
+import com.davidseptimus.maml.lang.MamlIdentifiers
+import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.codeInsight.AutoPopupController
 import com.intellij.codeInsight.completion.CompletionContributor
@@ -157,7 +159,7 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
 
             val propertyKey = when {
                 insideStringLiteral -> MamlStringUtil.escape(key)
-                !shouldWrapInQuotes(key, false) -> key
+                !shouldWrapInQuotes(key, false) && parsesUnquotedHere(key) -> key
                 else -> walker?.escapeInvalidIdentifier(key) ?: StringUtil.wrapWithDoubleQuote(key)
             }
 
@@ -290,6 +292,16 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
                 .withIcon(getIconForType(type))
 
             completionVariants.add(builder)
+        }
+
+        /**
+         * Whether [name] written unquoted at the key being completed still parses as that key. The insert
+         * handler adds the colon, so the key is checked as having one. A number or keyword is not a key after
+         * a bad character, for example.
+         */
+        private fun parsesUnquotedHere(name: String): Boolean {
+            val key = position.parent as? MamlKey ?: return true
+            return MamlIdentifiers.unquotedKeyTokenType(name, key, colonInserted = true) != null
         }
 
         private fun shouldWrapInQuotes(key: String?, isValue: Boolean): Boolean {

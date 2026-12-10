@@ -4,7 +4,6 @@ import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.MamlLanguage
 import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlElementFactory
-import com.davidseptimus.maml.lang.psi.MamlIncompleteKeyValue
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
@@ -71,7 +70,6 @@ class InlineContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement
             PsiComment::class.java,
             PsiErrorElement::class.java,
             MamlInvalidValue::class.java,
-            MamlIncompleteKeyValue::class.java,
         )
     }
 }

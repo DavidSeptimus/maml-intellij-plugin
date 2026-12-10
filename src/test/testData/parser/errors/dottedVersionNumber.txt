@@ -11,8 +11,9 @@ Maml file
           PsiWhiteSpace(' ')
           MamlValueImpl(VALUE)
             PsiElement(NUMBER)('2.1')
-        PsiErrorElement:'.' unexpected
-          PsiElement(BAD_CHARACTER)('.')
+        PsiErrorElement:',' or '}' expected, got '.'
+          <empty list>
+        PsiElement(BAD_CHARACTER)('.')
         PsiElement(NUMBER)('0')
       PsiWhiteSpace(' ')
       PsiElement(})('}')

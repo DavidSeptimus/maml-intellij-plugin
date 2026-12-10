@@ -24,10 +24,12 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     }
 
     override fun findElementToCheck(element: PsiElement): PsiElement? {
-        // For keys, return the entire key-value pair so schema lookup can find the property definition
-        val key = element.parentOfType<MamlKey>()
+        // For keys, return the entire key-value pair so schema lookup can find the property definition.
+        // A key with no colon yet is a name being typed: return the key, so completion offers names.
+        val key = element.parentOfType<MamlKey>(withSelf = true)
         if (key != null) {
-            return key.parent as? MamlKeyValue ?: key
+            val keyValue = key.parent as? MamlKeyValue ?: return key
+            return if (keyValue.node.findChildByType(MamlTypes.COLON) == null) key else keyValue
         }
 
         // Otherwise check for value or key-value pair
@@ -42,16 +44,6 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
             val parent = current.parent
 
             when {
-                // Key in a key-value pair
-                current is MamlKey && parent is MamlKeyValue -> {
-                    if (current == element && !forceLastTransition) {
-                        // Skip the current key if we're not forcing the last transition
-                        // (used in completion where the key might be incomplete)
-                    } else {
-                        position.addPrecedingStep(current.name)
-                    }
-                }
-
                 // Value in an array
                 current is MamlValue && parent is MamlItems -> {
                     val grandParent = parent.parent
@@ -67,10 +59,12 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
                 }
 
                 // KeyValue in Members
+                // KeyValue in Members. From its own key, the step is the name being completed: skip it
+                // unless forced.
                 current is MamlKeyValue && parent is MamlMembers -> {
-                    val key = current.key.name
-                    if (current != element || forceLastTransition) {
-                        position.addPrecedingStep(key)
+                    val fromItself = current == element || current.key == element
+                    if (!fromItself || forceLastTransition) {
+                        position.addPrecedingStep(current.key.name)
                     }
                 }
             }
@@ -125,7 +119,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun escapeInvalidIdentifier(identifier: String): String = "\"" + MamlStringUtil.escape(identifier) + "\""
 
     override fun isQuotedString(element: PsiElement): Boolean =
-        (element is MamlKey || element is MamlValue || element is MamlInvalidKey || element is MamlInvalidValue) &&
+        (element is MamlKey || element is MamlValue || element is MamlInvalidValue) &&
             element.node.firstChildNode?.elementType in QUOTED_STRINGS
 
     /**

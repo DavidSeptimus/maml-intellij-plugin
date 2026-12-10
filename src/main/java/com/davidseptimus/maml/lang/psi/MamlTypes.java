@@ -9,8 +9,6 @@ import com.davidseptimus.maml.lang.psi.impl.*;
 public interface MamlTypes {
 
   IElementType ARRAY = new MamlElementType("ARRAY");
-  IElementType INCOMPLETE_KEY_VALUE = new MamlElementType("INCOMPLETE_KEY_VALUE");
-  IElementType INVALID_KEY = new MamlElementType("INVALID_KEY");
   IElementType INVALID_VALUE = new MamlElementType("INVALID_VALUE");
   IElementType ITEMS = new MamlElementType("ITEMS");
   IElementType KEY = new MamlElementType("KEY");
@@ -41,12 +39,6 @@ public interface MamlTypes {
       IElementType type = node.getElementType();
       if (type == ARRAY) {
         return new MamlArrayImpl(node);
-      }
-      else if (type == INCOMPLETE_KEY_VALUE) {
-        return new MamlIncompleteKeyValueImpl(node);
-      }
-      else if (type == INVALID_KEY) {
-        return new MamlInvalidKeyImpl(node);
       }
       else if (type == INVALID_VALUE) {
         return new MamlInvalidValueImpl(node);

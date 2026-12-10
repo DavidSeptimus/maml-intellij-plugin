@@ -5,6 +5,8 @@ Maml file
       MamlItemsImpl(ITEMS)
         MamlValueImpl(VALUE)
           PsiElement(NUMBER)('1')
+        PsiErrorElement:',' or ']' expected, got '2'
+          <empty list>
         PsiWhiteSpace(' ')
         MamlValueImpl(VALUE)
           PsiElement(NUMBER)('2')

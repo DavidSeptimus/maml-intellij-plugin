@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.json
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 
 /**
@@ -45,14 +44,14 @@ class MamlSchemaKeyCompletionTest : MamlJsonSchemaTestCase() {
         assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "200", "true")
     }
 
-    @KnownBroken(
-        "PAR-1",
-        note = "PR C (recovery rewrite): after a bad character recovery skips a number or keyword key, so these should be offered quoted",
-    )
-    fun testNumberAndKeywordNamesAfterBadCharacter() {
+    // After a bad character the parser starts a word key but skips a number or keyword (the tail of
+    // 10.0.0.1:8080), so those names are offered quoted there (PAR-1).
+    fun testNumberAndKeywordNamesAfterBadCharacterAreOfferedQuoted() {
         myFixture.configureByText("test.maml", "{ a: 1; <caret> }")
         myFixture.completeBasic()
-        assertContainsElements(myFixture.lookupElementStrings.orEmpty(), "200", "true")
+        val lookups = myFixture.lookupElementStrings.orEmpty()
+        assertContainsElements(lookups, "\"200\"", "\"true\"", "plain")
+        assertDoesntContain(lookups, "200", "true")
     }
 
     fun testEscapedKeyAlreadyPresentIsNotOfferedAgain() {

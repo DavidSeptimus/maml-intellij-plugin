@@ -1,0 +1,9 @@
+Maml file
+  MamlValueImpl(VALUE)
+    MamlObjectImpl(OBJECT)
+      PsiElement({)('{')
+      PsiWhiteSpace(' ')
+      MamlMembersImpl(MEMBERS)
+        PsiErrorElement:<key> expected, got '"""abc'
+          <empty list>
+        PsiElement(UNTERMINATED_MULTILINE_STRING)('"""abc')

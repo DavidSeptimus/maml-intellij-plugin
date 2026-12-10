@@ -1,7 +1,6 @@
 package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.psi.*
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlParsingTestCase
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -24,6 +23,12 @@ class MamlParserTest : MamlParsingTestCase() {
 
     private fun memberKeys(file: MamlFile): List<String> =
         PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java).map { it.key.text }
+
+    /** Keys the parser kept without a colon (PAR-5: a key value with an error where the colon belongs). */
+    private fun keysWithoutColon(file: MamlFile): List<String> =
+        PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java)
+            .filter { it.node.findChildByType(MamlTypes.COLON) == null }
+            .map { it.key.text }
 
     private fun assertHasErrors(file: MamlFile) {
         val errors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
@@ -381,10 +386,8 @@ class MamlParserTest : MamlParsingTestCase() {
 
     fun testMissingColon() {
         val file = parse("{ key \"value\" }")
-        // With incomplete_key_value support, this parses as incomplete key + invalid element
-        // The incomplete key-value is not an error, but the orphaned string is
-        val incompleteKV = PsiTreeUtil.findChildOfType(file, MamlIncompleteKeyValue::class.java)
-        assertNotNull("Expected incomplete key-value for 'key'", incompleteKV)
+        assertHasErrors(file)
+        assertEquals(listOf("key"), keysWithoutColon(file))
     }
 
     fun testMissingValue() {
@@ -405,13 +408,10 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("a", "null"), memberKeys(parse("{ a: [1] null: 1 }")))
     }
 
-    @KnownBroken(
-        "PAR-1",
-        note = "PR C (recovery rewrite): an invalid bare-word value counts as a value end, so 12: 30 becomes a member; should be start, next",
-    )
+    // 2024-01-01 is an invalid value, so the 12 after it is the rest of that value, not a key (PAR-1).
     fun testNumberAfterInvalidBareWordValueIsNotAKey() {
         val file = parse("{ start: 2024-01-01 12:30:00, next: 1 }")
-        assertEquals(listOf("start", "12", "next"), memberKeys(file))
+        assertEquals(listOf("start", "next"), memberKeys(file))
     }
 
     fun testBrokenValueTailIsNotAKey() {
@@ -445,22 +445,21 @@ class MamlParserTest : MamlParsingTestCase() {
 
     fun testRecoveryAfterIncompleteKeyKeepsNextMember() {
         val file = parse("{ a, b: 2 }")
-        assertEquals(listOf("b"), memberKeys(file))
-        assertEquals(1, PsiTreeUtil.findChildrenOfType(file, MamlIncompleteKeyValue::class.java).size)
+        assertEquals(listOf("a", "b"), memberKeys(file))
+        assertEquals(listOf("a"), keysWithoutColon(file))
     }
 
-    @KnownBroken("PAR-1", note = "should keep b after the double comma")
     fun testRecoveryAfterDoubleCommaInObject() {
         val file = parse("{ a: 1,, b: 2 }")
         assertHasErrors(file)
-        assertEquals(listOf("a"), memberKeys(file))
+        assertEquals(listOf("a", "b"), memberKeys(file))
     }
 
-    @KnownBroken("PAR-1", note = "should keep 3 after the stray colon")
     fun testInvalidValueInArray() {
         val file = parse("[1, :, 3]")
+        assertHasErrors(file)
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
-        assertEquals(listOf("1"), array.items!!.valueList.map { it.text })
+        assertEquals(listOf("1", "3"), array.items!!.valueList.map { it.text })
     }
 
     // Invalid Value Tests (new parser feature)
@@ -495,16 +494,14 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNotNull("Expected an invalid value for identifier in value position", invalidValue)
     }
 
-    // Incomplete Key-Value Tests (new parser feature)
+    // A key without a colon is a key value with an error where the colon belongs (PAR-5).
 
     fun testIncompleteKeyValue() {
         val file = parse("{ myKey }")
-        // Should parse but create an incomplete key-value element
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
         assertNotNull("Expected an object", obj)
 
-        val incompleteKV = PsiTreeUtil.findChildOfType(file, MamlIncompleteKeyValue::class.java)
-        assertNotNull("Expected an incomplete key-value for key without colon", incompleteKV)
+        assertEquals(listOf("myKey"), keysWithoutColon(file))
     }
 
     fun testIncompleteKeyValueWithOthers() {
@@ -513,10 +510,7 @@ class MamlParserTest : MamlParsingTestCase() {
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
         assertNotNull("Expected an object", obj)
 
-        val completeKVs = PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java)
-        assertEquals("Expected 2 complete key-value pairs", 2, completeKVs.size)
-
-        val incompleteKVs = PsiTreeUtil.findChildrenOfType(file, MamlIncompleteKeyValue::class.java)
-        assertEquals("Expected 1 incomplete key-value", 1, incompleteKVs.size)
+        assertEquals(listOf("good", "incomplete", "another"), memberKeys(file))
+        assertEquals(listOf("incomplete"), keysWithoutColon(file))
     }
 }

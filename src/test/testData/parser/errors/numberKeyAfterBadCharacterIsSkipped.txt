@@ -12,13 +12,13 @@ Maml file
           MamlValueImpl(VALUE)
             PsiElement(NUMBER)('1')
         PsiElement(,)(',')
-      PsiErrorElement:<incomplete key value>, <key> or '}' expected, got ','
-        <empty list>
-  PsiElement(,)(',')
-  PsiWhiteSpace(' ')
-  PsiElement(IDENTIFIER)('b')
-  PsiElement(:)(':')
-  PsiWhiteSpace(' ')
-  PsiElement(NUMBER)('2')
-  PsiWhiteSpace(' ')
-  PsiElement(})('}')
+        PsiWhiteSpace(' ')
+        PsiErrorElement:'$' unexpected
+          PsiElement(BAD_CHARACTER)('$')
+        PsiWhiteSpace(' ')
+        PsiElement(NUMBER)('200')
+        PsiElement(:)(':')
+        PsiWhiteSpace(' ')
+        PsiElement(NUMBER)('2')
+      PsiWhiteSpace(' ')
+      PsiElement(})('}')

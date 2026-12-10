@@ -4,8 +4,10 @@ Maml file
       PsiElement({)('{')
       PsiWhiteSpace(' ')
       MamlMembersImpl(MEMBERS)
-        MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
+        MamlKeyValueImpl(KEY_VALUE)
           MamlKeyImpl(KEY)
             PsiElement(IDENTIFIER)('myKey')
+          PsiErrorElement:':' expected, got '}'
+            <empty list>
       PsiWhiteSpace(' ')
       PsiElement(})('}')

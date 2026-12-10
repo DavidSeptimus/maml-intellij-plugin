@@ -8,9 +8,6 @@ import com.intellij.psi.PsiElement;
 public interface MamlMembers extends PsiElement {
 
   @NotNull
-  List<MamlIncompleteKeyValue> getIncompleteKeyValueList();
-
-  @NotNull
   List<MamlKeyValue> getKeyValueList();
 
 }

@@ -63,6 +63,7 @@ With the Grammar-Kit plugin installed:
 
 1. Delete JFlex's backup file `MamlLexer.java~`. It is ignored by git, but should not pile up.
 2. `git add -A src/main/java`. Grammar-Kit clears and rewrites the `psi` directory, so the IDE can show every PSI file as deleted and re-added.
+   It does not clear `psi/impl`: when a rule is removed, delete its `Maml<Rule>Impl.java` by hand. `verifyGeneratedSources` lists such leftovers as stale.
 3. Run `./gradlew verifyGeneratedSources`. It must pass before you push.
 4. Commit the grammar and the generated code together.
 

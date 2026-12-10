@@ -11,14 +11,6 @@ public class MamlVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
-  public void visitIncompleteKeyValue(@NotNull MamlIncompleteKeyValue o) {
-    visitPsiElement(o);
-  }
-
-  public void visitInvalidKey(@NotNull MamlInvalidKey o) {
-    visitPsiElement(o);
-  }
-
   public void visitInvalidValue(@NotNull MamlInvalidValue o) {
     visitPsiElement(o);
   }
