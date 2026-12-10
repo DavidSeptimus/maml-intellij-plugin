@@ -17,6 +17,7 @@
 ### Fixed
 
 - A syntax error no longer hides the rest of the file. After a double comma, a stray character or a bracket that does not belong, the following keys and items still appear in the structure view, folding, schema validation and completion.
+- An extra `]` in an object inside an array, or an extra `}` in an array inside an object, no longer ends that array or object early when the rest of the file shows it is extra. The members after it stay in place.
 - A raw string value with no closing `"""` is reported as an error at its opening quotes, not only at the end of the file.
 - Keys with escape sequences (`"a\"b"`) are compared by their decoded name in duplicate-key checks, JSON Schema validation and completion.
 - The colour settings preview is valid MAML and colours every key and escape sequence.

@@ -44,7 +44,8 @@ invalid_value ::= IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRI
 // Members and items use the guarded, pinned element idiom (platform json.bnf): the guard pins each
 // element, so a broken one keeps its recovery instead of failing the object. Recovery stops at the
 // object's own closer and at a closer of an enclosing container, never at a stray one, which it skips.
-// <<enterObject>> and <<exitObject>> count the open containers; after the pin both always run.
+// <<enterObject>> and <<exitObject>> keep the stack of open containers; after the pin both always run.
+// <<closesEnclosingArray>> looks ahead to tell an enclosing array's ']' from a stray one.
 
 object ::= LBRACE <<enterObject>> members? <<exitObject>> RBRACE {
   pin=1
@@ -60,7 +61,7 @@ private member ::= !object_end (key_value | <<strayContainer value>>) member_end
   recoverWhile=member_recover
 }
 
-private object_end ::= RBRACE | <<insideArray>> RBRACKET | <<eof>>
+private object_end ::= RBRACE | <<closesEnclosingArray>> RBRACKET | <<eof>>
 
 private member_end ::= &object_end | member_separator
 
@@ -107,7 +108,7 @@ private item ::= !array_end value item_end {
   recoverWhile=item_recover
 }
 
-private array_end ::= RBRACKET | <<insideObject>> RBRACE | <<eof>>
+private array_end ::= RBRACKET | <<closesEnclosingObject>> RBRACE | <<eof>>
 
 private item_end ::= &array_end | item_separator
 

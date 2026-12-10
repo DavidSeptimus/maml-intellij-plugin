@@ -471,6 +471,24 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer.members).map { it.key.text })
     }
 
+    // An extra closer inside a container nested in the other kind is skipped when the closers after it are
+    // exactly what the open containers still need; otherwise it closes the enclosing container (PAR-1).
+    fun testStrayCloserInNestedContainerKeepsTheMembersAfterIt() {
+        val file = parse("[\n  {\n    tags: [1, 2]]\n    name: \"x\"\n  }\n]")
+        assertEquals(listOf("tags", "name"), memberKeys(file))
+        assertNull(PsiTreeUtil.getChildOfType(file, PsiErrorElement::class.java))
+
+        val array = parse("{ a: [1, {b: 2}}, 3], c: 1 }")
+        assertEquals(listOf("a", "b", "c"), memberKeys(array))
+        val items = PsiTreeUtil.findChildOfType(array, MamlItems::class.java)!!
+        assertEquals(listOf("1", "{b: 2}", "3"), items.valueList.map { it.text })
+
+        val closing = parse("{ list: [ { a: 1 ], b: 2 }")
+        assertEquals(listOf("list", "a", "b"), memberKeys(closing))
+        val outer = PsiTreeUtil.findChildOfType(closing, MamlObject::class.java)!!
+        assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer.members).map { it.key.text })
+    }
+
     fun testWordsOfAnUnquotedUrlAreNotKeys() {
         assertEquals(listOf("url", "next"), memberKeys(parse("{ url: http://example.com/path, next: 1 }")))
         assertEquals(listOf("url", "next"), memberKeys(parse("{ url: http://localhost:8080/path, next: 1 }")))

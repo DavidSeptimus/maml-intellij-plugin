@@ -60,7 +60,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // RBRACKET | <<insideObject>> RBRACE | <<eof>>
+  // RBRACKET | <<closesEnclosingObject>> RBRACE | <<eof>>
   static boolean array_end(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "array_end")) return false;
     boolean r;
@@ -72,12 +72,12 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // <<insideObject>> RBRACE
+  // <<closesEnclosingObject>> RBRACE
   private static boolean array_end_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "array_end_1")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = insideObject(b, l + 1);
+    r = closesEnclosingObject(b, l + 1);
     r = r && consumeToken(b, RBRACE);
     exit_section_(b, m, null, r);
     return r;
@@ -445,7 +445,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // RBRACE | <<insideArray>> RBRACKET | <<eof>>
+  // RBRACE | <<closesEnclosingArray>> RBRACKET | <<eof>>
   static boolean object_end(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "object_end")) return false;
     boolean r;
@@ -457,12 +457,12 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // <<insideArray>> RBRACKET
+  // <<closesEnclosingArray>> RBRACKET
   private static boolean object_end_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "object_end_1")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = insideArray(b, l + 1);
+    r = closesEnclosingArray(b, l + 1);
     r = r && consumeToken(b, RBRACKET);
     exit_section_(b, m, null, r);
     return r;
