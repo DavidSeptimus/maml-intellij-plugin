@@ -23,10 +23,8 @@ object MamlPsiUtil {
         return parent is MamlKeyValue && parent.value == element
     }
 
-    fun isArrayItem(element: PsiElement): Boolean {
-        val parent = element.parent
-        return parent is MamlItems && parent.valueList.contains(element)
-    }
+    fun isArrayItem(element: PsiElement): Boolean =
+        element is MamlValue && element.parent is MamlItems
 
     fun container(element: PsiElement?): PsiElement? =
         PsiTreeUtil.getParentOfType(element, MamlArray::class.java, MamlObject::class.java)

@@ -62,36 +62,19 @@ class MamlCommentLeadingSpaceInserter : PreFormatProcessor {
         }
     }
 
+    /** A bare `#` and banners that start with `##` are left as written. */
+    private fun isExempt(text: String): Boolean = text.length == 1 || text[1] == '#'
+
     private fun ensureAtLeastOneSpace(text: String): String? {
-        // If there's already at least one space after #, do nothing
-        if (text.length > 1 && text[1] == ' ') {
-            return null
-        }
-        // Otherwise, insert exactly one space
-        return "#" + " " + text.substring(1)
+        if (isExempt(text) || text[1] == ' ' || text[1] == '\t') return null
+        return "# " + text.substring(1)
     }
 
     private fun ensureExactlyOneSpace(text: String): String? {
-        if (text.length == 1) {
-            // Just "#" - add one space
-            return "# "
-        }
-
-        // Count leading spaces after #
-        var spaceCount = 0
-        var idx = 1
-        while (idx < text.length && text[idx] == ' ') {
-            spaceCount++
-            idx++
-        }
-
-        // If already exactly one space, do nothing
-        if (spaceCount == 1) {
-            return null
-        }
-
-        // Otherwise normalize to exactly one space
-        val contentAfterSpaces = text.substring(idx)
-        return "# $contentAfterSpaces"
+        if (isExempt(text)) return null
+        val content = text.substring(1).trimStart(' ', '\t')
+        if (content.isEmpty()) return null
+        val normalized = "# $content"
+        return if (normalized == text) null else normalized
     }
 }

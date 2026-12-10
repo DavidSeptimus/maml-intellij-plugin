@@ -1,1 +1,1 @@
-MamlTokenType.STRING ('"tab\there"')
+STRING ('"tab\there"')

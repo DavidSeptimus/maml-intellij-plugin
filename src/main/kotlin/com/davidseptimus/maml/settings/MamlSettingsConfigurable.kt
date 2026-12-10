@@ -1,52 +1,25 @@
 package com.davidseptimus.maml.settings
 
 import com.davidseptimus.maml.MamlBundle
-import com.intellij.openapi.options.Configurable
-import com.intellij.ui.components.JBLabel
-import com.intellij.ui.components.JBTextField
-import com.intellij.util.ui.FormBuilder
-import javax.swing.JComponent
-import javax.swing.JPanel
+import com.davidseptimus.maml.editor.MamlFoldingBuilder
+import com.intellij.openapi.options.BoundConfigurable
+import com.intellij.openapi.ui.DialogPanel
+import com.intellij.ui.dsl.builder.bindIntValue
+import com.intellij.ui.dsl.builder.panel
 
-class MamlSettingsConfigurable : Configurable {
-    private var settingsPanel: JPanel? = null
+class MamlSettingsConfigurable : BoundConfigurable(MamlBundle.message("settings.displayName")) {
 
-    private val commentLengthField = JBTextField().apply { columns = 5 }
-    private val stringLengthField = JBTextField().apply { columns = 5 }
-
-    override fun createComponent(): JComponent {
+    override fun createPanel(): DialogPanel {
         val settings = MamlSettings.getInstance()
-
-        commentLengthField.text = settings.commentPreviewWords.toString()
-        stringLengthField.text = settings.multilineStringPreviewWords.toString()
-
-        settingsPanel = FormBuilder.createFormBuilder()
-            .addComponent(JBLabel("<html><b>${MamlBundle.message("settings.codeFolding")}</b></html>"))
-            .addLabeledComponent(MamlBundle.message("settings.commentPreviewLength"), commentLengthField)
-            .addLabeledComponent(MamlBundle.message("settings.stringPreviewLength"), stringLengthField)
-            .addComponentFillVertically(JPanel(), 0)
-            .panel
-
-        return settingsPanel!!
+        return panel {
+            group(MamlBundle.message("settings.codeFolding")) {
+                row(MamlBundle.message("settings.commentPreviewLength")) {
+                    spinner(MamlFoldingBuilder.PREVIEW_WORDS_RANGE).bindIntValue(settings::commentPreviewWords)
+                }
+                row(MamlBundle.message("settings.stringPreviewLength")) {
+                    spinner(MamlFoldingBuilder.PREVIEW_WORDS_RANGE).bindIntValue(settings::multilineStringPreviewWords)
+                }
+            }
+        }
     }
-
-    override fun isModified(): Boolean {
-        val settings = MamlSettings.getInstance()
-        return commentLengthField.text.toIntOrNull() != settings.commentPreviewWords ||
-                stringLengthField.text.toIntOrNull() != settings.multilineStringPreviewWords
-    }
-
-    override fun apply() {
-        val settings = MamlSettings.getInstance()
-        settings.commentPreviewWords = commentLengthField.text.toIntOrNull() ?: 10
-        settings.multilineStringPreviewWords = stringLengthField.text.toIntOrNull() ?: 10
-    }
-
-    override fun reset() {
-        val settings = MamlSettings.getInstance()
-        commentLengthField.text = settings.commentPreviewWords.toString()
-        stringLengthField.text = settings.multilineStringPreviewWords.toString()
-    }
-
-    override fun getDisplayName(): String = MamlBundle.message("settings.displayName")
 }

@@ -1,3 +1,3 @@
-MamlTokenType.NUMBER ('123')
+NUMBER ('123')
 WHITE_SPACE (' ')
-MamlTokenType.COMMENT ('# comment')
+COMMENT ('# comment')

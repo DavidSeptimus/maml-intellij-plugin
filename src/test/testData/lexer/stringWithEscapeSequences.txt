@@ -1,1 +1,1 @@
-MamlTokenType.STRING ('"hello\nworld"')
+STRING ('"hello\nworld"')

@@ -1,1 +1,1 @@
-MamlTokenType.IDENTIFIER ('my-special_key123')
+IDENTIFIER ('my-special_key123')

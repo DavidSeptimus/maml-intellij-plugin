@@ -47,11 +47,10 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         assertEmpty(schemaProblems())
     }
 
-    @KnownBroken("JSN-4", note = "a raw-string value is validated with its quotes attached")
-    fun testRawStringValueValidatedWithQuotes() {
+    fun testRawStringValueValidatedByContent() {
         bindSchema(TEST_SCHEMA)
         configure("{ name: \"x\", count: 1, color: \"\"\"red\"\"\" }")
-        assertEquals(listOf("\"\"\"red\"\"\": Value should be one of: \"red\", \"green\""), schemaProblems())
+        assertEmpty(schemaProblems())
     }
 
     fun testAddMissingRequiredProperty() {

@@ -1,1 +1,1 @@
-MamlTokenType.IDENTIFIER ('key')
+IDENTIFIER ('key')

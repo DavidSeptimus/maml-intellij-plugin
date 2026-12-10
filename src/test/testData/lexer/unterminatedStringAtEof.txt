@@ -1,1 +1,1 @@
-MamlTokenType.UNTERMINATED_STRING ('"abc')
+UNTERMINATED_STRING ('"abc')

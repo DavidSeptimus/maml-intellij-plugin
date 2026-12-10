@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.formatter
 
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.MamlLanguage
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
@@ -18,9 +19,8 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
  * 2. REMOVE_QUOTES: Unquotes string keys that can be safely represented as identifiers
  * 3. ADD_QUOTES: Quotes all identifier keys as strings
  *
- * A quoted string key can be safely unquoted if:
- * - It contains only alphanumeric characters, dashes, and underscores
- * - It is not a reserved keyword (true, false, null)
+ * A quoted string key is unquoted only when the lexer would read its content as an identifier
+ * (see [MamlIdentifiers.isValidUnquotedKey]); numbers and keywords stay quoted.
  *
  * Examples:
  * ```
@@ -96,34 +96,12 @@ class MamlKeyFormatter : PreFormatProcessor {
         // Extract the content between quotes
         val content = text.substring(1, text.length - 1)
 
-        if (canBeUnquoted(content)) {
+        if (MamlIdentifiers.isValidUnquotedKey(content)) {
             // Replace the quoted string with an unquoted identifier
             val identifierNode = LeafPsiElement(MamlTypes.IDENTIFIER, content)
             CodeEditUtil.setNodeGenerated(identifierNode, true)
             parent.replaceChild(stringNode, identifierNode)
         }
-    }
-
-    /**
-     * Determines if a string content can be safely represented as an identifier.
-     *
-     * Returns true if:
-     * 1. The string is not empty
-     * 2. It contains only alphanumeric characters, dashes, and underscores
-     * 3. It is not a reserved keyword (true, false, null)
-     */
-    private fun canBeUnquoted(content: String): Boolean {
-        if (content.isEmpty()) {
-            return false
-        }
-
-        // Check if it's a reserved keyword
-        if (content == "true" || content == "false" || content == "null") {
-            return false
-        }
-
-        // Check if it matches the identifier pattern: [a-zA-Z0-9_-]+
-        return content.all { it.isLetterOrDigit() || it == '_' || it == '-' }
     }
 
     /**

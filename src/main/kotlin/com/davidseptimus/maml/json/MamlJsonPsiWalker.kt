@@ -1,9 +1,13 @@
 package com.davidseptimus.maml.json
 
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.*
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.json.pointer.JsonPointerPosition
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ThreeState
 import com.jetbrains.jsonSchema.extension.JsonLikePsiWalker
@@ -114,4 +118,33 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun requiresNameQuotes(): Boolean = false
 
     override fun allowsSingleQuotes(): Boolean = false
+
+    override fun isValidIdentifier(string: String, project: Project?): Boolean =
+        MamlIdentifiers.isValidUnquotedKey(string)
+
+    override fun escapeInvalidIdentifier(identifier: String): String = "\"" + MamlStringUtil.escape(identifier) + "\""
+
+    override fun isQuotedString(element: PsiElement): Boolean =
+        (element is MamlKey || element is MamlValue || element is MamlInvalidKey || element is MamlInvalidValue) &&
+            element.node.firstChildNode?.elementType in QUOTED_STRINGS
+
+    /**
+     * String values are handed to the validator as their decoded content in double quotes, without
+     * escaping it again. That is the form the platform compares enum values against, and it strips
+     * one quote per side for pattern and length checks. A raw string drops the newline right after
+     * its opening quotes; a quoted string has its escapes decoded.
+     */
+    override fun getNodeTextForValidation(element: PsiElement): String {
+        val token = if (element is MamlValue) element.firstChild else element
+        val text = token?.text ?: return element.text
+        val content = when (token.node.elementType) {
+            MamlTypes.MULTILINE_STRING ->
+                if (text.length >= 6 && text.endsWith("\"\"\"")) text.substring(3, text.length - 3).removePrefix("\n") else null
+            MamlTypes.STRING -> MamlStringUtil.unescape(text.removeSurrounding("\""))
+            else -> null
+        }
+        return if (content == null) element.text else "\"" + content + "\""
+    }
+
+    private val QUOTED_STRINGS = TokenSet.create(MamlTypes.STRING, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_STRING)
 }

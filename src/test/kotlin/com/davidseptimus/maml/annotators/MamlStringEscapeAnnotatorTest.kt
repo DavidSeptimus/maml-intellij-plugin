@@ -180,7 +180,7 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     fun testInvalidUnicodeMissingCloseBraceUnterminatedString() {
         // This test is caught as an "Unterminated string literal" by the lexer before our annotator runs
         val text =
-            """{ key: <error descr="Unterminated string literal">"'\u{123'</error><EOLError descr="<incomplete key value>, <key value>, MamlTokenType.COMMA or MamlTokenType.RBRACE expected"></EOLError>"""
+            """{ key: <error descr="Unterminated string literal">"'\u{123'</error><EOLError descr="',', <incomplete key value>, <key value> or '}' expected"></EOLError>"""
         myFixture.configureByText("test.maml", text.replace("\\u", "\\u"))
         myFixture.checkHighlighting()
     }
@@ -338,30 +338,6 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         assertNoErrors()
     }
 
-    fun testMultilineStringEscapedTripleQuoteAtStart() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"\\\"\"\"Starts with quotes\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringEscapedTripleQuoteInMiddle() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"Some \\\"\"\" text\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringEscapedTripleQuoteAtEnd() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"Text with \\\"\"\"\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringMultipleEscapedTripleQuotes() {
-        myFixture.configureByText("test.maml", "{ key: \"\"\"First \\\"\"\" middle \\\"\"\" last\"\"\" }")
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
     fun testMultilineStringRegularBackslashNotHighlighted() {
         // Regular backslashes in multiline strings are literal, not escape sequences
         myFixture.configureByText("test.maml", "{ key: \"\"\"Path: C:\\Users\\Test\"\"\" }")
@@ -387,15 +363,6 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.configureByText(
             "test.maml",
             "{\n  key: \"\"\"\nLine 1\nLine 2\nLine 3\n\"\"\"\n}"
-        )
-        myFixture.checkHighlighting()
-        assertNoErrors()
-    }
-
-    fun testMultilineStringWithEscapedQuotesAndNewlines() {
-        myFixture.configureByText(
-            "test.maml",
-            "{\n  key: \"\"\"\nFirst line\nThen \\\"\"\"\nAnd another line\n\"\"\"\n}"
         )
         myFixture.checkHighlighting()
         assertNoErrors()

@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.intentions
 
 import com.davidseptimus.maml.MamlBundle
+import com.davidseptimus.maml.lang.MamlLanguage
 import com.davidseptimus.maml.lang.psi.*
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil.isPrimitiveValue
 import com.intellij.application.options.CodeStyle
@@ -37,8 +38,7 @@ class InlineContentsIntention : PsiElementBaseIntentionAction(), IntentionAction
         val target = getTargetContainer(element) ?: return
 
         // Get code style settings for spaces inside braces/brackets
-        val settings = CodeStyle.getSettings(project)
-        val mamlSettings = settings.getCommonSettings("Maml")
+        val mamlSettings = CodeStyle.getLanguageSettings(element.containingFile, MamlLanguage)
         val spaceInArray = mamlSettings.SPACE_WITHIN_BRACKETS
         val spaceInObject = mamlSettings.SPACE_WITHIN_BRACES
 

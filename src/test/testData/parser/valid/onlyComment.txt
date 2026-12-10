@@ -1,2 +1,2 @@
 Maml file
-  PsiComment(MamlTokenType.COMMENT)('# just a comment')
+  PsiComment(COMMENT)('# just a comment')

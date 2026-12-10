@@ -1,1 +1,1 @@
-MamlTokenType.MULTILINE_STRING ('"""line1\nline2"""')
+MULTILINE_STRING ('"""line1\nline2"""')

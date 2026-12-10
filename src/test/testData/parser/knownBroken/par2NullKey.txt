@@ -1,13 +1,13 @@
 Maml file
   MamlValueImpl(VALUE)
     MamlObjectImpl(OBJECT)
-      PsiElement(MamlTokenType.LBRACE)('{')
-      PsiErrorElement:MamlTokenType.RBRACE expected, got 'null'
+      PsiElement({)('{')
+      PsiErrorElement:'}' expected, got 'null'
         <empty list>
   PsiWhiteSpace(' ')
-  PsiElement(MamlTokenType.NULL)('null')
-  PsiElement(MamlTokenType.COLON)(':')
+  PsiElement(null)('null')
+  PsiElement(:)(':')
   PsiWhiteSpace(' ')
-  PsiElement(MamlTokenType.NUMBER)('1')
+  PsiElement(NUMBER)('1')
   PsiWhiteSpace(' ')
-  PsiElement(MamlTokenType.RBRACE)('}')
+  PsiElement(})('}')

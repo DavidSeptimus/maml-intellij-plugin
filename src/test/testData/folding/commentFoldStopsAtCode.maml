@@ -1,0 +1,5 @@
+<fold text='{...}' expand='true'>{
+  # header
+  name: "x"  # trailing note
+  other: 1
+}</fold>

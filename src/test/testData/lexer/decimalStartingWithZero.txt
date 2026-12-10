@@ -1,1 +1,1 @@
-MamlTokenType.NUMBER ('0.789')
+NUMBER ('0.789')

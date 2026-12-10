@@ -9,6 +9,20 @@
   elementTypeHolderClass="com.davidseptimus.maml.lang.psi.MamlTypes"
   elementTypeClass="com.davidseptimus.maml.lang.psi.MamlElementType"
   tokenTypeClass="com.davidseptimus.maml.lang.psi.MamlTokenType"
+
+  // Token text doubles as the debug name Grammar-Kit prints in "expected" messages.
+  // MamlLexer.flex defines every token; the rest keep their names as debug names.
+  tokens=[
+    LBRACE='{'
+    RBRACE='}'
+    LBRACKET='['
+    RBRACKET=']'
+    COLON=':'
+    COMMA=','
+    TRUE='true'
+    FALSE='false'
+    NULL='null'
+  ]
 }
 
 // File can be empty or contain a single value

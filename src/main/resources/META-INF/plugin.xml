@@ -19,7 +19,8 @@
                   extensions="maml"/>
         <lang.quoteHandler language="MAML" implementationClass="com.davidseptimus.maml.editor.MamlQuoteHandler"/>
         <lang.braceMatcher language="MAML" implementationClass="com.davidseptimus.maml.editor.MamlBraceMatcher"/>
-        <enterHandlerDelegate implementation="com.davidseptimus.maml.editor.MamlEnterBetweenBracesHandler"/>
+        <enterBetweenBracesDelegate language="MAML"
+                                    implementationClass="com.intellij.codeInsight.editorActions.enter.EnterBetweenBracesAndBracketsDelegate"/>
         <colorSettingsPage implementation="com.davidseptimus.maml.highlighting.MamlColorSettingsPage"/>
         <codeCompletionConfigurable instance="com.davidseptimus.maml.settings.MamlCodeCompletionConfigurable"/>
 
@@ -79,7 +80,7 @@
                          bundle="messages.MamlBundle"
                          shortName="MamlSchemaCompliance"
                          enabledByDefault="true"
-                         level="ERROR"
+                         level="WARNING"
                          implementationClass="com.davidseptimus.maml.inspections.MamlJsonSchemaComplianceInspection"/>
 
         <!-- Duplicate keys detection -->
@@ -130,6 +131,9 @@
             <className>com.davidseptimus.maml.intentions.RemoveCommasFromContainerIntention</className>
             <categoryKey>intention.category.maml.key</categoryKey>
         </intentionAction>
+
+        <!-- Navigation -->
+        <breadcrumbsInfoProvider implementation="com.davidseptimus.maml.navigation.MamlBreadcrumbsProvider"/>
 
         <!-- Refactoring -->
         <renamePsiElementProcessor implementation="com.davidseptimus.maml.refactoring.MamlRenamePsiElementProcessor"/>

@@ -10,8 +10,11 @@ import com.intellij.lang.folding.FoldingDescriptor
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
+import com.intellij.psi.TokenType
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.util.elementType
 
 class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
@@ -54,60 +57,41 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
         return descriptors.toTypedArray()
     }
 
+    /**
+     * Folds runs of comments that are siblings separated only by a single line break, so a fold
+     * never hides code or a blank line between comments. A run starts only at a comment that
+     * begins its line, so a comment trailing code never folds the lines below it.
+     */
     private fun foldCommentBlocks(
         root: PsiElement,
         document: Document,
         descriptors: MutableList<FoldingDescriptor>
     ) {
-        val comments = PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java)
-            .filter { it.node.elementType == MamlTypes.COMMENT }
-            .sortedBy { it.textRange.startOffset }
-
-        if (comments.isEmpty()) return
-
-        var blockStart: PsiElement? = null
-        var lastComment: PsiElement? = null
-
-        for (comment in comments) {
-            if (blockStart == null) {
-                // Start a new comment block
-                blockStart = comment
-                lastComment = comment
-            } else {
-                // Check if this comment is on the next line (or close enough to be consecutive)
-                val lastLine = document.getLineNumber(lastComment!!.textRange.endOffset)
-                val currentLine = document.getLineNumber(comment.textRange.startOffset)
-
-                if (currentLine - lastLine <= 1) {
-                    // Continue the block
-                    lastComment = comment
-                } else {
-                    // End the previous block and start a new one
-                    if (isMultiLine(TextRange(blockStart.textRange.startOffset, lastComment.textRange.endOffset), document)) {
-                        descriptors.add(
-                            FoldingDescriptor(
-                                blockStart.node,
-                                TextRange(blockStart.textRange.startOffset, lastComment.textRange.endOffset)
-                            )
-                        )
-                    }
-                    blockStart = comment
-                    lastComment = comment
+        val inBlock = HashSet<PsiElement>()
+        PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java).forEach { first ->
+            if (first.elementType != MamlTypes.COMMENT || !inBlock.add(first) || !startsLine(first, document)) return@forEach
+            var last: PsiElement = first
+            while (true) {
+                var lineBreaks = 0
+                var next = last.nextSibling
+                while (next != null && next.elementType == TokenType.WHITE_SPACE) {
+                    lineBreaks += StringUtil.countNewLines(next.text)
+                    next = next.nextSibling
                 }
+                if (next == null || next.elementType != MamlTypes.COMMENT || lineBreaks != 1) break
+                inBlock.add(next)
+                last = next
+            }
+            if (last !== first) {
+                descriptors.add(FoldingDescriptor(first.node, TextRange(first.textRange.startOffset, last.textRange.endOffset)))
             }
         }
+    }
 
-        // Don't forget the last block
-        if (blockStart != null && lastComment != null) {
-            if (isMultiLine(TextRange(blockStart.textRange.startOffset, lastComment.textRange.endOffset), document)) {
-                descriptors.add(
-                    FoldingDescriptor(
-                        blockStart.node,
-                        TextRange(blockStart.textRange.startOffset, lastComment.textRange.endOffset)
-                    )
-                )
-            }
-        }
+    private fun startsLine(element: PsiElement, document: Document): Boolean {
+        val start = element.textRange.startOffset
+        val lineStart = document.getLineStartOffset(document.getLineNumber(start))
+        return document.charsSequence.subSequence(lineStart, start).isBlank()
     }
 
     private fun isMultiLine(range: TextRange, document: Document): Boolean {
@@ -142,7 +126,7 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
         // Take first N words
         val preview = firstLine.split(Regex("\\s+"))
-            .take(settings.multilineStringPreviewWords)
+            .take(settings.multilineStringPreviewWords.coerceIn(PREVIEW_WORDS_RANGE))
             .joinToString(" ")
 
         return "\"\"\"$preview...\"\"\""
@@ -164,7 +148,7 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
         // Take first N words
         val preview = content.split(Regex("\\s+"))
-            .take(settings.commentPreviewWords)
+            .take(settings.commentPreviewWords.coerceIn(PREVIEW_WORDS_RANGE))
             .joinToString(" ")
 
         return "# $preview..."
@@ -173,5 +157,9 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
     override fun isCollapsedByDefault(node: ASTNode): Boolean {
         // Don't collapse anything by default
         return false
+    }
+
+    companion object {
+        val PREVIEW_WORDS_RANGE = 1..50
     }
 }

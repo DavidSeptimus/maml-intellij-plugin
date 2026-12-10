@@ -1,1 +1,1 @@
-MamlTokenType.NUMBER ('1e10')
+NUMBER ('1e10')

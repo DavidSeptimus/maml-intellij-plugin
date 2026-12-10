@@ -161,10 +161,10 @@ class MamlLexerTest : MamlLexerTestCase() {
 
     fun testMultilineStringWithQuotesInside() = doTest("\"\"\"say \"hi\" and \"\"twice\"\" end\"\"\"")
 
-    // Known-broken lexing (the golden file records today's tokens)
+    // Raw strings have no escapes: the backslash is content and the string closes (LEX-1).
+    fun testBackslashBeforeRawStringClose() = doTest("{ path: \"\"\"C:\\temp\\\"\"\", next: 1 }")
 
-    @KnownBroken("LEX-1", note = "the backslash makes the raw string run to the end of the file")
-    fun testLex1BackslashBeforeRawStringClose() = doTest("{ path: \"\"\"C:\\temp\\\"\"\", next: 1 }")
+    // Known-broken lexing (the golden file records today's tokens)
 
     @KnownBroken("LEX-2", note = "an unterminated raw string gets the same token as a closed one")
     fun testLex2UnterminatedRawString() = doTest("{ a: \"\"\"abc")

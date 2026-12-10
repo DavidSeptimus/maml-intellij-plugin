@@ -1,2 +1,2 @@
-MamlTokenType.LBRACKET ('[')
-MamlTokenType.RBRACKET (']')
+[ ('[')
+] (']')

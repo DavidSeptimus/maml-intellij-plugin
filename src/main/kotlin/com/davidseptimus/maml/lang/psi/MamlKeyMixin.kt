@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.lang.psi
 
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.lang.ASTNode
@@ -29,16 +30,14 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
             val currentText = keyNode.text
             val isQuoted = currentText.startsWith("\"") && currentText.endsWith("\"")
 
-            // Create the new text (preserve quoting style)
-            val newText = if (isQuoted) {
+            // Keep the key's quoting style, but quote any name that cannot be written unquoted.
+            val newText = if (isQuoted || !MamlIdentifiers.isValidUnquotedKey(name)) {
                 "\"${MamlStringUtil.escape(name)}\""
             } else {
-                // For identifiers, keep unquoted
                 name
             }
-
-            // Directly replace the token text
-            keyNode.replaceWithText(newText)
+            // A parsed token, so an unquoted key that gains quotes becomes a STRING, not an IDENTIFIER.
+            node.replaceChild(keyNode, MamlElementFactory.createKey(project, newText).firstChild.node)
         }
 
         return this

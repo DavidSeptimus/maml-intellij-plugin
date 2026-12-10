@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.json
 
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.codeInsight.AutoPopupController
 import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
@@ -154,10 +155,10 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
             }
             description = StringUtil.unescapeXmlEntities(description)
 
-            val propertyKey = if (!shouldWrapInQuotes(key, false)) {
-                key
-            } else {
-                walker?.escapeInvalidIdentifier(key) ?: StringUtil.wrapWithDoubleQuote(key)
+            val propertyKey = when {
+                insideStringLiteral -> MamlStringUtil.escape(key)
+                !shouldWrapInQuotes(key, false) -> key
+                else -> walker?.escapeInvalidIdentifier(key) ?: StringUtil.wrapWithDoubleQuote(key)
             }
 
             val lookupElement = LookupElementBuilder.create(propertyKey)

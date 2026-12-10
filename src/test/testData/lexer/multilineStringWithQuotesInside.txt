@@ -1,1 +1,1 @@
-MamlTokenType.MULTILINE_STRING ('"""say "hi" and ""twice"" end"""')
+MULTILINE_STRING ('"""say "hi" and ""twice"" end"""')
