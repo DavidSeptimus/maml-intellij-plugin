@@ -124,8 +124,8 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
     /**
      * Whitespace is removed before the element it separates: deleting the element first would merge
-     * the whitespace on both sides into a new node and leave the old one invalid. The lexer splits a
-     * run such as a newline and its indent into several whitespace tokens, so runs go together.
+     * the whitespace on both sides into a new node and leave the old one invalid. Edits earlier in
+     * the same fix can leave adjacent whitespace nodes, so whitespace is handled as runs.
      */
     private fun removeFromList(element: PsiElement) {
         val list = element.parent
