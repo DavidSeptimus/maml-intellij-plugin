@@ -10,7 +10,7 @@ import com.intellij.openapi.editor.FoldingGroup
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.psi.SyntaxTraverser
 
 /**
  * Folding builder that allows folding Unicode escape sequences (\u{XXXXXX}) to their character representation.
@@ -29,11 +29,11 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
             null
         }
 
-        // Find all STRING elements
-        PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java)
-            .filter { it.node.elementType == MamlTypes.STRING }
-            .forEach { stringElement ->
-                val text = stringElement.text
+        // Every STRING token, in one walk over the tree
+        SyntaxTraverser.astTraverser(root.node)
+            .filter { it.elementType == MamlTypes.STRING }
+            .forEach { token ->
+                val text = token.text
                 if (!text.startsWith("\"") || text.length < 2) return@forEach
 
                 val content = text.removeSurrounding("\"")
@@ -59,10 +59,10 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
                     // Create folding region if we have at least one renderable code point
                     if (run.foldable) {
-                        val startOffset = stringElement.textRange.startOffset + 1 + sequenceStart
-                        val endOffset = stringElement.textRange.startOffset + 1 + i
+                        val startOffset = token.textRange.startOffset + 1 + sequenceStart
+                        val endOffset = token.textRange.startOffset + 1 + i
                         descriptors.add(
-                            FoldingDescriptor(stringElement.node, TextRange(startOffset, endOffset), group, run.text)
+                            FoldingDescriptor(token, TextRange(startOffset, endOffset), group, run.text)
                         )
                     }
 
