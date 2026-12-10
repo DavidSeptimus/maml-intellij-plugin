@@ -77,7 +77,7 @@ A plugin for JetBrains IDE's providing comprehensive language support for MAML (
 
 ### Settings
 
-- Code folding preferences
+- Code folding preferences, including preview lengths (Editor > General > Code Folding)
 - Toggle inspections on/off
 - Customizable color scheme for syntax elements
 

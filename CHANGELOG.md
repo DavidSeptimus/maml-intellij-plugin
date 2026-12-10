@@ -28,6 +28,7 @@
 - JSON Schema completion is the platform's own: nested properties, deprecated-property strikeout and default values on insert now work as in JSON and YAML. Keyword and known-key suggestions still appear next to schema suggestions; a known key the schema already offers, or does not allow, is left out.
 - JSON Schema quick fixes are the platform's: "Add missing properties" adds every missing property at once, and "Adjust spelling", "Replace with allowed value" and "Remove duplicated items" are now offered. The MAML-specific "Add required property" and "Remove disallowed property" fixes are gone. Like the platform's fix in JSON and YAML, "Add missing properties" reformats the whole file before it adds them.
 - Quick documentation from a JSON Schema works on values as well as keys.
+- The folding preview lengths for comments and raw strings moved to Settings > Editor > General > Code Folding, next to the other MAML folding options. The MAML page under Languages & Frameworks is gone. Values you set before are kept.
 
 ### Fixed
 
@@ -43,6 +44,8 @@
 - Completion inside a quoted value (`color: "r"`) offers the JSON Schema's values. Before, it offered nothing.
 - Renaming a key keeps the spacing around the other keys it renames.
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
+- Changing a MAML option on the Code Folding page no longer unfolds every region you folded by hand in open MAML files.
+- The preview of the array item count hint in Settings shows hints instead of marker text.
 
 ## [0.7.4] - 2026-06-30
 

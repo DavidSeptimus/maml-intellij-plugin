@@ -5,8 +5,10 @@ import com.intellij.lang.ASTNode
 import com.intellij.lang.folding.FoldingBuilderEx
 import com.intellij.lang.folding.FoldingDescriptor
 import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.FoldRegion
 import com.intellij.openapi.editor.FoldingGroup
 import com.intellij.openapi.project.DumbAware
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 
@@ -52,41 +54,15 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
                     // Found start of sequence - collect consecutive Unicode escapes
                     val sequenceStart = i
-                    val allCodePoints = mutableListOf<Int>()
-                    var hasRenderableCodePoint = false
-
-                    while (content.startsWith("\\u{", i)) {
-                        val closingBraceIndex = content.indexOf('}', i + 3)
-
-                        // Stop sequence if malformed (no closing brace)
-                        if (closingBraceIndex == -1) break
-
-                        val hexDigits = content.substring(i + 3, closingBraceIndex)
-                        val codePoint = parseUnicodeEscape(hexDigits)
-
-                        if (codePoint != null) {
-                            allCodePoints.add(codePoint)
-                            if (shouldFoldCodePoint(codePoint)) {
-                                hasRenderableCodePoint = true
-                            }
-                        }
-
-                        i = closingBraceIndex + 1
-                    }
+                    val run = escapeRun(content, i)
+                    i = run.end
 
                     // Create folding region if we have at least one renderable code point
-                    if (hasRenderableCodePoint && allCodePoints.isNotEmpty()) {
+                    if (run.foldable) {
                         val startOffset = stringElement.textRange.startOffset + 1 + sequenceStart
                         val endOffset = stringElement.textRange.startOffset + 1 + i
-                        val unicodeString = String(allCodePoints.toIntArray(), 0, allCodePoints.size)
-
                         descriptors.add(
-                            FoldingDescriptor(
-                                stringElement.node,
-                                com.intellij.openapi.util.TextRange(startOffset, endOffset),
-                                group,
-                                unicodeString
-                            )
+                            FoldingDescriptor(stringElement.node, TextRange(startOffset, endOffset), group, run.text)
                         )
                     }
 
@@ -111,45 +87,78 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
     }
 
     /**
-     * Parse a hex string into a valid Unicode code point.
-     * Returns null if the escape is invalid.
+     * A run of consecutive `\u{...}` escapes: where it ends, the characters of its valid escapes, and whether
+     * it is folded (it has a character worth showing). An escape with a closing brace but invalid digits stays
+     * in the run; one without a closing brace ends it.
      */
-    private fun parseUnicodeEscape(hexDigits: String): Int? {
-        if (hexDigits.isEmpty() || hexDigits.length > 6) return null
-        if (!hexDigits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+    private class EscapeRun(val end: Int, val text: String, val foldable: Boolean)
 
-        val codePoint = hexDigits.toInt(16)
-        // Valid Unicode code point range (excluding surrogates)
-        return if (codePoint <= 0x10FFFF && codePoint !in 0xD800..0xDFFF) codePoint else null
-    }
+    companion object {
 
-    /**
-     * Check if a code point should be folded.
-     * Returns false for whitespace, control characters, and other non-printable categories.
-     *
-     * Note: We don't use Font.canDisplay() because it has inconsistent cross-platform behavior.
-     * The same font and code point can return true on macOS but false on Windows/Linux.
-     * Instead, we rely on IntelliJ's font fallback system to handle rendering.
-     */
-    private fun shouldFoldCodePoint(codePoint: Int): Boolean {
-        if (Character.isWhitespace(codePoint)) return false
-
-        val charType = Character.getType(codePoint)
-
-        when {
-            charType == Character.CONTROL.toInt() -> return false
-            charType == Character.LINE_SEPARATOR.toInt() -> return false
-            charType == Character.PARAGRAPH_SEPARATOR.toInt() -> return false
-            charType == Character.SPACE_SEPARATOR.toInt() -> return false
-            charType == Character.FORMAT.toInt() -> return false
-            charType == Character.UNASSIGNED.toInt() -> return false
-            charType == Character.PRIVATE_USE.toInt() -> return false
-            charType == Character.SURROGATE.toInt() -> return false
-            charType == Character.NON_SPACING_MARK.toInt() -> return false
-            charType == Character.ENCLOSING_MARK.toInt() -> return false
-            charType == Character.COMBINING_SPACING_MARK.toInt() -> return false
+        private fun escapeRun(content: CharSequence, start: Int): EscapeRun {
+            val codePoints = mutableListOf<Int>()
+            var renderable = false
+            var i = start
+            while (content.startsWith("\\u{", i)) {
+                val closingBraceIndex = content.indexOf('}', i + 3)
+                if (closingBraceIndex == -1) break
+                val codePoint = parseUnicodeEscape(content.substring(i + 3, closingBraceIndex))
+                if (codePoint != null) {
+                    codePoints.add(codePoint)
+                    if (shouldFoldCodePoint(codePoint)) renderable = true
+                }
+                i = closingBraceIndex + 1
+            }
+            return EscapeRun(i, String(codePoints.toIntArray(), 0, codePoints.size), renderable)
         }
 
-        return true
+        /** Whether [region], spanning [text], is a fold this builder makes, and not one the user made by hand. */
+        fun isEscapeFold(region: FoldRegion, text: CharSequence): Boolean {
+            val run = escapeRun(text, 0)
+            return run.foldable && run.end == text.length && run.text == region.placeholderText
+        }
+
+        /**
+         * Parse a hex string into a valid Unicode code point.
+         * Returns null if the escape is invalid.
+         */
+        private fun parseUnicodeEscape(hexDigits: String): Int? {
+            if (hexDigits.isEmpty() || hexDigits.length > 6) return null
+            if (!hexDigits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+
+            val codePoint = hexDigits.toInt(16)
+            // Valid Unicode code point range (excluding surrogates)
+            return if (codePoint <= 0x10FFFF && codePoint !in 0xD800..0xDFFF) codePoint else null
+        }
+
+        /**
+         * Check if a code point should be folded.
+         * Returns false for whitespace, control characters, and other non-printable categories.
+         *
+         * Note: We don't use Font.canDisplay() because it has inconsistent cross-platform behavior.
+         * The same font and code point can return true on macOS but false on Windows/Linux.
+         * Instead, we rely on IntelliJ's font fallback system to handle rendering.
+         */
+        private fun shouldFoldCodePoint(codePoint: Int): Boolean {
+            if (Character.isWhitespace(codePoint)) return false
+
+            val charType = Character.getType(codePoint)
+
+            when {
+                charType == Character.CONTROL.toInt() -> return false
+                charType == Character.LINE_SEPARATOR.toInt() -> return false
+                charType == Character.PARAGRAPH_SEPARATOR.toInt() -> return false
+                charType == Character.SPACE_SEPARATOR.toInt() -> return false
+                charType == Character.FORMAT.toInt() -> return false
+                charType == Character.UNASSIGNED.toInt() -> return false
+                charType == Character.PRIVATE_USE.toInt() -> return false
+                charType == Character.SURROGATE.toInt() -> return false
+                charType == Character.NON_SPACING_MARK.toInt() -> return false
+                charType == Character.ENCLOSING_MARK.toInt() -> return false
+                charType == Character.COMBINING_SPACING_MARK.toInt() -> return false
+            }
+
+            return true
+        }
     }
 }

@@ -24,12 +24,6 @@
         <colorSettingsPage implementation="com.davidseptimus.maml.highlighting.MamlColorSettingsPage"/>
         <codeCompletionConfigurable instance="com.davidseptimus.maml.settings.MamlCodeCompletionConfigurable"/>
 
-        <!-- Settings -->
-        <applicationConfigurable parentId="language"
-                                 instance="com.davidseptimus.maml.settings.MamlSettingsConfigurable"
-                                 id="com.davidseptimus.maml.settings.MamlSettingsConfigurable"
-                                 key="settings.displayName"
-                                 bundle="messages.MamlBundle"/>
         <codeFoldingOptionsProvider instance="com.davidseptimus.maml.editor.MamlCodeFoldingOptionsProvider"/>
     </extensions>
 

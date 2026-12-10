@@ -1,7 +1,6 @@
 package com.davidseptimus.maml.hints
 
-import com.davidseptimus.maml.lang.MamlLanguage
-import com.davidseptimus.maml.testing.KnownBroken
+import com.intellij.codeInsight.hints.InlayDumpUtil
 import com.intellij.testFramework.utils.inlays.declarative.DeclarativeInlayHintsProviderTestCase
 
 class MamlInlayHintsProviderTest : DeclarativeInlayHintsProviderTestCase() {
@@ -21,14 +20,11 @@ class MamlInlayHintsProviderTest : DeclarativeInlayHintsProviderTestCase() {
         )
     }
 
-    @KnownBroken(
-        "UNLISTED-INLAY-PREVIEW",
-        note = "preview.maml writes markers as '/*< # n items #>*/'; the platform only strips '/*<#', so Settings shows them as text. Not in the audit.",
-    )
-    fun testSettingsPreviewKeepsMalformedMarkers() {
+    // Settings shows the preview with its markers removed and draws a hint for each one. The markers
+    // must be exactly what the provider produces for that text.
+    fun testSettingsPreview() {
         val preview = javaClass.classLoader.getResource("inlayProviders/maml.hints.array/preview.maml")!!.readText()
-        // Each real hint is rendered next to the marker text that was left in the document.
-        val expected = Regex("""/\*< (# .*? #)>\*/""").replace(preview) { "/*<${it.groupValues[1]}>*/" + it.value }
-        doTestPreview(expected, MamlInlayHintsProvider.PROVIDER_ID, MamlInlayHintsProvider(), MamlLanguage)
+        assertFalse(InlayDumpUtil.removeInlays(preview).contains("/*<"))
+        doTestProvider("preview.maml", preview, MamlInlayHintsProvider())
     }
 }
