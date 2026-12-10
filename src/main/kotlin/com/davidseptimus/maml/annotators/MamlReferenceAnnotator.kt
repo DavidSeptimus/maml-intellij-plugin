@@ -34,7 +34,7 @@ class MamlReferenceAnnotator : Annotator, DumbAware {
 
     private fun annotateValue(element: PsiElement, holder: AnnotationHolder) {
         val references = element.references
-        val pieces = MamlHighlightingLexer.outsideEscapes(element, ElementManipulators.getValueTextRange(element))
+        val pieces by lazy { MamlHighlightingLexer.outsideEscapes(element, ElementManipulators.getValueTextRange(element)) }
         when {
             references.any { it is WebReference } -> pieces.forEach { highlightAsUrl(holder, it) }
             references.filterIsInstance<FileReference>().lastOrNull()?.multiResolve(false)?.isNotEmpty() == true ->

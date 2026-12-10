@@ -5,6 +5,9 @@ package com.davidseptimus.maml.util
  */
 object MamlStringUtil {
 
+    /** The characters that may follow a backslash in a quoted string: `\"`, `\\`, `\n`, `\r`, `\t` and `\u{X}`. */
+    const val ESCAPE_CHARS = "\"\\nrtu"
+
     /**
      * Decodes the escape sequences (`\"`, `\\`, `\n`, `\r`, `\t`, `\u{X}`) in the content of a quoted string,
      * given without its surrounding quotes. Malformed escapes are kept as written.

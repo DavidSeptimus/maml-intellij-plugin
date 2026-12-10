@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.MamlBundle
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
@@ -9,8 +10,6 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 
-// Valid escape sequences in MAML single-line strings
-private val VALID_ESCAPES = setOf('\\', '"', 'n', 'r', 't', 'u')
 
 /**
  * Reports invalid escape sequences in MAML strings, with a message that says what is wrong. The highlighting lexer
@@ -37,7 +36,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             if (content[i] == '\\' && i + 1 < content.length) {
                 // Check if it's a valid escape
                 when (val nextChar = content[i + 1]) {
-                    !in VALID_ESCAPES -> {
+                    !in MamlStringUtil.ESCAPE_CHARS -> {
                         // Invalid escape sequence: the backslash and the character after it, a whole one
                         val length = 1 + Character.charCount(Character.codePointAt(content, i + 1))
                         val startOffset = element.textRange.startOffset + 1 + i // +1 for opening quote
@@ -93,14 +92,14 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return index + 2
         }
 
-        // Find closing brace, but stop at whitespace or quotes (these indicate the escape is malformed)
+        // Find closing brace, but stop at whitespace, a quote or the next escape (these indicate the escape is malformed)
         var closingBraceIndex = index + 3
         while (closingBraceIndex < content.length) {
             val ch = content[closingBraceIndex]
             if (ch == '}') {
                 break
             }
-            if (ch.isWhitespace() || ch == '"' || ch == '\'') {
+            if (ch.isWhitespace() || ch == '"' || ch == '\'' || ch == '\\') {
                 break
             }
             closingBraceIndex++

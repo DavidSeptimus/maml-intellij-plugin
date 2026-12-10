@@ -54,8 +54,4 @@ class MamlQuoteHandler :
 
 private const val RAW_QUOTE = "\"\"\""
 private val RAW_STRINGS = TokenSet.create(MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_MULTILINE_STRING)
-private val ESCAPES = TokenSet.create(
-    StringEscapesTokenTypes.VALID_STRING_ESCAPE_TOKEN,
-    StringEscapesTokenTypes.INVALID_CHARACTER_ESCAPE_TOKEN,
-    StringEscapesTokenTypes.INVALID_UNICODE_ESCAPE_TOKEN,
-)
+private val ESCAPES = StringEscapesTokenTypes.STRING_LITERAL_ESCAPES

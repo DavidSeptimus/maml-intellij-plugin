@@ -79,6 +79,17 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
         """.trimIndent(),
     )
 
+    // An unclosed \u{ ends before the next escape, so an escaped quote stays an escape.
+    fun testUnclosedUnicodeEscapeStopsAtTheNextEscape() = doTest(
+        "\"\\u{41\\\"}\"",
+        """
+        STRING ('"')
+        INVALID_UNICODE_ESCAPE_TOKEN ('\u{41')
+        VALID_STRING_ESCAPE_TOKEN ('\"')
+        STRING ('}"')
+        """.trimIndent(),
+    )
+
     // A character outside the BMP after a backslash is one escape, not half of one.
     fun testEscapedSurrogatePairIsOneToken() = doTest(
         "\"\\\uD83D\uDE00a\"",
@@ -105,7 +116,7 @@ class MamlEscapeHighlightingTest : MamlLexerTestCase() {
 class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
 
     fun testInvalidEscapesHaveAnErrorOverTheSameRange() {
-        val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{12 x\", \"\\\uD83D\uDE00\", \"ok\\n\\u{41}\"] }"
+        val text = "{ \"k\\q\": [\"\\b\", \"\\u41\", \"\\u{}\", \"\\u{110000}\", \"\\u{D800}\", \"\\u{1234567}\", \"\\u{zz}\", \"\\u{12 x\", \"\\u{41\\\"}\", \"\\\uD83D\uDE00\", \"ok\\n\\u{41}\"] }"
         myFixture.configureByText("test.maml", text)
         val errors = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.ERROR)
             .map { it.startOffset to it.endOffset }
@@ -119,7 +130,7 @@ class MamlEscapeHighlightingAgreementTest : BasePlatformTestCase() {
                 lexer.advance()
             }
         }
-        assertEquals(10, invalid.size)
+        assertEquals(11, invalid.size)
         assertEquals(invalid, errors)
     }
 }

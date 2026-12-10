@@ -9,7 +9,6 @@ import com.intellij.psi.StringEscapesTokenTypes
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.IElementType
-import com.intellij.psi.tree.TokenSet
 
 /**
  * The MAML lexer with quoted strings split into text and escape sequences, so that escapes are coloured
@@ -32,12 +31,13 @@ class MamlHighlightingLexer : LayeredLexer(MamlLexerAdapter()) {
             outsideEscapes(element.text, range).map { it.shiftRight(element.textRange.startOffset) }
 
         private fun outsideEscapes(text: CharSequence, range: TextRange): List<TextRange> {
+            if ('\\' !in text) return listOf(range)
             val lexer = MamlHighlightingLexer()
             lexer.start(text)
             val pieces = mutableListOf<TextRange>()
             var start = range.startOffset
             while (lexer.tokenType != null && lexer.tokenStart < range.endOffset) {
-                if (lexer.tokenType in ESCAPES && lexer.tokenEnd > start) {
+                if (lexer.tokenType in StringEscapesTokenTypes.STRING_LITERAL_ESCAPES && lexer.tokenEnd > start) {
                     if (lexer.tokenStart > start) pieces += TextRange(start, lexer.tokenStart)
                     start = lexer.tokenEnd
                 }
@@ -46,25 +46,20 @@ class MamlHighlightingLexer : LayeredLexer(MamlLexerAdapter()) {
             if (range.endOffset > start) pieces += TextRange(start, range.endOffset)
             return pieces
         }
-
-        private val ESCAPES = TokenSet.create(
-            StringEscapesTokenTypes.VALID_STRING_ESCAPE_TOKEN,
-            StringEscapesTokenTypes.INVALID_CHARACTER_ESCAPE_TOKEN,
-            StringEscapesTokenTypes.INVALID_UNICODE_ESCAPE_TOKEN,
-        )
     }
 }
 
 /**
  * The escapes of a quoted string: `\"`, `\\`, `\n`, `\r`, `\t` and `\u{X}`, where X is 1 to 6 hex digits naming
- * a Unicode scalar value. An unclosed `\u{` runs to the next whitespace or quote, as the annotator's error does.
+ * a Unicode scalar value. An unclosed `\u{` runs to the next whitespace, quote or backslash, as the annotator's
+ * error does.
  */
 private class MamlStringLiteralLexer : StringLiteralLexer('"', MamlTypes.STRING, false, null, false, false) {
 
     override fun getTokenType(): IElementType? {
         val type = super.getTokenType()
         // The platform also accepts \b, \f and \'; MAML does not. A \u escape is checked on its own.
-        if (type == StringEscapesTokenTypes.VALID_STRING_ESCAPE_TOKEN && myBuffer[myStart + 1] !in SIMPLE_ESCAPES) {
+        if (type == StringEscapesTokenTypes.VALID_STRING_ESCAPE_TOKEN && myBuffer[myStart + 1] !in MamlStringUtil.ESCAPE_CHARS) {
             return StringEscapesTokenTypes.INVALID_CHARACTER_ESCAPE_TOKEN
         }
         return type
@@ -92,13 +87,9 @@ private class MamlStringLiteralLexer : StringLiteralLexer('"', MamlTypes.STRING,
         while (end < myBufferEnd) {
             val c = myBuffer[end]
             if (c == '}') return end + 1
-            if (c.isWhitespace() || c == '"' || c == '\'') return end
+            if (c.isWhitespace() || c == '"' || c == '\'' || c == '\\') return end
             end++
         }
         return end
-    }
-
-    private companion object {
-        const val SIMPLE_ESCAPES = "\"\\nrtu"
     }
 }
