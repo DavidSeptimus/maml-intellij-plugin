@@ -14,7 +14,7 @@ import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
 public class MamlParserUtil extends GeneratedParserUtilBase {
 
     /** Tokens that can end a value, so a key may follow them on the same line (after a missing comma). */
-    private static final TokenSet VALUE_ENDS = TokenSet.create(
+    public static final TokenSet VALUE_ENDS = TokenSet.create(
         STRING, MULTILINE_STRING, NUMBER, TRUE, FALSE, NULL, IDENTIFIER, RBRACE, RBRACKET
     );
 

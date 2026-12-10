@@ -41,6 +41,14 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         PsiTestUtil.checkFileStructure(myFixture.file)
     }
 
+    // After a bad character a number key would be skipped by recovery, so it keeps quotes there.
+    fun testKeyAfterBadCharacterRenamedToNumberIsQuoted() {
+        myFixture.configureByText("test.maml", "{ a: 1; <caret>b: 2 }")
+        myFixture.renameElementAtCaret("200")
+        assertEquals("{ a: 1; \"200\": 2 }", myFixture.editor.document.text)
+        PsiTestUtil.checkFileStructure(myFixture.file)
+    }
+
     fun testValidatorAcceptsAnyNonEmptyName() {
         val validator = MamlNamesValidator()
         for (name in listOf("true", "my key", "200", "a\"b", "b-2")) {

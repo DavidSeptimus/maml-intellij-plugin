@@ -56,13 +56,15 @@ class MamlJsonGenericValueAdapter(value: PsiElement) : MamlJsonValueAdapter<PsiE
         }
     }
 
-    // A key is always a string name, even when it lexes as NUMBER, TRUE, FALSE or NULL (PAR-2).
-    override fun isNumberLiteral(): Boolean = element !is MamlKey && literalType() == MamlTypes.NUMBER
+    // A key, or a key's token, is always a string name, even when it lexes as NUMBER, TRUE, FALSE or NULL (PAR-2).
+    private val isKeyName: Boolean get() = element is MamlKey || element.parent is MamlKey
+
+    override fun isNumberLiteral(): Boolean = !isKeyName && literalType() == MamlTypes.NUMBER
 
     override fun isBooleanLiteral(): Boolean =
-        element !is MamlKey && (literalType() == MamlTypes.TRUE || literalType() == MamlTypes.FALSE)
+        !isKeyName && (literalType() == MamlTypes.TRUE || literalType() == MamlTypes.FALSE)
 
-    override fun isNull(): Boolean = element !is MamlKey && literalType() == MamlTypes.NULL
+    override fun isNull(): Boolean = !isKeyName && literalType() == MamlTypes.NULL
 
     /** The literal token's type, for a value or for a bare token. */
     private fun literalType() = if (element is MamlValue) element.firstChild.elementType else element.elementType

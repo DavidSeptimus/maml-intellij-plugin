@@ -54,6 +54,19 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         PsiTestUtil.checkFileStructure(file)
     }
 
+    // After a bad character a number key would be skipped by recovery; next to a word it would merge with it.
+    fun testRemoveQuotesKeepsQuotesWhereTheKeyWouldNotParse() {
+        CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
+            MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
+        for (text in listOf("{ a: 1; \"200\": 2 }", "{ a: 1\"200\": 2 }", "{ a: 1\"b\": 2 }")) {
+            val file = myFixture.configureByText("test.maml", text)
+            WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
+            val result = myFixture.editor.document.text
+            assertTrue("$text -> $result", result.contains("\"200\": 2") || result.contains("\"b\": 2"))
+            PsiTestUtil.checkFileStructure(file)
+        }
+    }
+
     fun testSchemaWalkerMatchesLexer() {
         for (name in lexerIdentifiers) {
             assertTrue("'$name' should be valid", MamlJsonPsiWalker.isValidIdentifier(name, project))

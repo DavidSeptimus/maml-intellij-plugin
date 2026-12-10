@@ -2,7 +2,6 @@ package com.davidseptimus.maml.formatter
 
 import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.MamlLanguage
-import com.davidseptimus.maml.lang.psi.MamlIncompleteKeyValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.application.options.CodeStyle
@@ -98,8 +97,8 @@ class MamlKeyFormatter : PreFormatProcessor {
         // Extract the content between quotes
         val content = text.substring(1, text.length - 1)
 
-        val incomplete = stringNode.psi.parent?.parent is MamlIncompleteKeyValue
-        val tokenType = MamlIdentifiers.unquotedKeyTokenType(content, incomplete)
+        val key = stringNode.psi.parent as? MamlKey ?: return
+        val tokenType = MamlIdentifiers.unquotedKeyTokenType(content, key)
         if (tokenType != null) {
             // Replace the quoted string with the token the lexer reads for the content
             val identifierNode = LeafPsiElement(tokenType, content)
