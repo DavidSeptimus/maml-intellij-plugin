@@ -5,6 +5,7 @@ import com.davidseptimus.maml.json.MamlJsonPsiWalker
 import com.intellij.application.options.CodeStyle
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.codeStyle.CodeStyleManager
+import com.intellij.testFramework.PsiTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -13,22 +14,25 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
  */
 class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
 
-    private val lexerIdentifiers = listOf("name", "ok-key", "snake_case", "1st", "_", "-x", "a1e5")
-    private val notIdentifiers = listOf(
-        "", "café", "123", "-5", "1e3", "1.5", "true", "false", "null", "my key", "\$schema", "a:b", "a#b"
+    // Spec identifiers, including the all-digit and keyword ones the lexer reads as NUMBER, TRUE, FALSE, NULL (PAR-2).
+    private val lexerIdentifiers = listOf(
+        "name", "ok-key", "snake_case", "1st", "_", "-x", "a1e5", "123", "-5", "1e3", "0123", "true", "false", "null"
     )
+    private val notIdentifiers = listOf("", "café", "1.5", "1e+5", "-2.5", "my key", "\$schema", "a:b", "a#b")
 
-    fun testRemoveQuotesUnquotesOnlyKeysTheLexerReadsAsIdentifiers() {
+    fun testRemoveQuotesUnquotesOnlyIdentifiers() {
         CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
             MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
         val file = myFixture.configureByText(
             "test.maml",
-            "{\n  \"café\": 1\n  \"123\": 2\n  \"-5\": 3\n  \"1e3\": 4\n  \"true\": 5\n  \"ok-key\": 6\n  \"1st\": 7\n}"
+            "{\n  \"café\": 1\n  \"123\": 2\n  \"-5\": 3\n  \"1.5\": 4\n  \"true\": 5\n  \"ok-key\": 6\n  \"1st\": 7\n}"
         )
         WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
         myFixture.checkResult(
-            "{\n  \"café\": 1\n  \"123\": 2\n  \"-5\": 3\n  \"1e3\": 4\n  \"true\": 5\n  ok-key: 6\n  1st: 7\n}"
+            "{\n  \"café\": 1\n  123: 2\n  -5: 3\n  \"1.5\": 4\n  true: 5\n  ok-key: 6\n  1st: 7\n}"
         )
+        // The unquoted keys carry the token types a reparse gives them (NUMBER, TRUE...), not IDENTIFIER.
+        PsiTestUtil.checkFileStructure(file)
     }
 
     fun testSchemaWalkerMatchesLexer() {

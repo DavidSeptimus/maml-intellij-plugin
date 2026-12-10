@@ -7,5 +7,5 @@ Maml file
         MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
           MamlInvalidKeyImpl(INVALID_KEY)
             PsiElement(UNTERMINATED_STRING)('"abc: 1 }')
-      PsiErrorElement:',', <incomplete key value>, <key value> or '}' expected
+      PsiErrorElement:',', <incomplete key value>, <key> or '}' expected
         <empty list>

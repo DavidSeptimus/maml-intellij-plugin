@@ -180,7 +180,7 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     fun testInvalidUnicodeMissingCloseBraceUnterminatedString() {
         // This test is caught as an "Unterminated string literal" by the lexer before our annotator runs
         val text =
-            """{ key: <error descr="Unterminated string literal">"'\u{123'</error><EOLError descr="',', <incomplete key value>, <key value> or '}' expected"></EOLError>"""
+            """{ key: <error descr="Unterminated string literal">"'\u{123'</error><EOLError descr="',', <incomplete key value>, <key> or '}' expected"></EOLError>"""
         myFixture.configureByText("test.maml", text.replace("\\u", "\\u"))
         myFixture.checkHighlighting()
     }

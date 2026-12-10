@@ -21,14 +21,11 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
     }
 
     override fun setName(name: String): MamlNamedElement {
-        // Find the identifier or string token that contains the actual key name
-        val keyNode = node.findChildByType(MamlTypes.IDENTIFIER)
-            ?: node.findChildByType(MamlTypes.STRING)
+        // A key is a single token: STRING, or one of MamlIdentifiers.UNQUOTED_KEY_TOKENS
+        val keyNode = node.firstChildNode
 
-        if (keyNode != null && keyNode is LeafPsiElement) {
-            // Determine if the current key is quoted
-            val currentText = keyNode.text
-            val isQuoted = currentText.startsWith("\"") && currentText.endsWith("\"")
+        if (keyNode is LeafPsiElement) {
+            val isQuoted = keyNode.elementType == MamlTypes.STRING
 
             // Keep the key's quoting style, but quote any name that cannot be written unquoted.
             val newText = if (isQuoted || !MamlIdentifiers.isValidUnquotedKey(name)) {
@@ -36,7 +33,7 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
             } else {
                 name
             }
-            // A parsed token, so an unquoted key that gains quotes becomes a STRING, not an IDENTIFIER.
+            // A parsed token, so the new key gets the type the lexer gives it (STRING, IDENTIFIER, NUMBER...).
             node.replaceChild(keyNode, MamlElementFactory.createKey(project, newText).firstChild.node)
         }
 

@@ -66,9 +66,12 @@ incomplete_key_value ::= invalid_key | (key &(!(COLON)))
 invalid_key ::= UNTERMINATED_STRING
 
 // Recovery: skip tokens until we see what could be the next key, end of object, comma, or EOF
-private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | COMMA | <<eof>>)
+private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | COMMA | <<eof>>)
 
-key ::= STRING | IDENTIFIER {
+// The spec's identifier is 1*(ALPHA / DIGIT / "-" / "_"); the lexer reads all-digit and keyword
+// identifiers as NUMBER, TRUE, FALSE or NULL. A NUMBER that is not an identifier (1.5, 1e+5) still
+// parses as a key, and MamlInvalidKeyInspection reports it.
+key ::= STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL {
   implements="com.davidseptimus.maml.lang.psi.MamlNamedElement"
   mixin="com.davidseptimus.maml.lang.psi.MamlKeyMixin"
 }

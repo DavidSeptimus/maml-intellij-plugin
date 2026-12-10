@@ -1,41 +1,29 @@
 <html lang="en">
 <body>
-<p>Reports invalid identifier keys in MAML configuration files.</p>
+<p>Reports unquoted keys that are not identifiers.</p>
 
-<p>In MAML, keys can be either identifiers or quoted strings:</p>
-
-<h3>Identifier Keys</h3>
-<p>Identifier keys have specific character restrictions:</p>
-<ul>
-    <li>Must contain only letters (A-Z, a-z), digits (0-9), underscores (_), and hyphens (-)</li>
-    <li>Cannot be empty</li>
-    <li>Can be composed entirely of digits (e.g., <code>1234</code>), but are always interpreted as strings</li>
-</ul>
-
-<h3>Quoted String Keys</h3>
-<p>Quoted string keys (delimited with <code>"</code>) follow the same rules as regular strings and allow a much broader
-    set of characters. Empty quoted string keys are allowed.</p>
+<p>A MAML key is an identifier or a quoted string. An identifier contains only letters (A-Z, a-z), digits (0-9),
+    underscores (_) and hyphens (-). All-digit names such as <code>200</code> and words such as <code>true</code> are
+    identifiers, and the key is the text as written. A number with a decimal point or a signed exponent, such as
+    <code>1.5</code> or <code>1e+5</code>, is not an identifier and must be quoted.</p>
 
 <p><b>Examples:</b></p>
 <pre>
-# Valid identifier keys
+# Valid unquoted keys
 title: "Hello"
 my-key: "value"
-key_123: "test"
-123: "numeric key"
+200: "OK"
+true: "yes"
 
-# Invalid identifier keys
-my.key: "value"        # Contains '.'
-my key: "value"        # Contains space
-key@home: "value"      # Contains '@'
+# Reported
+1.5: "value"
+1e+5: "value"
 
-# Valid quoted string keys (any characters allowed)
-"my.key": "value"
+# Valid quoted keys
+"1.5": "value"
 "my key": "value"
-"key@home": "value"
-"": "empty key allowed"
 </pre>
 
-<p>The quick fix will automatically convert invalid identifier keys to quoted string keys.</p>
+<p>The quick fix puts the key in quotes.</p>
 </body>
 </html>

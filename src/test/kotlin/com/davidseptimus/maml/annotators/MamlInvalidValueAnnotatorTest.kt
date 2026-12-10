@@ -38,7 +38,7 @@ class MamlInvalidValueAnnotatorTest : MamlCodeInsightTestCase() {
     }
 
     fun testUnterminatedStringAnnotation() {
-        myFixture.configureByText("test.maml", "{ key: <error descr=\"Unterminated string literal\">\"unterminated }</error><EOLError descr=\"',', <incomplete key value>, <key value> or '}' expected\"></EOLError>")
+        myFixture.configureByText("test.maml", "{ key: <error descr=\"Unterminated string literal\">\"unterminated }</error><EOLError descr=\"',', <incomplete key value>, <key> or '}' expected\"></EOLError>")
         myFixture.checkHighlighting()
     }
 

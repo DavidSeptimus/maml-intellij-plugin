@@ -11,7 +11,7 @@ class MamlParserErrorMessagesTest : BasePlatformTestCase() {
 
     fun testMissingCloserNamesPunctuationByText() {
         assertEquals(
-            listOf("',', <incomplete key value>, <key value> or '}' expected"),
+            listOf("',', <incomplete key value>, <key> or '}' expected"),
             parserErrors("{ key: \"unterminated }")
         )
     }
@@ -23,8 +23,10 @@ class MamlParserErrorMessagesTest : BasePlatformTestCase() {
         )
     }
 
+    // A value that cannot start a key. `{ a 1 }` parses as two incomplete keys, because 1 can be a key (PAR-2).
     fun testMissingColonNamesColonByText() {
-        assertTrue(parserErrors("{ a 1 }").any { it.startsWith("':'") })
+        val errors = parserErrors("{ a [1] }")
+        assertTrue(errors.toString(), errors.any { it.startsWith("':'") })
     }
 
     fun testNoDebugNamesInAnyMessage() {

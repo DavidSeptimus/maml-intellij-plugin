@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.refactoring
 
+import com.davidseptimus.maml.lang.MamlIdentifiers
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.psi.util.PsiTreeUtil
@@ -7,14 +8,21 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
  * Rename accepts any non-empty name and quotes it when it is not a valid unquoted key (REF-4).
+ * All-digit names and keywords are valid unquoted keys (PAR-2).
  */
 class MamlKeyRenameTest : BasePlatformTestCase() {
 
-    fun testKeywordNameIsQuoted() = doTest("{ <caret>enabled: 1 }", "true", "{ \"true\": 1 }")
+    fun testKeywordNameStaysUnquoted() = doTest("{ <caret>enabled: 1 }", "true", "{ true: 1 }")
 
     fun testNameWithSpaceIsQuoted() = doTest("{ <caret>a: 1 }", "my key", "{ \"my key\": 1 }")
 
-    fun testNumberNameIsQuoted() = doTest("{ <caret>a: 1 }", "200", "{ \"200\": 1 }")
+    fun testAllDigitNameStaysUnquoted() = doTest("{ <caret>a: 1 }", "200", "{ 200: 1 }")
+
+    fun testDecimalNameIsQuoted() = doTest("{ <caret>a: 1 }", "1.5", "{ \"1.5\": 1 }")
+
+    fun testNumericKeyCanBeRenamed() = doTest("{ <caret>200: 1 }", "ok", "{ ok: 1 }")
+
+    fun testKeywordKeyCanBeRenamed() = doTest("{ <caret>null: 1 }", "my key", "{ \"my key\": 1 }")
 
     fun testIdentifierNameStaysUnquoted() = doTest("{ <caret>a: 1 }", "b-2", "{ b-2: 1 }")
 
@@ -37,6 +45,7 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         val key = PsiTreeUtil.findChildOfType(myFixture.file, MamlKey::class.java)!!
         assertEquals(newName, key.name)
         val quoted = after.contains("\"$newName\"")
-        assertEquals(if (quoted) MamlTypes.STRING else MamlTypes.IDENTIFIER, key.firstChild.node.elementType)
+        val expectedType = if (quoted) MamlTypes.STRING else MamlIdentifiers.unquotedKeyTokenType(newName)
+        assertEquals(expectedType, key.firstChild.node.elementType)
     }
 }

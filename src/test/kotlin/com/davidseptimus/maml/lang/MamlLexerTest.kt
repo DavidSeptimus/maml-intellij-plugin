@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.lang
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlLexerTestCase
 
 class MamlLexerTest : MamlLexerTestCase() {
@@ -179,10 +178,8 @@ class MamlLexerTest : MamlLexerTestCase() {
     // Raw strings have no escapes: the backslash is content and the string closes (LEX-1).
     fun testBackslashBeforeRawStringClose() = doTest("{ path: \"\"\"C:\\temp\\\"\"\", next: 1 }")
 
-    // Known-broken lexing (the golden file records today's tokens)
-
-    @KnownBroken("PAR-2", note = "keys are lexed as NUMBER and TRUE, which the parser does not accept as keys")
-    fun testPar2NumericAndKeywordKeys() = doTest("{ 200: \"OK\", true: 1 }")
+    // Keys. The grammar accepts these tokens as keys (PAR-2); the lexer does not know the position.
+    fun testNumericAndKeywordKeys() = doTest("{ 200: \"OK\", true: 1 }")
 
     // Restart
 

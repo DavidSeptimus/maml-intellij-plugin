@@ -6,6 +6,8 @@
 
 ### Changed
 
+- Keys made only of digits (`200: "OK"`) and the keys `true`, `false` and `null` now parse, as the MAML spec allows. Before, everything after such a key dropped out of the structure view, folding and schema validation. "Remove quotes" in the key quoting style now unquotes them, and rename leaves them unquoted.
+- The "Unquoted key that is not an identifier" inspection (formerly "Invalid identifier key names", which could never fire) reports number keys with `.` or `+`, such as `1.5` or `1e+5`, and offers to quote them.
 - Unquoted keys are now highlighted as keys. The colour settings page has two entries, "Key" for unquoted keys and "Key (quoted)" for quoted keys; quoted keys keep their colour.
 - Braces, brackets, commas and colons now use the platform's own colours for those tokens instead of the operator colour. The "Punctuation" parent entry is gone, so a colour set on it no longer applies.
 - The structure view shows arrays nested in arrays, labels array items "object" or "array", keeps array items in order when sorted, and shows multiline values on one row.

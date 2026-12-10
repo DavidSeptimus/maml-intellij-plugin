@@ -12,7 +12,7 @@ Maml file
           MamlValueImpl(VALUE)
             PsiElement(NUMBER)('1')
         PsiElement(,)(',')
-      PsiErrorElement:<incomplete key value>, <key value> or '}' expected, got ','
+      PsiErrorElement:<incomplete key value>, <key> or '}' expected, got ','
         <empty list>
   PsiElement(,)(',')
   PsiWhiteSpace(' ')

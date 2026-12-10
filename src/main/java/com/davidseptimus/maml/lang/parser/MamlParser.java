@@ -208,14 +208,17 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // STRING | IDENTIFIER
+  // STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL
   public static boolean key(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key")) return false;
-    if (!nextTokenIs(b, "<key>", IDENTIFIER, STRING)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, KEY, "<key>");
     r = consumeToken(b, STRING);
     if (!r) r = consumeToken(b, IDENTIFIER);
+    if (!r) r = consumeToken(b, NUMBER);
+    if (!r) r = consumeToken(b, TRUE);
+    if (!r) r = consumeToken(b, FALSE);
+    if (!r) r = consumeToken(b, NULL);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
@@ -224,7 +227,6 @@ public class MamlParser implements PsiParser, LightPsiParser {
   // key COLON value
   public static boolean key_value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value")) return false;
-    if (!nextTokenIs(b, "<key value>", IDENTIFIER, STRING)) return false;
     boolean r, p;
     Marker m = enter_section_(b, l, _NONE_, KEY_VALUE, "<key value>");
     r = key(b, l + 1);
@@ -236,7 +238,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(RBRACE | STRING | IDENTIFIER | COMMA | <<eof>>)
+  // !(RBRACE | STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | COMMA | <<eof>>)
   static boolean key_value_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover")) return false;
     boolean r;
@@ -246,7 +248,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // RBRACE | STRING | IDENTIFIER | COMMA | <<eof>>
+  // RBRACE | STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | COMMA | <<eof>>
   private static boolean key_value_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover_0")) return false;
     boolean r;
@@ -254,6 +256,10 @@ public class MamlParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, RBRACE);
     if (!r) r = consumeToken(b, STRING);
     if (!r) r = consumeToken(b, IDENTIFIER);
+    if (!r) r = consumeToken(b, NUMBER);
+    if (!r) r = consumeToken(b, TRUE);
+    if (!r) r = consumeToken(b, FALSE);
+    if (!r) r = consumeToken(b, NULL);
     if (!r) r = consumeToken(b, COMMA);
     if (!r) r = eof(b, l + 1);
     exit_section_(b, m, null, r);

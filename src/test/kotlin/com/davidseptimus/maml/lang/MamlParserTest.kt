@@ -392,10 +392,9 @@ class MamlParserTest : MamlParsingTestCase() {
         assertHasErrors(file)
     }
 
-    @KnownBroken("PAR-1", "PAR-2", note = "should keep good after the numeric key")
-    fun testInvalidKeyValueInObject() {
+    fun testNumericKeyKeepsFollowingMembers() {
         val file = parse("{ key: value, 123: \"error\", good: \"value\" }")
-        assertEquals(listOf("key"), memberKeys(file))
+        assertEquals(listOf("key", "123", "good"), memberKeys(file))
     }
 
     fun testRecoveryAfterMissingValueKeepsNextMember() {

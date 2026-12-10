@@ -515,15 +515,33 @@ class MamlFormatterTest : BasePlatformTestCase() {
         )
     }
 
-    fun testKeyQuotingRemoveQuotesKeepsReservedWords() {
+    // Keywords and all-digit names are identifiers (PAR-2); 1.5 is not.
+    fun testKeyQuotingRemoveQuotesUnquotesKeywordsAndNumbers() {
         mamlSettings.KEY_QUOTING_STYLE = MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
         doTest(
-            "{ \"true\": 1, \"false\": 2, \"null\": 3 }",
+            "{ \"true\": 1, \"false\": 2, \"null\": 3, \"200\": 4, \"1.5\": 5 }",
+            """
+            {
+              true: 1,
+              false: 2,
+              null: 3,
+              200: 4,
+              "1.5": 5
+            }
+            """.trimIndent()
+        )
+    }
+
+    fun testKeyQuotingAddQuotesQuotesKeywordAndNumberKeys() {
+        mamlSettings.KEY_QUOTING_STYLE = MamlCodeStyleSettings.KeyQuotingStyle.ADD_QUOTES.id
+        doTest(
+            "{ true: 1, null: 2, 200: 3, 1.5: 4 }",
             """
             {
               "true": 1,
-              "false": 2,
-              "null": 3
+              "null": 2,
+              "200": 3,
+              "1.5": 4
             }
             """.trimIndent()
         )
