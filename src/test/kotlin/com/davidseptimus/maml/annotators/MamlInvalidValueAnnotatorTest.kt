@@ -18,13 +18,14 @@ class MamlInvalidValueAnnotatorTest : BasePlatformTestCase() {
     }
 
     // The message contains \"\"\", which the <error descr> markup cannot hold, so check the highlights directly.
+    // The token runs to EOF; the error covers only the opening quotes.
     fun testUnterminatedRawStringAnnotation() {
-        val raw = "\"\"\"abc\nnext: 1 }"
-        myFixture.configureByText("test.maml", "{ key: $raw")
+        myFixture.configureByText("test.maml", "{ key: \"\"\"abc\nnext: 1 }")
 
         val errors = myFixture.doHighlighting(HighlightSeverity.ERROR)
         val unterminated = errors.single { it.description == "Unterminated raw string: no closing \"\"\"" }
-        assertEquals(raw, unterminated.text)
+        assertEquals(7, unterminated.startOffset)
+        assertEquals("\"\"\"", unterminated.text)
     }
 
     fun testClosedRawStringNoError() {

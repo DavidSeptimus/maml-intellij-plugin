@@ -70,9 +70,10 @@ With the Grammar-Kit plugin installed:
 
 `./gradlew verifyGeneratedSources` regenerates both grammars headlessly into `build/generated/sources/`
 with the IntelliJ Platform Gradle Plugin's Grammar-Kit tasks (`generateLexer`, `generateParser`),
-then compares the result file by file with `src/main/java`. It reports files that differ, files the
-grammars no longer produce, and files missing from the checkout. The `Build` job in
-`.github/workflows/build.yml` runs it on every push and pull request.
+then compares the `.java` files file by file with `src/main/java`, ignoring line-ending differences.
+It reports files that differ, files the grammars no longer produce, and files missing from the
+checkout. The `Build` job in `.github/workflows/build.yml` runs it on pushes to `main` and on every
+pull request.
 
 Three settings keep the headless output identical to the IDE's. Do not remove them:
 

@@ -7,6 +7,7 @@ import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.DumbAware
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 
 /**
@@ -45,11 +46,15 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
                     .create()
             }
 
+            // The token runs to the end of the file, so mark only the opening quotes.
             MamlTypes.UNTERMINATED_MULTILINE_STRING -> {
+                val start = element.textRange.startOffset
                 holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.raw.string"))
-                    .range(element.textRange)
+                    .range(TextRange(start, start + RAW_STRING_QUOTE.length))
                     .create()
             }
         }
     }
 }
+
+private const val RAW_STRING_QUOTE = "\"\"\""

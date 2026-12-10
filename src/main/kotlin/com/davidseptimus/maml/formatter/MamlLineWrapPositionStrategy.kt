@@ -65,6 +65,8 @@ private fun getMinWrapPosition(document: Document, project: Project, offset: Int
     when (elementType) {
         MamlTypes.STRING,
         MamlTypes.MULTILINE_STRING,
+        MamlTypes.UNTERMINATED_STRING,
+        MamlTypes.UNTERMINATED_MULTILINE_STRING,
         MamlTypes.IDENTIFIER,
         MamlTypes.NUMBER,
         MamlTypes.TRUE,

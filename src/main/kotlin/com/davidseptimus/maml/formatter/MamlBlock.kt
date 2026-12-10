@@ -163,7 +163,7 @@ class MamlBlock(
                     }
                 }
             }
-        } else if (childNode.elementType === MULTILINE_STRING) {
+        } else if (childNode.elementType === MULTILINE_STRING || childNode.elementType === UNTERMINATED_MULTILINE_STRING) {
             // Multiline strings should preserve their internal indentation by aligning at absolute none indent level
             indent = Indent.getAbsoluteNoneIndent()
         }
