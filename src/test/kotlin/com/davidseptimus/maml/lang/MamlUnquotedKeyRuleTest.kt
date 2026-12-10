@@ -59,12 +59,19 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
     fun testRemoveQuotesKeepsQuotesWhereTheKeyWouldNotParse() {
         CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
             MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
-        val inputs = listOf("{ a: 1; \"200\": 2 }", "{ a: 1\"200\": 2 }", "{ a: 1\"b\": 2 }", "{ a: 1 {\"200\": 2} }")
-        for (text in inputs) {
+        val inputs = mapOf(
+            "{ a: 1; \"200\": 2 }" to "\"200\"",
+            "{ a: 1\"200\": 2 }" to "\"200\"",
+            "{ a: 1\"b\": 2 }" to "\"b\"",
+            "{ a: 1 {\"200\": 2} }" to "\"200\"",
+            "{ a: 1.\"5x\": 2 }" to "\"5x\"",
+            "{ \"a\"b: 1 }" to "\"a\"",
+        )
+        for ((text, kept) in inputs) {
             val file = myFixture.configureByText("test.maml", text)
             WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
             val result = myFixture.editor.document.text
-            assertTrue("$text -> $result", result.contains("\"200\": 2") || result.contains("\"b\": 2"))
+            assertTrue("$text -> $result", result.contains(kept))
             PsiTestUtil.checkFileStructure(file)
         }
     }

@@ -43,8 +43,8 @@ sealed class MamlJsonValueAdapter<T : PsiElement>(protected val element: T) : Js
 
 class MamlJsonGenericValueAdapter(value: PsiElement) : MamlJsonValueAdapter<PsiElement>(value) {
     override fun isStringLiteral(): Boolean {
-        return when (element) {
-            is MamlKey -> true
+        return when {
+            isKeyName -> true
             else -> {
                 val type =
                     if (element is MamlValue) element.firstChild.elementType

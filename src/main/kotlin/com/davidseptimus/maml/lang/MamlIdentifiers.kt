@@ -38,18 +38,43 @@ object MamlIdentifiers {
     }
 
     /**
-     * As [unquotedKeyTokenType], for [text] written unquoted in place of the token of [key] (a `MamlKey`), or null if it
-     * must stay quoted there. Unquoted, it must not run into a word written right before it (`1"200"`
-     * would lex as `1200`). A NUMBER, TRUE, FALSE or NULL key also parses only where the grammar takes
-     * one: not in a key without a colon, and only where [MamlParserUtil.afterValueOrLineBreak] holds or
-     * after a comma or an opening brace.
+     * As [unquotedKeyTokenType], for [text] written unquoted in place of the token of [key] (a `MamlKey`),
+     * or null if it must stay quoted there. Unquoted, it must stay its own token next to the text around
+     * it (`1"200"` would lex as `1200`, `1."5x"` as `1.5` and `x`). A NUMBER, TRUE, FALSE or NULL key
+     * also parses only where the grammar takes one: not in a key without a colon, and only where
+     * [startsMember] holds.
      */
     fun unquotedKeyTokenType(text: CharSequence, key: PsiElement): IElementType? {
         val type = unquotedKeyTokenType(text) ?: return null
-        if (PsiTreeUtil.prevLeaf(key).elementType in UNQUOTED_KEY_TOKENS) return null
+        if (!staysOwnToken(text, type, key)) return null
         if (type == MamlTypes.IDENTIFIER) return type
         if (key.parent is MamlIncompleteKeyValue) return null
         return if (startsMember(key)) type else null
+    }
+
+    /**
+     * Lexes the run of non-whitespace tokens around [key] with [text] in place of its token, and checks
+     * that every token, the new one included, comes out unchanged. A merge can only reach through
+     * tokens that touch, so the run is enough.
+     */
+    private fun staysOwnToken(text: CharSequence, type: IElementType, key: PsiElement): Boolean {
+        fun run(first: PsiElement?, step: (PsiElement) -> PsiElement?) =
+            generateSequence(first, step).takeWhile { it !is PsiWhiteSpace }.filter { it.textLength > 0 }
+                .map { it.elementType to it.text }.toList()
+
+        val before = run(PsiTreeUtil.prevLeaf(key), PsiTreeUtil::prevLeaf).asReversed()
+        val after = run(PsiTreeUtil.nextLeaf(key), PsiTreeUtil::nextLeaf)
+        val expected = before + (type to text.toString()) + after
+
+        val lexer = MamlLexerAdapter()
+        lexer.start(expected.joinToString("") { it.second })
+        val actual = buildList {
+            while (lexer.tokenType != null) {
+                add(lexer.tokenType to lexer.tokenText)
+                lexer.advance()
+            }
+        }
+        return actual == expected
     }
 
     /**
