@@ -96,10 +96,11 @@ private member_separator ::= !object_end <<newlineOrComma>> {
 // Recovery also runs after a member that parsed, so it stops at every key start. A key starts where
 // <<memberBoundary>> holds (a line start, a comma or a complete value before it). A string or bare word
 // also starts one when a colon follows it and whitespace precedes it ({ a: 1; b: 2 }). A number or
-// keyword needs the boundary and the colon. An invalid key needs the whitespace and the colon ({ a: 1 😂: 2 }).
+// keyword needs the boundary and the colon. An invalid key needs whitespace or a comma before it and the colon
+// ({ a: 1 😂: 2 }), since right after a value it is that value's broken tail.
 // Elsewhere it is the tail of a broken value and is skipped: 10.0.0.1:8080, 12:30:45, 2024-01-01 12:30:00,
 // http://localhost:8080.
-private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | <<whitespaceBefore>> invalid_key COLON)
+private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON)
 
 private string_key_start ::= STRING | IDENTIFIER | UNTERMINATED_STRING
 
@@ -144,8 +145,8 @@ private item_separator ::= !array_end <<newlineOrComma>> {
   pin=1
 }
 
-// A word with a stray character starts an item only after whitespace ([1 😂]); glued to the item before it, it
-// is the missing separator ([1; 2]), as in an object.
-private item_recover ::= !(array_end | value_start | <<whitespaceBefore>> <<invalidValueWord>>)
+// A word with a stray character starts an item only after whitespace or a comma ([1 😂]); glued to the item
+// before it, it is the missing separator ([1; 2]), as in an object.
+private item_recover ::= !(array_end | value_start | (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>>)
 
 private value_start ::= LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING

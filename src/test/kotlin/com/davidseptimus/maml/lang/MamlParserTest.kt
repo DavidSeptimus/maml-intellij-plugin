@@ -23,13 +23,13 @@ class MamlParserTest : MamlParsingTestCase() {
     }
 
     private fun memberKeys(file: MamlFile): List<String> =
-        PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java).map { it.key.text }
+        PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java).map { it.key!!.text }
 
     /** Keys the parser kept without a colon (PAR-5: a key value with an error where the colon belongs). */
     private fun keysWithoutColon(file: MamlFile): List<String> =
         PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java)
             .filter { it.node.findChildByType(MamlTypes.COLON) == null }
-            .map { it.key.text }
+            .map { it.key!!.text }
 
     private fun assertHasErrors(file: MamlFile) {
         val errors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
@@ -453,11 +453,11 @@ class MamlParserTest : MamlParsingTestCase() {
     fun testStrayContainerInObjectIsParsedWhole() {
         val file = parse("[ { a: 1 \$ [1, 2] b: 2 } ]")
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)!!
-        assertEquals(listOf("a", "b"), MamlPsiUtil.properties(obj).map { it.key.text })
+        assertEquals(listOf("a", "b"), MamlPsiUtil.properties(obj).map { it.key!!.text })
         assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!.valueList.size)
         val stray = parse("{ a: 1 {b: 2} c: 3 }")
         val outer = PsiTreeUtil.findChildOfType(stray, MamlObject::class.java)!!
-        assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer).map { it.key.text })
+        assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer).map { it.key!!.text })
     }
 
     // A ']' in an object inside an array is read as closing the array: the object is left unclosed and the
@@ -473,7 +473,7 @@ class MamlParserTest : MamlParsingTestCase() {
     fun testBracketClosesEnclosingArray() {
         val closing = parse("{ list: [ { a: 1 ], b: 2 }")
         val outer = PsiTreeUtil.findChildOfType(closing, MamlObject::class.java)!!
-        assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer).map { it.key.text })
+        assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer).map { it.key!!.text })
     }
 
     fun testWordsOfAnUnquotedUrlAreNotKeys() {

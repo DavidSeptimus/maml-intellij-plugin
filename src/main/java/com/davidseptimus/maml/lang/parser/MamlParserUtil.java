@@ -138,6 +138,11 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
         return bad ? length : 0;
     }
 
+    /** True when the token before the current one, whitespace and comments aside, is a comma. Consumes nothing. */
+    public static boolean commaBefore(PsiBuilder builder, int level) {
+        return previousSignificantToken(builder) == COMMA;
+    }
+
     /** True when whitespace or a comment separates the current token from the previous one. */
     public static boolean whitespaceBefore(PsiBuilder builder, int level) {
         builder.getTokenType();

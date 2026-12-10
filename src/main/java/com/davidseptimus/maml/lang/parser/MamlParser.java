@@ -185,7 +185,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(array_end | value_start | <<whitespaceBefore>> <<invalidValueWord>>)
+  // !(array_end | value_start | (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>>)
   static boolean item_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "item_recover")) return false;
     boolean r;
@@ -195,7 +195,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // array_end | value_start | <<whitespaceBefore>> <<invalidValueWord>>
+  // array_end | value_start | (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>>
   private static boolean item_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "item_recover_0")) return false;
     boolean r;
@@ -207,13 +207,24 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // <<whitespaceBefore>> <<invalidValueWord>>
+  // (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>>
   private static boolean item_recover_0_2(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "item_recover_0_2")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = whitespaceBefore(b, l + 1);
+    r = item_recover_0_2_0(b, l + 1);
     r = r && invalidValueWord(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<whitespaceBefore>> | <<commaBefore>>
+  private static boolean item_recover_0_2_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "item_recover_0_2_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = whitespaceBefore(b, l + 1);
+    if (!r) r = commaBefore(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
@@ -391,7 +402,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | <<whitespaceBefore>> invalid_key COLON)
+  // !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON)
   static boolean member_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover")) return false;
     boolean r;
@@ -401,7 +412,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | <<whitespaceBefore>> invalid_key COLON
+  // object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON
   private static boolean member_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover_0")) return false;
     boolean r;
@@ -463,14 +474,25 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // <<whitespaceBefore>> invalid_key COLON
+  // (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON
   private static boolean member_recover_0_6(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover_0_6")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = whitespaceBefore(b, l + 1);
+    r = member_recover_0_6_0(b, l + 1);
     r = r && invalid_key(b, l + 1);
     r = r && consumeToken(b, COLON);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<whitespaceBefore>> | <<commaBefore>>
+  private static boolean member_recover_0_6_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "member_recover_0_6_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = whitespaceBefore(b, l + 1);
+    if (!r) r = commaBefore(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }

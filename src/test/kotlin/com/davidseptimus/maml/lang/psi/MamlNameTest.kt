@@ -35,7 +35,7 @@ class MamlNameTest : BasePlatformTestCase() {
 
     fun testOnlyStringValuesHaveNames() {
         val file = myFixture.configureByText("test.maml", "{a: {b: 1}, c: [1], d: \"text\", e: 2}")
-        val names = PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java).associate { it.key.name to (it.value as? NavigationItem)?.name }
+        val names = PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java).associate { it.key!!.name to (it.value as? NavigationItem)?.name }
         assertEquals(mapOf("a" to null, "b" to null, "c" to null, "d" to "text", "e" to null), names)
     }
 }

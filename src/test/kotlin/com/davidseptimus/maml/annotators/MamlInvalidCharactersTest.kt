@@ -78,6 +78,12 @@ class MamlInvalidCharactersTest : MamlCodeInsightTestCase() {
         assertEquals("{ x: 1, y: 2 }", targetContainer(leaf)?.text)
     }
 
+    // After an error, recovery stops at an invalid key or item right after a comma, as at a plain one.
+    fun testInvalidKeyAndItemAfterACommaFollowingAnError() {
+        checkErrors("{ a: 1 2,😂: 3 }", " @6..7: ',' or '}' expected, got '2'", "😂@9..11: ${invalidKey("😂")}")
+        checkErrors("[1 :,😂]", " @2..3: ',' or ']' expected, got ':'", "😂@5..7: Invalid value '😂'")
+    }
+
     fun testEmojiKeyWithoutBraces() = checkErrors("😂: 1", "😂@0..2: Invalid value '😂'", ":@2..3: ':' unexpected")
 
     fun testQuotedEmojiKeyAndValueAreValid() = checkErrors("{ \"😂\": \"😂\" }")
