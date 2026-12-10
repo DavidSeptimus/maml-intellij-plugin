@@ -32,6 +32,7 @@ object ConformanceCorpus {
             val name = block.substringBefore('\n').trim()
             val body = if ('\n' in block) block.substringAfter('\n') else ""
             val parts = body.split("---")
+            require(parts.size <= 2) { "Case '$name' has more than one '---'; maml.js would drop the text after the second." }
             val count = seen.merge(name, 1, Int::plus)!!
             ConformanceCase(kind, if (count == 1) name else "$name #$count", parts[0], parts.getOrElse(1) { "" })
         }

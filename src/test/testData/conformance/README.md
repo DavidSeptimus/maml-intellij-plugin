@@ -9,7 +9,7 @@
 `MamlConformanceTest` runs every case as its own test, with the plugin's own inspections on and JSON Schema compliance off.
 
 - A parse case passes when the file has no parser error and highlighting reports no error. The value that the JSON Schema value adapters read must also equal the expected JSON. Object key order does not count, and numbers compare by value, as JavaScript's `==` does.
-- An error case passes when highlighting reports an error, the first one starts on upstream's line, and at most one token separates it from upstream's column.
+- An error case passes when highlighting reports an error and the first one starts on upstream's line, in the token at upstream's column or a token next to it. Whitespace does not count as a token.
 
 Cases the plugin does not pass yet are listed in the test's `KNOWN_BROKEN` map, each with a cause and a reason. A listed case that passes fails the test. After the run, the test prints a summary: counts by cause, and which layer reported the first error of each error case (parser, annotator or inspection).
 

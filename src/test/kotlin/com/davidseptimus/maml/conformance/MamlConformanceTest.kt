@@ -177,10 +177,13 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
         private fun summary(results: List<CaseResult>): String = buildString {
             for (kind in CaseKind.entries) {
                 val ofKind = results.filter { it.case.kind == kind }
-                val failing = ofKind.filter { it.failure != null }
-                appendLine("${kind.name.lowercase()}: ${ofKind.size - failing.size} pass, ${failing.size} known-broken")
-                failing.groupBy { KNOWN_BROKEN[it.case.id]?.cause }.forEach { (cause, group) ->
-                    appendLine("  ${cause?.label ?: "not listed"}: ${group.size}")
+                val (listed, unlisted) = ofKind.filter { it.failure != null }.partition { it.case.id in KNOWN_BROKEN }
+                appendLine(
+                    "${kind.name.lowercase()}: ${ofKind.size - listed.size - unlisted.size} pass, " +
+                        "${listed.size} known-broken, ${unlisted.size} failing and not listed",
+                )
+                listed.groupBy { KNOWN_BROKEN.getValue(it.case.id).cause }.forEach { (cause, group) ->
+                    appendLine("  ${cause.label}: ${group.size}")
                 }
             }
             appendLine("error cases by the layer of the first error:")
