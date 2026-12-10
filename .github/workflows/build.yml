@@ -1,12 +1,13 @@
 # GitHub Actions Workflow is created for testing and preparing the plugin release in the following steps:
-# - Validate Gradle Wrapper.
-# - Run 'test' and 'verifyPlugin' tasks.
 # - Run the 'buildPlugin' task and prepare artifact for further tests.
 # - Check that the committed lexer and parser match the grammars ('verifyGeneratedSources').
-# - Run the 'runPluginVerifier' task.
-# - Create a draft release.
+# - Run the 'check' task.
+# - Run the 'verifyPlugin' task (IntelliJ Plugin Verifier), manual runs only.
+# - Create a draft release, manual runs only.
 #
-# The workflow is triggered on push and pull_request events.
+# Pushes to main and pull requests run Build and Test. The Plugin Verifier uses many Actions minutes,
+# so it runs only when the workflow is started by hand (workflow_dispatch), and the release draft is
+# created only by that run, after the verifier passes.
 #
 # GitHub Actions reference: https://help.github.com/en/actions
 #
@@ -19,9 +20,12 @@ on:
     branches: [ main ]
   # Trigger the workflow on any pull request
   pull_request:
+  # Manual run from the Actions tab: also verifies the plugin and creates the release draft
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # The event name keeps a push to main from cancelling a manual run on main
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
   
 jobs:
@@ -130,9 +134,10 @@ jobs:
           files: ${{ github.workspace }}/build/reports/kover/report.xml
           token: ${{ secrets.CODECOV_TOKEN }}
 
-  # Run plugin structure verification along with IntelliJ Plugin Verifier
+  # Run plugin structure verification along with IntelliJ Plugin Verifier (manual runs only)
   verify:
     name: Verify plugin
+    if: github.event_name == 'workflow_dispatch'
     needs: [ build ]
     runs-on: ubuntu-latest
     steps:
@@ -175,9 +180,10 @@ jobs:
 
   # Prepare a draft release for GitHub Releases page for the manual verification
   # If accepted and published, the release workflow would be triggered
+  # Manual runs only, so every release draft has passed the Plugin Verifier
   releaseDraft:
     name: Release draft
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     needs: [ build, test, verify ]
     runs-on: ubuntu-latest
     permissions:
