@@ -22,7 +22,7 @@ import com.jetbrains.jsonSchema.extension.adapters.JsonValueAdapter
 
 object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun isName(element: PsiElement?): ThreeState =
-        if (element is MamlKey || element is MamlInvalidKey) ThreeState.YES else ThreeState.NO
+        if (element is MamlKey) ThreeState.YES else ThreeState.NO
 
     override fun isPropertyWithValue(element: PsiElement): Boolean {
         val pair = if (element is MamlKey) element.parent else element
@@ -33,7 +33,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
     override fun findElementToCheck(element: PsiElement): PsiElement? =
         PsiTreeUtil.getParentOfType(
             element, false,
-            MamlKey::class.java, MamlInvalidKey::class.java, MamlValue::class.java, MamlKeyValue::class.java,
+            MamlKey::class.java, MamlValue::class.java, MamlKeyValue::class.java,
         )
 
     /**
@@ -67,10 +67,10 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         }
     }
 
-    /** No adapter inside an incomplete pair: the pair around it is a different property. */
+    /** No adapter inside a key typed without its colon yet: the pair around it is a different property. */
     override fun getParentPropertyAdapter(element: PsiElement): JsonPropertyAdapter? {
-        val property = PsiTreeUtil.getParentOfType(element, false, MamlKeyValue::class.java, MamlIncompleteKeyValue::class.java)
-        return (property as? MamlKeyValue)?.let(::MamlJsonPropertyAdapter)
+        val property = element.parentOfType<MamlKeyValue>(true) ?: return null
+        return if (MamlPsiUtil.hasColon(property)) MamlJsonPropertyAdapter(property) else null
     }
 
     override fun isTopJsonElement(element: PsiElement): Boolean = element is MamlFile
@@ -86,13 +86,12 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
     /** True when the next pair starts on the same line without a comma, so an inserted value needs one. */
     override fun hasMissingCommaAfter(element: PsiElement): Boolean {
-        val pair = PsiTreeUtil.getParentOfType(element, false, MamlKeyValue::class.java, MamlIncompleteKeyValue::class.java)
-            ?: return false
+        val pair = element.parentOfType<MamlKeyValue>(true) ?: return false
         for (sibling in pair.siblings(forward = true, withSelf = false)) {
             when {
                 sibling is PsiWhiteSpace -> if (sibling.textContains('\n')) return false
                 sibling is PsiComment -> continue
-                else -> return sibling is MamlKeyValue || sibling is MamlIncompleteKeyValue
+                else -> return sibling is MamlKeyValue
             }
         }
         return false

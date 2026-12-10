@@ -107,7 +107,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
             val added = obj.addAfter(newProperty.parent, obj.firstChild) as MamlMembers
             return added.keyValueList.single()
         }
-        return appendToList(members, members.children.last { it is MamlKeyValue || it is MamlIncompleteKeyValue }, newProperty)
+        return appendToList(members, members.keyValueList.last(), newProperty)
     }
 
     /** Deletes [property] together with one adjacent comma and the whitespace that kept it apart. */
