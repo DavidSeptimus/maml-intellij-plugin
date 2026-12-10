@@ -54,6 +54,12 @@ class MamlParserErrorMessagesTest : BasePlatformTestCase() {
         }
     }
 
+    // The separator after a stray object is checked like any other: a comma is fine, a missing one is reported.
+    fun testStrayContainerTakesItsSeparator() {
+        assertEquals(listOf("Value without a key"), parserErrors("{ a: 1, {x: 1}, b: 2 }"))
+        assertEquals(listOf("Value without a key", "',' or '}' expected, got 'b'"), parserErrors("{ {x: 1} b: 2 }"))
+    }
+
     fun testNoDebugNamesInAnyMessage() {
         val inputs = listOf(
             "{ a: 1", "{ a: 1 ] }", "{ a: }", "[1,,2]", "{ codes: { 200: \"OK\" }, after: 1 }", "{ a: 1; b: 2 }",

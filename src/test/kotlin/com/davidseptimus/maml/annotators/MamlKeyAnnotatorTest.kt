@@ -36,4 +36,13 @@ class MamlKeyAnnotatorTest : BasePlatformTestCase() {
 
         assertEquals(listOf("200", "true", "null", "1.5"), highlighted)
     }
+
+    // A key with no closing quote yet is a key (PAR-5) and keeps the quoted key colour.
+    fun testUnterminatedKeyGetsTheQuotedKeyAttribute() {
+        myFixture.configureByText("test.maml", "{ \"abc")
+        val highlighted = myFixture.doHighlighting()
+            .filter { it.forcedTextAttributesKey in setOf(MamlTokenAttributes.KEY, MamlTokenAttributes.QUOTED_KEY) }
+            .map { it.text to it.forcedTextAttributesKey }
+        assertEquals(listOf("\"abc" to MamlTokenAttributes.QUOTED_KEY), highlighted)
+    }
 }

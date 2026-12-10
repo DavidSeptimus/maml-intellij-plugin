@@ -5,6 +5,8 @@ import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.lang.psi.MamlValue
 import com.davidseptimus.maml.testing.MamlParsingTestCase
+import com.intellij.psi.PsiComment
+import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -65,7 +67,8 @@ class MamlParserValidCorpusTest : MamlParsingTestCase("parser/valid") {
 
 /**
  * Golden PSI dumps for malformed MAML. Each case also checks that recovery keeps every member: each
- * word or string followed by a colon is still a key, unless it is a value (`url: http://...`) (PAR-1). Number keys are exempt, because recovery
+ * word or string followed by a colon is still a key, unless it is a value or touches the token before it
+ * (`url: http://localhost:8080`) (PAR-1). Number keys are exempt, because recovery
  * skips a number after a bad character or an invalid value on purpose (the tail of `10.0.0.1:8080`).
  */
 class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
@@ -76,6 +79,7 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
             .filter { it.elementType == MamlTypes.IDENTIFIER || it.elementType == MamlTypes.STRING }
             .filter { PsiTreeUtil.nextVisibleLeaf(it)?.elementType == MamlTypes.COLON }
             .filter { it.parent !is MamlKey && it.parent !is MamlValue && it.parent !is MamlInvalidValue }
+            .filter { it.prevSibling is PsiWhiteSpace || it.prevSibling is PsiComment }
             .map { it.text }.toList()
         assertEmpty("words followed by a colon that are not keys", lost)
     }
@@ -94,6 +98,8 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     fun testDoubleCommaInObject() = doCorpusTest()
 
     fun testDottedVersionNumber() = doCorpusTest()
+
+    fun testEmptyValueBeforeKeyOnNextLine() = doCorpusTest()
 
     fun testExtraClosingBrace() = doCorpusTest()
 

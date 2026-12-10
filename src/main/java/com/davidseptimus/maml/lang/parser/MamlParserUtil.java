@@ -82,13 +82,24 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
     }
 
     /**
-     * True where the value of a key value may start: after its colon, or, when the colon is missing, on the
-     * same line and not at a key ({@code { a b: 1 }}). Consumes nothing.
+     * True where the value of a key value may start. After its colon it may be on the next line, unless that
+     * line starts with a key ({@code a:⏎b: 1}, a value still being typed). Without the colon it must be on the
+     * same line and not be a key ({@code { a b: 1 }}). Consumes nothing. When it refuses, it adds
+     * {@code <value>} to what is expected, so the parser reports the missing value.
      */
     public static boolean valueMayFollow(PsiBuilder builder, int level) {
-        if (previousSignificantToken(builder) == COLON) return true;
-        if (lineBreakBefore(builder)) return false;
-        return !(KEY_STARTS.contains(builder.getTokenType()) && builder.lookAhead(1) == COLON);
+        boolean atKey = KEY_STARTS.contains(builder.getTokenType()) && builder.lookAhead(1) == COLON;
+        boolean lineBreak = lineBreakBefore(builder);
+        boolean mayFollow = previousSignificantToken(builder) == COLON ? !(lineBreak && atKey) : !lineBreak && !atKey;
+        if (!mayFollow) addVariant(builder, "<value>");
+        return mayFollow;
+    }
+
+    /** True when whitespace or a comment separates the current token from the previous one. */
+    public static boolean whitespaceBefore(PsiBuilder builder, int level) {
+        builder.getTokenType();
+        IElementType previous = builder.rawLookup(-1);
+        return previous != null && builder.isWhitespaceOrComment(previous);
     }
 
     /**

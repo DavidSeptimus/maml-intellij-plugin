@@ -27,6 +27,8 @@ Maml file
                   MamlValueImpl(VALUE)
                     PsiElement(NUMBER)('2')
               PsiElement(})('}')
+        PsiErrorElement:',' or '}' expected, got 'c'
+          <empty list>
         PsiWhiteSpace(' ')
         MamlKeyValueImpl(KEY_VALUE)
           MamlKeyImpl(KEY)

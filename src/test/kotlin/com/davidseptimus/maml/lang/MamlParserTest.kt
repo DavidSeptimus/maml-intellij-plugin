@@ -473,6 +473,17 @@ class MamlParserTest : MamlParsingTestCase() {
 
     fun testWordsOfAnUnquotedUrlAreNotKeys() {
         assertEquals(listOf("url", "next"), memberKeys(parse("{ url: http://example.com/path, next: 1 }")))
+        assertEquals(listOf("url", "next"), memberKeys(parse("{ url: http://localhost:8080/path, next: 1 }")))
+        assertEquals(listOf("a", "b"), memberKeys(parse("{ a: 1; b: 2 }")))
+    }
+
+    // A value still being typed after a colon does not take the key on the next line.
+    fun testKeyOnTheLineAfterAnEmptyValueIsAKey() {
+        val file = parse("{\n  a:\n  b: 1\n}")
+        assertEquals(listOf("<value> expected, got 'b'"), errorsIn(file).map { it.errorDescription })
+        assertEquals(listOf("a", "b"), memberKeys(file))
+        assertNull(PsiTreeUtil.findChildOfType(file, MamlKeyValue::class.java)!!.value)
+        assertEquals(listOf("a", "b"), memberKeys(parse("{\n  a:\n    \"x\"\n  b: 1\n}")))
     }
 
     fun testRecoveryAfterIncompleteKeyKeepsNextMember() {

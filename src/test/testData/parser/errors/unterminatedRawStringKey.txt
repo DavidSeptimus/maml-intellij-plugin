@@ -5,4 +5,5 @@ Maml file
       PsiWhiteSpace(' ')
       MamlMembersImpl(MEMBERS)
         PsiErrorElement:<key> expected, got '"""abc'
-          PsiElement(UNTERMINATED_MULTILINE_STRING)('"""abc')
+          <empty list>
+        PsiElement(UNTERMINATED_MULTILINE_STRING)('"""abc')
