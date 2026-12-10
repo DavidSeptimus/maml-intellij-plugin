@@ -131,6 +131,16 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         assertResult(before.replace("<caret>", ""))
     }
 
+    // A control character written as itself makes the name unknown too, and the refusal says so.
+    fun testRenamingAKeyWithAControlCharacterSaysWhy() {
+        val before = "{ \"a<caret>\tb\": 1 }"
+        myFixture.configureByText("test.maml", before)
+        val error = runCatching { myFixture.renameElementAtCaret("x") }.exceptionOrNull()
+        assertInstanceOf(error?.cause, IncorrectOperationException::class.java)
+        assertTrue(error!!.cause!!.message!!, "control character" in error.cause!!.message!!)
+        assertResult(before.replace("<caret>", ""))
+    }
+
     // The parents read as the same name, but only the second is a valid key, so the paths differ.
     fun testKeyUnderAParentWithAnInvalidEscapeIsNotAUsage() = doTest(
         """[{ "\\u{263a}": { <caret>x: 1 } }, { "\u{263a}": { x: 2 } }]""",

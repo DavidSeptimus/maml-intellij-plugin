@@ -43,9 +43,10 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             }
             val range = ElementManipulators.getValueTextRange(element)
             val content = range.substring(element.text)
-            // A URL opens as its value, escapes decoded (`\u{41}` is `A`), with what a URL cannot hold, such as a decoded
-            // space or quote, percent-encoded.
-            val url = (element as MamlValue).stringValue?.let(::encodeForUrl) ?: content
+            // A URL opens as its value, escapes decoded (`\u{41}` is `A`), without the blank space around it (a raw string
+            // on its own lines ends in a line break), and with what a URL cannot hold, such as a decoded space or quote,
+            // percent-encoded.
+            val url = (element as MamlValue).stringValue?.trim()?.let(::encodeForUrl) ?: content
             if (GlobalPathReferenceProvider.isWebReferenceUrl(url)) return arrayOf(WebReference(element, range, url))
 
             val schemeLength = if (content.startsWith(FILE_SCHEME)) FILE_SCHEME.length else 0

@@ -93,12 +93,13 @@ object MamlPsiUtil {
 
     /**
      * The name of [key] to show on one line: its name, escaped, or for a key whose name is not known
-     * ([MamlKey.isNameKnown]) its text as written inside the quotes.
+     * ([MamlKey.isNameKnown]) its text as written inside the quotes, with any control character as its escape.
      */
-    fun displayName(key: MamlKey): String = when {
-        key.isNameKnown -> MamlStringUtil.escape(key.name)
-        key.isUnterminated -> key.text.substring(1)
-        else -> key.text.substring(1, key.text.length - 1)
+    fun displayName(key: MamlKey): String {
+        if (key.isNameKnown) return MamlStringUtil.escape(key.name)
+        val written = if (key.isUnterminated) key.text.substring(1) else key.text.substring(1, key.text.length - 1)
+        return written.map { if (MamlStringUtil.isControlCharacter(it)) MamlStringUtil.escape(it.toString()) else it.toString() }
+            .joinToString("")
     }
 
     /** Whether [a] and [b] are keys at the same [structuralPath] in the same file. */

@@ -87,8 +87,10 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
         // A raw string with no closing quotes shows none
         val closing = if (node.elementType == MamlTypes.MULTILINE_STRING) "\"\"\"" else ""
 
-        // Remove the triple quotes
-        val content = text.removePrefix("\"\"\"").let { if (closing.isEmpty()) it else it.removeSuffix(closing) }
+        // Remove the triple quotes; an unclosed raw string may end in one or two quotes of its own
+        val content = text.removePrefix("\"\"\"").let {
+            if (closing.isEmpty()) it.removeSuffix("\"\"").removeSuffix("\"") else it.removeSuffix(closing)
+        }
 
         // The first line with text, so a raw string that starts with a line break shows its first words too
         val firstLine = content.lines().firstOrNull { it.isNotBlank() }?.trim() ?: ""

@@ -50,10 +50,13 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                         val length = 1 + Character.charCount(Character.codePointAt(content, i + 1))
                         val startOffset = element.textRange.startOffset + 1 + i // +1 for opening quote
 
-                        holder.newAnnotation(
-                            HighlightSeverity.ERROR,
+                        // A control character is named by its code, since it shows as nothing
+                        val message = if (MamlStringUtil.isControlCharacter(nextChar)) {
+                            MamlBundle.message("annotator.invalid.escape.control", codeOf(nextChar))
+                        } else {
                             MamlBundle.message("annotator.invalid.escape", content.substring(i, i + length))
-                        )
+                        }
+                        holder.newAnnotation(HighlightSeverity.ERROR, message)
                             .range(TextRange(startOffset, startOffset + length))
                             .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                             .create()
@@ -74,12 +77,13 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
     /** Reports the control character at [offsetInToken], which the lexer keeps inside the string. */
     private fun annotateControlCharacter(element: PsiElement, offsetInToken: Int, holder: AnnotationHolder) {
         val start = element.textRange.startOffset + offsetInToken
-        val code = String.format(Locale.ROOT, "U+%04X", element.text[offsetInToken].code)
-        holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.control.character", code))
+        holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.control.character", codeOf(element.text[offsetInToken])))
             .range(TextRange(start, start + 1))
             .withFix(MamlEscapeControlCharacterQuickFix(element, offsetInToken))
             .create()
     }
+
+    private fun codeOf(c: Char): String = String.format(Locale.ROOT, "U+%04X", c.code)
 
     /**
      * Validates a unicode scalar escape sequence in the form \u{XXXXXX}
@@ -114,15 +118,15 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return index + 2
         }
 
-        // Find closing brace, but stop at whitespace, a quote or the next escape (these indicate the escape is malformed).
-        // MamlHighlightingLexer stops at the same characters.
+        // Find closing brace, but stop at whitespace, a quote, the next escape or a control character (these indicate the
+        // escape is malformed; a control character gets its own error). MamlHighlightingLexer stops at the same characters.
         var closingBraceIndex = index + 3
         while (closingBraceIndex < content.length) {
             val ch = content[closingBraceIndex]
             if (ch == '}') {
                 break
             }
-            if (ch.isWhitespace() || ch == '"' || ch == '\\') {
+            if (ch.isWhitespace() || ch == '"' || ch == '\\' || MamlStringUtil.isControlCharacter(ch)) {
                 break
             }
             closingBraceIndex++

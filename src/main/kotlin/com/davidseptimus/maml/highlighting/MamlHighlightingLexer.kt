@@ -85,7 +85,7 @@ private class MamlStringLiteralLexer(string: IElementType) : StringLiteralLexer(
         while (end < myBufferEnd) {
             val c = myBuffer[end]
             if (c == '}') return end + 1
-            if (c.isWhitespace() || c == '"' || c == '\\') return end
+            if (c.isWhitespace() || c == '"' || c == '\\' || MamlStringUtil.isControlCharacter(c)) return end
             end++
         }
         return end

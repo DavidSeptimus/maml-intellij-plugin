@@ -70,6 +70,15 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEquals("{ v: \"\"\"say hello\"\"\" }", myFixture.editor.document.text)
     }
 
+    // On the line of the opening quotes a raw string cannot start with a quote or be empty; after its line break it can.
+    fun testValueStartingWithAQuoteNeedsTheRawStringsLineBreak() {
+        bindSchema("""{ "properties": { "v": { "enum": ["\"quoted\" word", "", "plain"] } } }""")
+        configure("{ v: \"\"\"<caret>\"\"\" }")
+        assertEquals(listOf("plain"), completionVariants())
+        configure("{ v: \"\"\"\n<caret>\"\"\" }")
+        assertContainsElements(completionVariants(), "\"quoted\" word", "plain")
+    }
+
     fun testBooleanValuesAreOfferedOnce() {
         bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
         configure("{ flag: <caret> }")

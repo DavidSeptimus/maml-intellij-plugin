@@ -126,6 +126,13 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("https://example.org/aAb", reference.url)
     }
 
+    // A raw string on its own lines ends in a line break, which is not part of the URL.
+    fun testUrlInARawStringOnItsOwnLines() {
+        configure("{ site: \"\"\"\nhttps://example.org/docs\n\"\"\" }")
+        val reference = value().references.single() as WebReference
+        assertEquals("https://example.org/docs", reference.url)
+    }
+
     // A decoded space or quote cannot appear in a URL as it is, so it is percent-encoded.
     fun testDecodedUrlIsPercentEncoded() {
         configure("{ site: \"https://example.org/a\\u{20}b?q=\\\"x\\\"&r=é\" }")

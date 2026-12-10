@@ -260,13 +260,23 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
 
     // A backslash before a form feed or vertical tab is one invalid escape, and the string keeps its closing quote.
     fun testBackslashBeforeAFormFeedIsAnInvalidEscape() {
-        for (c in listOf('\u000C', '\u000B')) {
-            myFixture.configureByText(
-                "test.maml",
-                "{ a: \"x<error descr=\"Invalid escape sequence: '\\$c'\">\\$c</error>y\", b: 1 }",
-            )
+        for ((c, code) in listOf('\u000C' to "U+000C", '\u000B' to "U+000B")) {
+            val message = MamlBundle.message("annotator.invalid.escape.control", code)
+            myFixture.configureByText("test.maml", "{ a: \"x<error descr=\"$message\">\\$c</error>y\", b: 1 }")
             myFixture.checkHighlighting()
         }
+    }
+
+    // A control character after a backslash is named by its code; inside \u{...} it ends the escape and gets its own error.
+    fun testControlCharacterInAnEscape() {
+        val invalid = MamlBundle.message("annotator.invalid.escape.control", "U+007F")
+        val missing = MamlBundle.message("annotator.invalid.escape.unicode.missing.close.brace", "\\u{1")
+        myFixture.configureByText(
+            "test.maml",
+            "{ a: \"x<error descr=\"$invalid\">\\\u007F</error>y\", " +
+                "b: \"<error descr=\"$missing\">\\u{1</error><error descr=\"${control("U+0001")}\">\u0001</error>F}\" }",
+        )
+        myFixture.checkHighlighting()
     }
 
     fun testControlCharactersInAKey() {
