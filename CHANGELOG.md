@@ -12,6 +12,7 @@
 
 ### Fixed
 
+- A raw string with no closing `"""` is reported as an error on the string itself, not only at the end of the file.
 - Keys with escape sequences (`"a\"b"`) are compared by their decoded name in duplicate-key checks, JSON Schema validation and completion.
 - The colour settings preview is valid MAML and colours every key and escape sequence.
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
