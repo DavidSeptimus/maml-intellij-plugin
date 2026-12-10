@@ -116,6 +116,20 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         myFixture.checkResult("{\n  a: 1\n  \"my key\": \"\"\n  \"\$schema\": \"\"\n  \"true\": false\n}")
     }
 
+    fun testAddMissingPropertyNextToAnIncompletePair() {
+        bindSchema("""{ "required": ["name"], "properties": { "name": { "type": "string" } } }""")
+        configure("{\n  <caret>na\n}")
+        launchAddMissingFix("property 'name'")
+        myFixture.checkResult("{\n  na\n  name: \"\"\n}")
+    }
+
+    fun testStringDefaultIsEscaped() {
+        bindSchema("""{ "required": ["path"], "properties": { "path": { "type": "string", "default": "C:\\temp \"x\"" } } }""")
+        configure("{\n  <caret>a: 1\n}")
+        launchAddMissingFix("property 'path'")
+        myFixture.checkResult("{\n  a: 1\n  path: \"C:\\\\temp \\\"x\\\"\"\n}")
+    }
+
     fun testRemoveDisallowedPropertyInTheMiddle() {
         bindSchema(TEST_SCHEMA)
         configure("{name: \"x\", ex<caret>tra: 2, count: 1}")

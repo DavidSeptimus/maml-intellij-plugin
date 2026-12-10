@@ -66,6 +66,21 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertDoesntContain(variants, "color")
     }
 
+    fun testIncompletePairIsNotTakenForTheEnclosingPair() {
+        bindSchema(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "outer": { "type": "object", "properties": { "outer": { "type": "string" }, "other": { "type": "string" } } }
+              }
+            }
+            """.trimIndent()
+        )
+        configure("{\n  outer: {\n    outer: \"x\"\n    ou<caret>\n  }\n}")
+        assertDoesntContain(completionVariants(), "outer")
+    }
+
     fun testInsertPropertyName() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()

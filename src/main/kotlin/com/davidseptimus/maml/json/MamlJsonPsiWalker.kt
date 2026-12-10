@@ -67,9 +67,10 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         }
     }
 
+    /** No adapter inside an incomplete pair: the pair around it is a different property. */
     override fun getParentPropertyAdapter(element: PsiElement): JsonPropertyAdapter? {
-        val property = element.parentOfType<MamlKeyValue>(true) ?: return null
-        return MamlJsonPropertyAdapter(property)
+        val property = PsiTreeUtil.getParentOfType(element, false, MamlKeyValue::class.java, MamlIncompleteKeyValue::class.java)
+        return (property as? MamlKeyValue)?.let(::MamlJsonPropertyAdapter)
     }
 
     override fun isTopJsonElement(element: PsiElement): Boolean = element is MamlFile

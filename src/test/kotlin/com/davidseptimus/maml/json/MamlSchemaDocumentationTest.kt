@@ -41,6 +41,10 @@ class MamlSchemaDocumentationTest : MamlJsonSchemaTestCase() {
         assertTrue(docAtCaret("{ color: \"r<caret>ed\" }").orEmpty().contains("The fill colour."))
     }
 
+    fun testNoSchemaDocOnAComment() {
+        assertFalse(docAtCaret("{\n  size: 1 # a co<caret>mment\n}").orEmpty().contains("Edge length in pixels."))
+    }
+
     fun testNoSchemaDocWithoutSchema() {
         bindSchema("""{ "type": "object" }""")
         assertFalse(docAtCaret("{ co<caret>lor: \"red\" }").orEmpty().contains("The fill colour."))
