@@ -60,13 +60,15 @@ key_value ::= key COLON value {
 }
 
 // Incomplete key-value pair - just a key without colon (for completion/error recovery)
-// Uses lookahead to only match if NOT followed by colon
-incomplete_key_value ::= invalid_key | (key &(!(COLON)))
+// Uses lookahead to only match if NOT followed by colon. Only a string or identifier counts: a stray
+// number or keyword without a colon is far more often the rest of a broken value (2.1.0, +1).
+incomplete_key_value ::= invalid_key | (&(STRING | IDENTIFIER) key &(!(COLON)))
 
 invalid_key ::= UNTERMINATED_STRING
 
-// Recovery: skip tokens until we see what could be the next key, end of object, comma, or EOF
-private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | COMMA | <<eof>>)
+// Recovery: skip tokens until we see what could be the next key, end of object, comma, or EOF.
+// A number or keyword is a key start only when a colon follows it.
+private key_value_recover ::= !(RBRACE | STRING | IDENTIFIER | (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
 
 // The spec's identifier is 1*(ALPHA / DIGIT / "-" / "_"); the lexer reads all-digit and keyword
 // identifiers as NUMBER, TRUE, FALSE or NULL. A NUMBER that is not an identifier (1.5, 1e+5) still

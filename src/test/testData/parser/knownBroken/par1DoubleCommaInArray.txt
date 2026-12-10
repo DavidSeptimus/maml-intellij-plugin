@@ -19,19 +19,15 @@ Maml file
               PsiErrorElement:<value> or ']' expected, got ','
                 <empty list>
         PsiElement(,)(',')
-        MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
-          MamlKeyImpl(KEY)
-            PsiElement(NUMBER)('2')
-        PsiErrorElement:':' expected, got ']'
-          PsiElement(])(']')
-        PsiElement(,)(',')
-        PsiWhiteSpace(' ')
-        MamlKeyValueImpl(KEY_VALUE)
-          MamlKeyImpl(KEY)
-            PsiElement(IDENTIFIER)('b')
-          PsiElement(:)(':')
-          PsiWhiteSpace(' ')
-          MamlValueImpl(VALUE)
-            PsiElement(NUMBER)('3')
-      PsiWhiteSpace(' ')
-      PsiElement(})('}')
+      PsiErrorElement:'}' expected, got '2'
+        <empty list>
+  PsiElement(NUMBER)('2')
+  PsiElement(])(']')
+  PsiElement(,)(',')
+  PsiWhiteSpace(' ')
+  PsiElement(IDENTIFIER)('b')
+  PsiElement(:)(':')
+  PsiWhiteSpace(' ')
+  PsiElement(NUMBER)('3')
+  PsiWhiteSpace(' ')
+  PsiElement(})('}')

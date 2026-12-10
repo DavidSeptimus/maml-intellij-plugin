@@ -91,7 +91,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // invalid_key | (key &(!(COLON)))
+  // invalid_key | (&(STRING | IDENTIFIER) key &(!(COLON)))
   public static boolean incomplete_key_value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "incomplete_key_value")) return false;
     boolean r;
@@ -102,30 +102,50 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // key &(!(COLON))
+  // &(STRING | IDENTIFIER) key &(!(COLON))
   private static boolean incomplete_key_value_1(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "incomplete_key_value_1")) return false;
     boolean r;
     Marker m = enter_section_(b);
-    r = key(b, l + 1);
-    r = r && incomplete_key_value_1_1(b, l + 1);
+    r = incomplete_key_value_1_0(b, l + 1);
+    r = r && key(b, l + 1);
+    r = r && incomplete_key_value_1_2(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
 
-  // &(!(COLON))
-  private static boolean incomplete_key_value_1_1(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "incomplete_key_value_1_1")) return false;
+  // &(STRING | IDENTIFIER)
+  private static boolean incomplete_key_value_1_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "incomplete_key_value_1_0")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _AND_);
-    r = incomplete_key_value_1_1_0(b, l + 1);
+    r = incomplete_key_value_1_0_0(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  // STRING | IDENTIFIER
+  private static boolean incomplete_key_value_1_0_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "incomplete_key_value_1_0_0")) return false;
+    boolean r;
+    r = consumeToken(b, STRING);
+    if (!r) r = consumeToken(b, IDENTIFIER);
+    return r;
+  }
+
+  // &(!(COLON))
+  private static boolean incomplete_key_value_1_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "incomplete_key_value_1_2")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _AND_);
+    r = incomplete_key_value_1_2_0(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;
   }
 
   // !(COLON)
-  private static boolean incomplete_key_value_1_1_0(PsiBuilder b, int l) {
-    if (!recursion_guard_(b, l, "incomplete_key_value_1_1_0")) return false;
+  private static boolean incomplete_key_value_1_2_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "incomplete_key_value_1_2_0")) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NOT_);
     r = !consumeToken(b, COLON);
@@ -238,7 +258,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(RBRACE | STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | COMMA | <<eof>>)
+  // !(RBRACE | STRING | IDENTIFIER | (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>)
   static boolean key_value_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover")) return false;
     boolean r;
@@ -248,7 +268,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // RBRACE | STRING | IDENTIFIER | NUMBER | TRUE | FALSE | NULL | COMMA | <<eof>>
+  // RBRACE | STRING | IDENTIFIER | (NUMBER | TRUE | FALSE | NULL) COLON | COMMA | <<eof>>
   private static boolean key_value_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "key_value_recover_0")) return false;
     boolean r;
@@ -256,13 +276,32 @@ public class MamlParser implements PsiParser, LightPsiParser {
     r = consumeToken(b, RBRACE);
     if (!r) r = consumeToken(b, STRING);
     if (!r) r = consumeToken(b, IDENTIFIER);
-    if (!r) r = consumeToken(b, NUMBER);
-    if (!r) r = consumeToken(b, TRUE);
-    if (!r) r = consumeToken(b, FALSE);
-    if (!r) r = consumeToken(b, NULL);
+    if (!r) r = key_value_recover_0_3(b, l + 1);
     if (!r) r = consumeToken(b, COMMA);
     if (!r) r = eof(b, l + 1);
     exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // (NUMBER | TRUE | FALSE | NULL) COLON
+  private static boolean key_value_recover_0_3(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "key_value_recover_0_3")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = key_value_recover_0_3_0(b, l + 1);
+    r = r && consumeToken(b, COLON);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // NUMBER | TRUE | FALSE | NULL
+  private static boolean key_value_recover_0_3_0(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "key_value_recover_0_3_0")) return false;
+    boolean r;
+    r = consumeToken(b, NUMBER);
+    if (!r) r = consumeToken(b, TRUE);
+    if (!r) r = consumeToken(b, FALSE);
+    if (!r) r = consumeToken(b, NULL);
     return r;
   }
 

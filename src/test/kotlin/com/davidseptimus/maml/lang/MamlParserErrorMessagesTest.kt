@@ -23,8 +23,13 @@ class MamlParserErrorMessagesTest : BasePlatformTestCase() {
         )
     }
 
-    // A value that cannot start a key. `{ a 1 }` parses as two incomplete keys, because 1 can be a key (PAR-2).
+    // 1 can be a key (PAR-2), but only with a colon after it, so it does not become an incomplete key here.
     fun testMissingColonNamesColonByText() {
+        val errors = parserErrors("{ a 1 }")
+        assertTrue(errors.toString(), errors.any { it.startsWith("':'") })
+    }
+
+    fun testMissingColonBeforeArrayNamesColonByText() {
         val errors = parserErrors("{ a [1] }")
         assertTrue(errors.toString(), errors.any { it.startsWith("':'") })
     }

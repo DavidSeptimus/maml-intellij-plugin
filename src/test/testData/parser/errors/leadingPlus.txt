@@ -12,8 +12,6 @@ Maml file
             <empty list>
         PsiWhiteSpace(' ')
         PsiElement(BAD_CHARACTER)('+')
-        MamlIncompleteKeyValueImpl(INCOMPLETE_KEY_VALUE)
-          MamlKeyImpl(KEY)
-            PsiElement(NUMBER)('1')
+        PsiElement(NUMBER)('1')
       PsiWhiteSpace(' ')
       PsiElement(})('}')
