@@ -97,10 +97,11 @@ private member_separator ::= !object_end <<newlineOrComma>> {
 // <<memberBoundary>> holds (a line start, a comma or a complete value before it). A string or bare word
 // also starts one when a colon follows it and whitespace precedes it ({ a: 1; b: 2 }). A number or
 // keyword needs the boundary and the colon. An invalid key needs whitespace or a comma before it and the colon
-// ({ a: 1 😂: 2 }), since right after a value it is that value's broken tail.
+// ({ a: 1 😂: 2 }), since right after a value it is that value's broken tail; one that starts with a number or
+// keyword (1.5.0: 2) also needs the boundary.
 // Elsewhere it is the tail of a broken value and is skipped: 10.0.0.1:8080, 12:30:45, 2024-01-01 12:30:00,
 // http://localhost:8080.
-private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON)
+private member_recover ::= !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>> COLON | <<memberBoundary>> (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON)
 
 private string_key_start ::= STRING | IDENTIFIER | UNTERMINATED_STRING
 

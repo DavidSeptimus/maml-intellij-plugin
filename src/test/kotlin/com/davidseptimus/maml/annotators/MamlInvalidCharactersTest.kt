@@ -84,6 +84,16 @@ class MamlInvalidCharactersTest : MamlCodeInsightTestCase() {
         checkErrors("[1 :,😂]", " @2..3: ',' or ']' expected, got ':'", "😂@5..7: Invalid value '😂'")
     }
 
+    // A word that starts with a number is a broken value, not an invalid key, outside the key position.
+    fun testBrokenNumberValueIsNotAnInvalidKey() {
+        for (text in listOf("{ msg: ping 10.0.0.1:8080 }", "{\n  addr:\n    10.0.0.1:8080\n}")) {
+            val file = configure(text)
+            assertEmpty(text, PsiTreeUtil.findChildrenOfType(file, MamlInvalidKey::class.java))
+        }
+        val addr = PsiTreeUtil.findChildOfType(myFixture.file, MamlKeyValue::class.java)!!
+        assertEquals("10.0", addr.value?.text)
+    }
+
     fun testEmojiKeyWithoutBraces() = checkErrors("😂: 1", "😂@0..2: Invalid value '😂'", ":@2..3: ':' unexpected")
 
     fun testQuotedEmojiKeyAndValueAreValid() = checkErrors("{ \"😂\": \"😂\" }")

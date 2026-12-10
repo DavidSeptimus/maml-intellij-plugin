@@ -29,6 +29,12 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
     /** Tokens that make up a word when nothing separates them: {@code a😂b} is three. */
     private static final TokenSet WORD_TOKENS = TokenSet.create(IDENTIFIER, NUMBER, TRUE, FALSE, NULL, TokenType.BAD_CHARACTER);
 
+    /**
+     * Tokens that start a word that is invalid wherever it stands. A number or keyword starts a complete value, so a
+     * word that starts with one ({@code 10.0.0.1}) is only an invalid key where a key must be.
+     */
+    private static final TokenSet BARE_WORD_STARTS = TokenSet.create(IDENTIFIER, TokenType.BAD_CHARACTER);
+
     /** How many objects and arrays enclose the current position: {@code [objects, arrays]}. */
     private static final Key<int[]> OPEN_CONTAINERS = Key.create("MamlParserUtil.OPEN_CONTAINERS");
 
@@ -87,11 +93,13 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
     /**
      * True where the value of a key value may start. After its colon it may be on the next line, unless that
      * line starts with a key ({@code a:⏎b: 1}, a value still being typed). Without the colon it must be on the
-     * same line and not be a key ({@code { a b: 1 }}). Consumes nothing. When it refuses, it adds
+     * same line and not be a key ({@code { a b: 1 }}). An invalid key counts when it starts with a bad character or
+     * a bare word ({@code server.port}), not with a number ({@code 10.0.0.1:8080} is a broken value). Consumes
+     * nothing. When it refuses, it adds
      * {@code <value>} to what is expected, so the parser reports the missing value.
      */
     public static boolean valueMayFollow(PsiBuilder builder, int level) {
-        int keyLength = invalidWordLength(builder);
+        int keyLength = BARE_WORD_STARTS.contains(builder.getTokenType()) ? invalidWordLength(builder) : 0;
         if (keyLength == 0 && KEY_STARTS.contains(builder.getTokenType())) keyLength = 1;
         boolean atKey = keyLength > 0 && builder.lookAhead(keyLength) == COLON;
         boolean lineBreak = lineBreakBefore(builder);
@@ -106,8 +114,7 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
      * keyword is a complete value, so a stray character after it is a missing separator instead ({@code 1;}).
      */
     public static boolean invalidValueWord(PsiBuilder builder, int level) {
-        IElementType type = builder.getTokenType();
-        return (type == TokenType.BAD_CHARACTER || type == IDENTIFIER) && consumeInvalidWord(builder);
+        return BARE_WORD_STARTS.contains(builder.getTokenType()) && consumeInvalidWord(builder);
     }
 
     /**

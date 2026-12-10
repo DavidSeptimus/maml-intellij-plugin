@@ -402,7 +402,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON)
+  // !(object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>> COLON | <<memberBoundary>> (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON)
   static boolean member_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover")) return false;
     boolean r;
@@ -412,7 +412,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON
+  // object_end | LBRACE | LBRACKET | <<memberBoundary>> string_key_start | <<whitespaceBefore>> string_key_start COLON | <<memberBoundary>> (NUMBER | TRUE | FALSE | NULL) COLON | (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>> COLON | <<memberBoundary>> (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON
   private static boolean member_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover_0")) return false;
     boolean r;
@@ -424,6 +424,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
     if (!r) r = member_recover_0_4(b, l + 1);
     if (!r) r = member_recover_0_5(b, l + 1);
     if (!r) r = member_recover_0_6(b, l + 1);
+    if (!r) r = member_recover_0_7(b, l + 1);
     exit_section_(b, m, null, r);
     return r;
   }
@@ -474,13 +475,13 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON
+  // (<<whitespaceBefore>> | <<commaBefore>>) <<invalidValueWord>> COLON
   private static boolean member_recover_0_6(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover_0_6")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = member_recover_0_6_0(b, l + 1);
-    r = r && invalid_key(b, l + 1);
+    r = r && invalidValueWord(b, l + 1);
     r = r && consumeToken(b, COLON);
     exit_section_(b, m, null, r);
     return r;
@@ -489,6 +490,30 @@ public class MamlParser implements PsiParser, LightPsiParser {
   // <<whitespaceBefore>> | <<commaBefore>>
   private static boolean member_recover_0_6_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "member_recover_0_6_0")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = whitespaceBefore(b, l + 1);
+    if (!r) r = commaBefore(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<memberBoundary>> (<<whitespaceBefore>> | <<commaBefore>>) invalid_key COLON
+  private static boolean member_recover_0_7(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "member_recover_0_7")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = memberBoundary(b, l + 1);
+    r = r && member_recover_0_7_1(b, l + 1);
+    r = r && invalid_key(b, l + 1);
+    r = r && consumeToken(b, COLON);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<whitespaceBefore>> | <<commaBefore>>
+  private static boolean member_recover_0_7_1(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "member_recover_0_7_1")) return false;
     boolean r;
     Marker m = enter_section_(b);
     r = whitespaceBefore(b, l + 1);
