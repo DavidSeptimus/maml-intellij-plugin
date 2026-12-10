@@ -945,6 +945,7 @@ class MamlFormatterTest : BasePlatformTestCase() {
     }
 
     fun testInlineCommentsNotMovedWithWrapping() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
         mamlSettings.OBJECT_WRAPPING = CommonCodeStyleSettings.WRAP_ALWAYS
         mamlSettings.ARRAY_WRAPPING = CommonCodeStyleSettings.WRAP_ALWAYS
         doTest(
@@ -1438,4 +1439,67 @@ class MamlFormatterTest : BasePlatformTestCase() {
         )
     }
 
+    // ===========================================
+    // BLANK LINES (FMT-3): "keep blank lines" applies with and without commas
+    // ===========================================
+
+    fun testBlankLinesBetweenMembersWithoutCommasAreRemoved() {
+        doTest("{\n  a: 1\n\n\n  b: 2\n}", "{\n  a: 1\n  b: 2\n}")
+    }
+
+    fun testBlankLinesBetweenMembersWithoutCommasAreLimited() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest("{\n  a: 1\n\n\n\n  b: 2\n\n  c: 3\n}", "{\n  a: 1\n\n  b: 2\n\n  c: 3\n}")
+    }
+
+    fun testBlankLinesBetweenItemsWithoutCommasAreLimited() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest("[\n  1\n\n\n  2\n]", "[\n  1\n\n  2\n]")
+    }
+
+    fun testBlankLinesWithAndWithoutCommasAgree() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest(
+            "{\n  a: 1,\n\n\n  b: 2\n\n\n  c: 3\n}",
+            "{\n  a: 1,\n\n  b: 2\n\n  c: 3\n}",
+        )
+    }
+
+    fun testBlankLinesAroundCommentsAreLimited() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest(
+            "{\n  a: 1\n\n\n  # about b\n\n\n  b: 2\n}",
+            "{\n  a: 1\n\n  # about b\n\n  b: 2\n}",
+        )
+    }
+
+    // Members without commas need their line breaks, so they stay even when line breaks are not kept.
+    fun testLineBreaksBetweenMembersWithoutCommasStay() {
+        commonSettings.KEEP_LINE_BREAKS = false
+        mamlSettings.OBJECT_WRAPPING = CommonCodeStyleSettings.DO_NOT_WRAP
+        doTest("{\n  a: 1\n  b: 2\n}", "{\n  a: 1\n  b: 2\n}")
+    }
+
+    // Quoting every key grows the text; comma removal still reaches the end of the file in the same pass.
+    fun testAddingQuotesAndRemovingCommasInOnePass() {
+        mamlSettings.KEY_QUOTING_STYLE = MamlCodeStyleSettings.KeyQuotingStyle.ADD_QUOTES.id
+        mamlSettings.REMOVE_COMMAS = true
+        val keys = (1..20).map { "k$it" }
+        doTest(
+            keys.joinToString(", ", "{ ", " }") { "$it: 1" },
+            keys.joinToString("\n", "{\n", "\n}") { "  \"$it\": 1" },
+        )
+    }
+
+    // A comma at the end of an array still being typed is not a trailing comma yet.
+    fun testCommaInUnclosedArrayIsKept() {
+        mamlSettings.KEEP_TRAILING_COMMA = false
+        doTest("{\n  list: [1, 2,\n}", "{\n  list: [\n    1,\n    2,\n}")
+    }
+
+    fun testKeepTrailingCommasWinsOverRemoveCommas() {
+        mamlSettings.KEEP_TRAILING_COMMA = true
+        mamlSettings.REMOVE_COMMAS = true
+        doTest("[1, 2,]", "[\n  1\n  2,\n]")
+    }
 }

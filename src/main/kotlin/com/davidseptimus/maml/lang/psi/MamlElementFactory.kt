@@ -50,17 +50,6 @@ object MamlElementFactory {
     }
 
     /**
-     * Creates a newline whitespace element.
-     *
-     * @param project the project context
-     * @return a newline PsiElement
-     */
-    fun createNewline(project: Project): com.intellij.psi.PsiElement {
-        val file = createFile(project, "\n")
-        return file.firstChild
-    }
-
-    /**
      * Creates a temporary MAML file with the given text.
      *
      * @param project the project context

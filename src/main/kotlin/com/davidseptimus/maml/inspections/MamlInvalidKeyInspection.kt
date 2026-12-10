@@ -6,10 +6,11 @@ import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.util.MamlKeyQuoting
 import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.codeInspection.LocalQuickFix
-import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.modcommand.ModPsiUpdater
+import com.intellij.modcommand.PsiUpdateModCommandQuickFix
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
@@ -38,13 +39,11 @@ class MamlInvalidKeyInspection : LocalInspectionTool(), DumbAware {
         }
     }
 
-    private class QuoteKeyQuickFix : LocalQuickFix {
+    private class QuoteKeyQuickFix : PsiUpdateModCommandQuickFix() {
         override fun getFamilyName(): String = MamlBundle.message("inspection.invalid.key.quickfix")
 
-        override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
-            val key = descriptor.psiElement as? MamlKey ?: return
-            // setName quotes a name that cannot be written unquoted.
-            key.setName(key.name)
+        override fun applyFix(project: Project, element: PsiElement, updater: ModPsiUpdater) {
+            MamlKeyQuoting.quote(element as? MamlKey ?: return)
         }
     }
 }

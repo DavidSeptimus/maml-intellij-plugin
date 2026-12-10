@@ -5,6 +5,7 @@ import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes.*
+import com.davidseptimus.maml.util.MamlSpacingUtil
 import com.intellij.formatting.*
 import com.intellij.lang.ASTNode
 import com.intellij.psi.codeStyle.CommonCodeStyleSettings
@@ -19,6 +20,8 @@ private val MAML_CLOSE_BRACES = TokenSet.create(RBRACKET, RBRACE)
 private val MAML_ALL_BRACES = TokenSet.orSet(MAML_OPEN_BRACES, MAML_CLOSE_BRACES)
 private val MAML_CONTAINERS = TokenSet.create(ARRAY, OBJECT)
 private val MAML_MEMBER_LISTS = TokenSet.create(MEMBERS, ITEMS)
+private val MAML_ENTRY_PARENTS = TokenSet.orSet(MAML_CONTAINERS, MAML_MEMBER_LISTS)
+private val MAML_SEPARATORS = TokenSet.orSet(MAML_ALL_BRACES, TokenSet.create(COMMA))
 
 class MamlBlock(
     private val parent: MamlBlock?,
@@ -27,7 +30,8 @@ class MamlBlock(
     private val alignment: Alignment?,
     private val indent: Indent,
     private val wrap: Wrap?,
-    private val spacingBuilder: SpacingBuilder
+    private val spacingBuilder: SpacingBuilder,
+    private val keepBlankLines: Int,
 ) : ASTBlock {
 
     private val psiElement: PsiElement = node.psi
@@ -175,7 +179,8 @@ class MamlBlock(
             alignment,
             indent,
             wrap,
-            spacingBuilder
+            spacingBuilder,
+            keepBlankLines,
         )
     }
 
@@ -218,7 +223,24 @@ class MamlBlock(
             }
         }
 
+        betweenEntries(child1, child2)?.let { return it }
+
         return spacingBuilder.getSpacing(this, child1, child2)
+    }
+
+    /**
+     * Inside an array or object, the spacing between two neighbours on separate lines that no comma or bracket
+     * rule covers, such as entries without a comma between them, or an entry and a comment on its own line.
+     * The line break stays, since entries without a comma need it, and blank lines follow "keep blank lines".
+     * Neighbours on one line are left alone.
+     */
+    private fun betweenEntries(child1: Block?, child2: Block): Spacing? {
+        if (!MamlPsiUtil.hasElementType(node, MAML_ENTRY_PARENTS)) return null
+        val node1 = (child1 as? MamlBlock)?.node ?: return null
+        val node2 = (child2 as? MamlBlock)?.node ?: return null
+        if (MamlPsiUtil.hasElementType(node1, MAML_SEPARATORS) || MamlPsiUtil.hasElementType(node2, MAML_SEPARATORS)) return null
+        if (!MamlSpacingUtil.lineBreakBetween(node1.psi, node2.psi)) return null
+        return Spacing.createSpacing(0, 0, 1, true, keepBlankLines)
     }
 
     override fun getChildAttributes(newChildIndex: Int): ChildAttributes {
@@ -253,19 +275,10 @@ class MamlBlock(
     private fun isWhitespaceOrEmpty(node: ASTNode): Boolean =
         node.elementType == TokenType.WHITE_SPACE || node.textLength == 0
 
-    /**
-     * Determines if a comment node is an inline comment (appears after code on the same line)
-     * vs a line comment (appears on its own line).
-     *
-     * @param commentNode The comment node to check
-     * @return true if the comment is inline (no newline between it and previous element)
-     */
+    /** Whether [commentNode] follows a sibling on the same line, rather than starting a line of its own. */
     private fun isInlineComment(commentNode: ASTNode): Boolean {
         var prev = commentNode.treePrev
-        while (prev != null && prev.elementType == TokenType.WHITE_SPACE) {
-            if (prev.textContains('\n')) return false
-            prev = prev.treePrev
-        }
-        return prev != null
+        while (prev != null && (prev.elementType == TokenType.WHITE_SPACE || prev.textLength == 0)) prev = prev.treePrev
+        return prev != null && !MamlSpacingUtil.lineBreakBetween(prev.psi, commentNode.psi)
     }
 }

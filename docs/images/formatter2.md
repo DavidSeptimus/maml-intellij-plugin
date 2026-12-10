@@ -42,4 +42,10 @@
 
 #### Comments
 
-- [x] Space after comment '#' (any, at most one, at least one)
+- [x] After '#' in comments (any, at least one, exactly one)
+
+#### Other
+
+- [x] Remove commas (use whitespace for separation)
+- [x] Key quoting style (do not modify, remove quotes when safe, add quotes to all keys)
+- [x] Wrap raw strings
