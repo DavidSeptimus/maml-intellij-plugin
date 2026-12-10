@@ -122,7 +122,7 @@ object MamlStringUtil {
     }
 
     /** Returns the code point of a valid `\u{X}` escape starting at [start] and the index after it, or null. */
-    private fun unicodeEscapeAt(content: String, start: Int): Pair<Int, Int>? {
+    fun unicodeEscapeAt(content: CharSequence, start: Int): Pair<Int, Int>? {
         if (start + 2 >= content.length || content[start + 2] != '{') return null
         val close = content.indexOf('}', start + 3)
         if (close < 0) return null

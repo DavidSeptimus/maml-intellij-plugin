@@ -2,6 +2,7 @@ package com.davidseptimus.maml.highlighting
 
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.openapi.editor.colors.TextAttributesKey
+import com.intellij.psi.StringEscapesTokenTypes
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 
@@ -26,6 +27,10 @@ object MamlSyntaxHighlighterColors {
             MamlTypes.UNTERMINATED_MULTILINE_STRING -> arrayOf(MamlTokenAttributes.MULTILINE_STRING)
 
             TokenType.BAD_CHARACTER -> arrayOf(MamlTokenAttributes.BAD_CHARACTER)
+
+            StringEscapesTokenTypes.VALID_STRING_ESCAPE_TOKEN -> arrayOf(MamlTokenAttributes.VALID_ESCAPE)
+            StringEscapesTokenTypes.INVALID_CHARACTER_ESCAPE_TOKEN,
+            StringEscapesTokenTypes.INVALID_UNICODE_ESCAPE_TOKEN -> arrayOf(MamlTokenAttributes.INVALID_ESCAPE)
 
             else -> emptyArray()
         }

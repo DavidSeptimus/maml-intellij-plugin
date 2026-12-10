@@ -65,6 +65,26 @@ class MamlColorSettingsPageTest : BasePlatformTestCase() {
         assertEquals(expected, keyTags)
     }
 
+    // The preview has no annotators, so its escape colours must come from the highlighter (HL-1).
+    fun testHighlighterColoursTheDemoEscapes() {
+        val (text, _) = parseDemo()
+        val highlighter = MamlColorSettingsPage().highlighter
+        val lexer = highlighter.highlightingLexer
+        lexer.start(text)
+        val escapes = buildList {
+            while (lexer.tokenType != null) {
+                val keys = highlighter.getTokenHighlights(lexer.tokenType)
+                if (MamlTokenAttributes.VALID_ESCAPE in keys) add("valid " + lexer.tokenText)
+                if (MamlTokenAttributes.INVALID_ESCAPE in keys) add("invalid " + lexer.tokenText)
+                lexer.advance()
+            }
+        }
+        assertEquals(
+            listOf("valid \\n", "valid \\t", "valid \\\\", "valid \\\\", "valid \\\"", "valid \\\"", "valid \\u{2605}", "invalid \\x"),
+            escapes,
+        )
+    }
+
     fun testKeyDescriptors() {
         val names = MamlColorSettingsPage().attributeDescriptors.associate { it.key to it.displayName }
         assertEquals("Identifiers//Key", names[MamlTokenAttributes.KEY])

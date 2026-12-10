@@ -25,12 +25,11 @@ class MamlColorSettingsPage : ColorSettingsPage {
     override fun getAdditionalHighlightingTagToDescriptorMap(): Map<String, TextAttributesKey> = ADDITIONAL_TAGS
 }
 
-// Annotators do not run on this page, so everything they colour is marked with a tag.
+// Annotators do not run on this page, so everything they colour is marked with a tag. The highlighter colours
+// escape sequences itself.
 internal val ADDITIONAL_TAGS: Map<String, TextAttributesKey> = mapOf(
     "key" to MamlTokenAttributes.KEY,
     "quotedKey" to MamlTokenAttributes.QUOTED_KEY,
-    "escape" to MamlTokenAttributes.VALID_ESCAPE,
-    "invalidEscape" to MamlTokenAttributes.INVALID_ESCAPE,
     "url" to MamlTokenAttributes.URL,
     "filepath" to MamlTokenAttributes.FILE_PATH,
 )
@@ -58,11 +57,11 @@ internal val DEMO_TEXT: String = """
       <key>ports</key>: [8080, 8443, 9000]
 
       # Escape sequences
-      <key>message</key>: "Hello<escape>\n</escape>World<escape>\t</escape>!"
-      <key>path</key>: "C:<escape>\\</escape>Program Files<escape>\\</escape>App"
-      <key>quote</key>: "He said <escape>\"</escape>Hello<escape>\"</escape>"
-      <key>unicode</key>: "Star: <escape>\u{2605}</escape>"
-      <key>invalid</key>: "Bad<invalidEscape>\x</invalidEscape>escape"
+      <key>message</key>: "Hello\nWorld\t!"
+      <key>path</key>: "C:\\Program Files\\App"
+      <key>quote</key>: "He said \"Hello\""
+      <key>unicode</key>: "Star: \u{2605}"
+      <key>invalid</key>: "Bad\xescape"
 
       # References
       <key>website</key>: <url>"https://example.com"</url>

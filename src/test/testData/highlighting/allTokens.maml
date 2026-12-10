@@ -5,6 +5,7 @@
   numbers: [1, -2.5e3]
   keywords: [true, false, null]
   identifier: value
+  escapes: "a\n\x\u{41}\u{}"
   unterminated: "abc
   bad: $
 }
