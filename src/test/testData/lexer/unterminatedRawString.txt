@@ -1,0 +1,6 @@
+{ ('{')
+WHITE_SPACE (' ')
+IDENTIFIER ('a')
+: (':')
+WHITE_SPACE (' ')
+UNTERMINATED_MULTILINE_STRING ('"""abc')

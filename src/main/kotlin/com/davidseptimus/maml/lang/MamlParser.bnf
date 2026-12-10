@@ -37,7 +37,7 @@ value ::= object | array | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | N
 }
 
 // Invalid/partial value - used for error recovery (e.g., incomplete keywords like "fa" for "false")
-invalid_value ::= IDENTIFIER | UNTERMINATED_STRING
+invalid_value ::= IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
 
 // Object with error recovery - pin after opening brace
 object ::= LBRACE members? RBRACE {

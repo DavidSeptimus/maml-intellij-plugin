@@ -146,14 +146,14 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // IDENTIFIER | UNTERMINATED_STRING
+  // IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
   public static boolean invalid_value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "invalid_value")) return false;
-    if (!nextTokenIs(b, "<invalid value>", IDENTIFIER, UNTERMINATED_STRING)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, INVALID_VALUE, "<invalid value>");
     r = consumeToken(b, IDENTIFIER);
     if (!r) r = consumeToken(b, UNTERMINATED_STRING);
+    if (!r) r = consumeToken(b, UNTERMINATED_MULTILINE_STRING);
     exit_section_(b, l, m, r, false, null);
     return r;
   }

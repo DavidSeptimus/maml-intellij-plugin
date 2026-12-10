@@ -13,6 +13,12 @@ class MamlTripleQuoteTypingTest : BasePlatformTestCase() {
         myFixture.checkResult("{ key: \"\"\"<caret>\"\"\" }")
     }
 
+    fun testTypingTripleQuoteBeforeMoreMembersClosesRawString() {
+        myFixture.configureByText("test.maml", "{\n  key: <caret>\n  next: 1\n}")
+        myFixture.type("\"\"\"")
+        myFixture.checkResult("{\n  key: \"\"\"<caret>\"\"\"\n  next: 1\n}")
+    }
+
     fun testTypingQuoteClosesString() {
         myFixture.configureByText("test.maml", "{ key: <caret> }")
         myFixture.type("\"")

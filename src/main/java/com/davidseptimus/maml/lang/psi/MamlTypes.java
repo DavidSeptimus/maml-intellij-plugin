@@ -33,6 +33,7 @@ public interface MamlTypes {
   IElementType RBRACKET = new MamlTokenType("]");
   IElementType STRING = new MamlTokenType("STRING");
   IElementType TRUE = new MamlTokenType("true");
+  IElementType UNTERMINATED_MULTILINE_STRING = new MamlTokenType("UNTERMINATED_MULTILINE_STRING");
   IElementType UNTERMINATED_STRING = new MamlTokenType("UNTERMINATED_STRING");
 
   class Factory {

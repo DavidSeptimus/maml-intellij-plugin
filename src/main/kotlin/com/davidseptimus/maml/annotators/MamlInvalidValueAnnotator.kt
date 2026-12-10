@@ -14,6 +14,7 @@ import com.intellij.psi.PsiElement
  * This includes:
  * - Partial/incomplete keywords (e.g., "fa" instead of "false")
  * - Unterminated strings (e.g., "hello without closing quote)
+ * - Unterminated raw strings (e.g., """hello with no closing triple quote)
  * - Invalid identifiers in value positions
  */
 class MamlInvalidValueAnnotator : Annotator, DumbAware {
@@ -40,6 +41,12 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
 
             MamlTypes.UNTERMINATED_STRING -> {
                 holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.string"))
+                    .range(element.textRange)
+                    .create()
+            }
+
+            MamlTypes.UNTERMINATED_MULTILINE_STRING -> {
+                holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.raw.string"))
                     .range(element.textRange)
                     .create()
             }

@@ -17,6 +17,12 @@ import com.intellij.psi.tree.TokenSet
 
 val WHITE_SPACES = TokenSet.create(TokenType.WHITE_SPACE)
 val COMMENTS = TokenSet.create(MamlTypes.COMMENT)
+val STRING_LITERALS = TokenSet.create(
+    MamlTypes.STRING,
+    MamlTypes.MULTILINE_STRING,
+    MamlTypes.UNTERMINATED_STRING,
+    MamlTypes.UNTERMINATED_MULTILINE_STRING,
+)
 val FILE = IFileElementType(MamlLanguage)
 
 
@@ -38,7 +44,7 @@ class MamlParserDefinition: ParserDefinition {
     }
 
     override fun getStringLiteralElements(): TokenSet {
-        return TokenSet.create(MamlTypes.STRING, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_STRING)
+        return STRING_LITERALS
     }
 
     override fun getWhitespaceTokens(): TokenSet {
