@@ -3,7 +3,6 @@ package com.davidseptimus.maml.annotators
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.lang.annotation.HighlightSeverity
 
-/** A file without a value is an error, reported after the last comment or at the start of the file. */
 class MamlEmptyDocumentAnnotatorTest : MamlCodeInsightTestCase() {
 
     fun testEmptyFile() = assertValueExpectedAt("", 0)
@@ -17,7 +16,6 @@ class MamlEmptyDocumentAnnotatorTest : MamlCodeInsightTestCase() {
         assertEmpty(errors())
     }
 
-    // The parser reports the stray token; a second error would only repeat it.
     fun testNoErrorWhenTheParserReportsOne() {
         configure("}")
         assertDoesntContain(errors().map { it.description }, message("annotator.empty.document"))

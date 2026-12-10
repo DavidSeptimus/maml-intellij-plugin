@@ -11,14 +11,6 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.TokenType
 
-/**
- * Reports a file without a value: empty, blank, or comments only. The spec requires exactly one value
- * (`maml = ws-comment-newline value ws-comment-newline`).
- *
- * The parser accepts such a file, so its tree has no error element. The error is a zero-width mark after the
- * last comment, or at the start of a file with no comment, which is where the upstream parsers report it.
- * spec: https://maml.dev/spec/v0.1
- */
 class MamlEmptyDocumentAnnotator : Annotator, DumbAware {
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {

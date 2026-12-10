@@ -124,11 +124,7 @@ object MamlStringUtil {
         return true
     }
 
-    /**
-     * A hex digit of a `\u{X}` escape: `0`-`9` or `A`-`F`. MAML is case-sensitive, and every upstream parser
-     * rejects `a`-`f`.
-     */
-    fun isHexDigit(c: Char): Boolean = c in '0'..'9' || c in 'A'..'F'
+    fun isEscapeHexDigit(c: Char): Boolean = c in '0'..'9' || c in 'A'..'F'
 
     /** Returns the code point of a valid `\u{X}` escape starting at [start] and the index after it, or null. */
     fun unicodeEscapeAt(content: CharSequence, start: Int): Pair<Int, Int>? {
@@ -136,7 +132,7 @@ object MamlStringUtil {
         val close = content.indexOf('}', start + 3)
         if (close < 0) return null
         val hex = content.substring(start + 3, close)
-        if (hex.isEmpty() || hex.length > 6 || !hex.all(::isHexDigit)) return null
+        if (hex.isEmpty() || hex.length > 6 || !hex.all(::isEscapeHexDigit)) return null
         val codePoint = hex.toInt(16)
         if (codePoint > Character.MAX_CODE_POINT || codePoint in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code) {
             return null

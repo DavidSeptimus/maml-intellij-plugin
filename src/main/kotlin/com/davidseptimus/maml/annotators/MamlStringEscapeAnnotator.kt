@@ -54,7 +54,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                         i += length
                     }
 
-                    'u' -> i = validateUnicodeScalar(element, content, i, holder)
+                    'u' -> i = validateUnicodeScalar(element, content, i, element.textRange.startOffset + 1, holder)
 
                     else -> i += 2
                 }
@@ -68,9 +68,9 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
      * Validates a unicode scalar escape sequence in the form \u{XXXXXX}
      * where XXXXXX is 1-6 hexadecimal digits representing a valid Unicode code point.
      *
-     * @param element The string token
      * @param content The string content being analyzed
      * @param index The current index pointing to the backslash
+     * @param contentStartOffset The absolute offset of the string content start (after opening quote)
      * @param holder The annotation holder for reporting errors
      * @return the index after the escape
      */
@@ -78,9 +78,10 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
         element: PsiElement,
         content: String,
         index: Int,
+        contentStartOffset: Int,
         holder: AnnotationHolder
     ): Int {
-        val startOffset = element.textRange.startOffset + 1 + index // +1 for opening quote
+        val startOffset = contentStartOffset + index
 
         // Check for opening brace
         if (index + 2 >= content.length || content[index + 2] != '{') {
@@ -127,7 +128,8 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
         }
 
         // Extract hex digits
-        val hexDigits = content.substring(index + 3, closingBraceIndex)
+        val hexRange = TextRange(index + 3, closingBraceIndex)
+        val hexDigits = hexRange.substring(content)
         val escapeLength = closingBraceIndex - index + 1 // \u{...} total length
         val endOffset = startOffset + escapeLength
 
@@ -154,13 +156,13 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             return closingBraceIndex + 1
         }
 
-        if (!hexDigits.all(MamlStringUtil::isHexDigit)) {
-            val lowercase = hexDigits.all { it in 'a'..'f' || MamlStringUtil.isHexDigit(it) }
+        if (!hexDigits.all(MamlStringUtil::isEscapeHexDigit)) {
+            val lowercase = hexDigits.all { it in 'a'..'f' || MamlStringUtil.isEscapeHexDigit(it) }
             val message = if (lowercase) "annotator.invalid.escape.unicode.lowercase.hex" else "annotator.invalid.escape.unicode.invalid.hex"
             val annotation = holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message(message, hexDigits))
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
-            if (lowercase) annotation.withFix(MamlUppercaseHexQuickFix(element, TextRange(startOffset + 3, endOffset - 1).shiftLeft(element.textRange.startOffset)))
+            if (lowercase) annotation.withFix(MamlUppercaseHexQuickFix(element, hexRange.shiftRight(contentStartOffset - element.textRange.startOffset)))
             annotation.create()
             return closingBraceIndex + 1
         }

@@ -106,7 +106,6 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         assertNoErrors()
     }
 
-    // MAML is case-sensitive: every upstream parser takes only 0-9 and A-F.
     fun testInvalidUnicodeLowercase() {
         val text = """{ key: "<error descr="Invalid escape sequence: '\u{1f4a9}' (hex digits must be uppercase)">\u{1f4a9}</error>"}"""
         myFixture.configureByText("test.maml", text)

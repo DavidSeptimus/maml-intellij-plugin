@@ -144,15 +144,14 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
 
     private data class Broken(val cause: Cause, val reason: String)
 
-    /** An error case where the plugin reports its first error at [location] instead of where upstream does. */
-    private data class Approved(val location: ErrorLocation, val reason: String)
+    private data class ApprovedDifference(val location: ErrorLocation, val reason: String)
 
     companion object {
 
         private val KNOWN_BROKEN: Map<String, Broken> = emptyMap()
 
-        private val APPROVED_DIFFERENCES: Map<String, Approved> = mapOf(
-            "error: raw string without closing" to Approved(
+        private val APPROVED_DIFFERENCES: Map<String, ApprovedDifference> = mapOf(
+            "error: raw string without closing" to ApprovedDifference(
                 ErrorLocation(lineNumber = 1, caretColumn = 0),
                 "Upstream reports the end of input on line 2; the plugin marks the opening quotes. The raw string runs to " +
                     "the end of the file, and the opening quotes show where the unclosed string starts.",
