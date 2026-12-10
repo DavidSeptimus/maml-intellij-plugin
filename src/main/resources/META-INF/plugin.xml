@@ -92,6 +92,29 @@
                          level="ERROR"
                          implementationClass="com.davidseptimus.maml.inspections.MamlInvalidKeyInspection"/>
 
+        <!-- Key quoting and commas: what the formatter's options change -->
+        <localInspection language="MAML"
+                         groupKey="inspection.unnecessarily.quoted.key.group.name"
+                         groupBundle="messages.MamlBundle"
+                         key="inspection.unnecessarily.quoted.key.display.name"
+                         bundle="messages.MamlBundle"
+                         shortName="MamlUnnecessarilyQuotedKey"
+                         enabledByDefault="true"
+                         level="WEAK WARNING"
+                         cleanupTool="true"
+                         implementationClass="com.davidseptimus.maml.inspections.MamlUnnecessarilyQuotedKeyInspection"/>
+        <localInspection language="MAML"
+                         groupKey="inspection.unnecessary.comma.group.name"
+                         groupBundle="messages.MamlBundle"
+                         key="inspection.unnecessary.comma.display.name"
+                         bundle="messages.MamlBundle"
+                         shortName="MamlUnnecessaryComma"
+                         enabledByDefault="true"
+                         level="WEAK WARNING"
+                         cleanupTool="true"
+                         editorAttributes="NOT_USED_ELEMENT_ATTRIBUTES"
+                         implementationClass="com.davidseptimus.maml.inspections.MamlUnnecessaryCommaInspection"/>
+
         <colorProvider implementation="com.davidseptimus.maml.editor.MamlColorProvider"/>
 
         <!-- Intention actions -->
@@ -168,7 +191,6 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <!-- Code style settings -->
-        <codeStyleSettingsProvider implementation="com.davidseptimus.maml.formatter.MamlCodeStyleSettingsProvider"/>
         <langCodeStyleSettingsProvider
                 implementation="com.davidseptimus.maml.formatter.MamlLanguageCodeStyleSettingsProvider"/>
 
@@ -176,14 +198,7 @@
         <lang.lineWrapStrategy language="MAML"
                                implementationClass="com.davidseptimus.maml.formatter.MamlLineWrapPositionStrategy"/>
 
-        <!-- Pre-format processors (order matters!) -->
-        <!-- 1. Unquote keys that can be safely unquoted -->
-        <preFormatProcessor implementation="com.davidseptimus.maml.formatter.MamlKeyFormatter" order="first"/>
-        <!-- 2. Remove all commas -->
-        <preFormatProcessor implementation="com.davidseptimus.maml.formatter.MamlCommaRemover"/>
-        <!-- 3. Remove trailing commas (if any remain) -->
-        <preFormatProcessor implementation="com.davidseptimus.maml.formatter.MamlTrailingCommaRemover"/>
-        <!-- 4. Fix comment spacing -->
-        <preFormatProcessor implementation="com.davidseptimus.maml.formatter.MamlCommentLeadingSpaceInserter"/>
+        <!-- Key quoting, comma removal and comment spacing, inside the range being formatted -->
+        <preFormatProcessor implementation="com.davidseptimus.maml.formatter.MamlPreFormatProcessor"/>
     </extensions>
 </idea-plugin>

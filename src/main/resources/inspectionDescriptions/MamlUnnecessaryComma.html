@@ -1,0 +1,22 @@
+<html lang="en">
+<body>
+<p>Reports commas that can be removed without changing the file's meaning.</p>
+
+<p>Entries of an array or object are separated by a comma or a line break. A comma is unnecessary when a line break
+    also separates the entries around it, and after the last entry.</p>
+<!-- tooltip end -->
+
+<p><b>Example:</b></p>
+<pre>
+{
+  a: 1,           # reported: a line break follows
+  b: 2, c: 3      # needed: b and c share a line
+  list: [1, 2,]   # the trailing comma is reported
+}
+</pre>
+
+<p>The quick fix removes the comma. The formatter removes every comma, putting each entry on its own line, with
+    <b>Settings | Editor | Code Style | MAML | Wrapping and Braces | Remove commas</b> on. Trailing commas are not
+    reported when <b>Keep trailing commas</b> is on.</p>
+</body>
+</html>

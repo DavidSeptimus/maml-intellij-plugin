@@ -1,11 +1,18 @@
 package com.davidseptimus.maml.util
 
 import com.davidseptimus.maml.lang.psi.MamlArray
+import com.davidseptimus.maml.lang.psi.MamlItems
+import com.davidseptimus.maml.lang.psi.MamlKeyValue
+import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.lang.ASTFactory
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.tree.TokenSet
@@ -13,24 +20,27 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 
 /**
- * Line breaks and commas between the entries of MAML arrays and objects.
+ * Line breaks and commas between the entries of MAML arrays and objects, shared by the formatter, the
+ * inspections and the intentions.
  *
- * The editing functions change whitespace and commas in place, so comments and error nodes stay where they are.
+ * The editing functions change whitespace and commas in place, so comments and error nodes stay where they
+ * are. Those that take a `range` change nothing outside it.
  */
 object MamlSpacingUtil {
 
     /**
-     * Check if two elements are on the same line.
+     * Whether a line break separates [first] from [second], which follows it in the file: whether any
+     * whitespace between the end of one and the start of the other holds a line break. A comment runs to the
+     * end of its line, so the line break after it counts.
      */
-    fun areSameLine(first: PsiElement, second: PsiElement): Boolean {
-        var current: PsiElement? = first.nextSibling
-        while (current != null && current != second) {
-            if (current is PsiWhiteSpace && current.text.contains('\n')) {
-                return false
-            }
-            current = current.nextSibling
+    fun lineBreakBetween(first: PsiElement, second: PsiElement): Boolean {
+        val end = second.textRange.startOffset
+        var leaf = PsiTreeUtil.nextLeaf(first)
+        while (leaf != null && leaf.textRange.startOffset < end) {
+            if (leaf.isLineBreak()) return true
+            leaf = PsiTreeUtil.nextLeaf(leaf)
         }
-        return true
+        return false
     }
 
     /** The commas of [container] itself, not those of the containers nested in it. */
@@ -45,31 +55,67 @@ object MamlSpacingUtil {
         body(container)?.children?.filter { it.textLength > 0 }.orEmpty()
 
     /**
+     * Whether [comma] can go without changing what the file means: it is a separator of an array or object
+     * whose entries a line break also separates, or a trailing comma. Commas next to an entry with a syntax
+     * error, or next to another comma, are left to the parser's error.
+     */
+    fun isUnnecessaryComma(comma: PsiElement): Boolean {
+        if (comma.elementType != MamlTypes.COMMA || (comma.parent !is MamlMembers && comma.parent !is MamlItems)) return false
+        val previous = significantSibling(comma, forward = false)
+        if (!isCompleteEntry(previous)) return false
+        val next = significantSibling(comma, forward = true) ?: return true
+        return isCompleteEntry(next) && lineBreakBetween(previous!!, next)
+    }
+
+    /** Whether [comma] comes after the last entry of its array or object. */
+    fun isTrailingComma(comma: PsiElement): Boolean =
+        comma.elementType == MamlTypes.COMMA && significantSibling(comma, forward = true) == null
+
+    /**
+     * The trailing commas of [container]: those after its last entry, including the ones the parser wrapped in
+     * an error (`[1,,]`).
+     */
+    fun trailingCommas(container: PsiElement): List<PsiElement> {
+        val body = body(container) ?: return emptyList()
+        val commas = mutableListOf<PsiElement>()
+        var child = body.lastChild
+        while (child != null) {
+            when {
+                child is PsiWhiteSpace || child is PsiComment || child.textLength == 0 -> {}
+                child.elementType == MamlTypes.COMMA -> commas += child
+                child is PsiErrorElement && child.text == "," -> commas += child
+                else -> break
+            }
+            child = child.prevSibling
+        }
+        return commas.asReversed()
+    }
+
+    /**
      * Puts each entry of [container] on its own line, and the closing bracket too: a line break goes after
      * the opening bracket, after the comma (or the entry) that ends each entry sharing a line with the next one,
-     * and before the closing bracket. Nested containers are left as they are. Fix the indentation afterwards
-     * with [adjustIndent].
+     * and before the closing bracket. Nested containers are left as they are. With [brackets] false the
+     * brackets stay where they are. A line break that would touch text outside [range] is not added. Fix the
+     * indentation afterwards with [adjustIndent].
      */
-    fun breakOntoLines(container: PsiElement) {
+    fun breakOntoLines(container: PsiElement, range: TextRange = container.textRange, brackets: Boolean = true) {
         val entries = entries(container)
         val open = container.firstChild
         if (entries.isEmpty() || open.elementType !in OPENING) return
-        val text = container.text
-        val base = container.textRange.startOffset
-        fun sameLine(before: PsiElement, after: PsiElement): Boolean =
-            '\n' !in text.substring(before.textRange.endOffset - base, after.textRange.startOffset - base)
 
         val anchors = mutableListOf<PsiElement>()
-        if (sameLine(open, entries.first())) anchors += open
+        if (brackets && !lineBreakBetween(open, entries.first())) anchors += open
         for ((entry, next) in entries.zipWithNext()) {
-            if (sameLine(entry, next)) anchors += commaBetween(entry, next) ?: entry
+            if (!lineBreakBetween(entry, next)) anchors += commaBetween(entry, next) ?: entry
         }
         val close = container.lastChild
         val last = ownCommas(container).lastOrNull()?.takeIf { it.textRange.startOffset > entries.last().textRange.startOffset }
             ?: entries.last()
-        if (close.elementType in CLOSING && sameLine(last, close)) anchors += last
+        if (brackets && close.elementType in CLOSING && !lineBreakBetween(last, close)) anchors += last
 
-        MamlPsiUtil.withoutReformatting(container) { anchors.asReversed().forEach(::lineBreakAfter) }
+        MamlPsiUtil.withoutReformatting(container) {
+            anchors.asReversed().filter { lineBreakFits(it, range) }.forEach(::lineBreakAfter)
+        }
     }
 
     /**
@@ -78,18 +124,27 @@ object MamlSpacingUtil {
      */
     fun removeOwnCommas(container: PsiElement) {
         val commas = ownCommas(container)
-        MamlPsiUtil.withoutReformatting(container) {
-            for (comma in commas) {
-                val after = PsiTreeUtil.nextLeaf(comma)
-                if (after is PsiWhiteSpace && after.isLineBreak() && PsiTreeUtil.prevLeaf(comma).isLineBreak()) {
-                    after.node.treeParent.removeChild(after.node)
-                }
-                comma.node.treeParent.removeChild(comma.node)
-            }
-        }
+        MamlPsiUtil.withoutReformatting(container) { commas.forEach { deleteComma(it) } }
     }
 
-    private fun PsiElement?.isLineBreak(): Boolean = this is PsiWhiteSpace && '\n' in text
+    /** Deletes [comma] as [removeOwnCommas] does, changing no whitespace outside [range]. */
+    fun removeComma(comma: PsiElement, range: TextRange? = null) {
+        MamlPsiUtil.withoutReformatting(comma) { deleteComma(comma, range) }
+    }
+
+    private fun deleteComma(comma: PsiElement, range: TextRange? = null) {
+        val before = PsiTreeUtil.prevLeaf(comma)
+        val after = PsiTreeUtil.nextLeaf(comma)
+        // Keep one of the two gaps: the line break if only one side has it, the one before otherwise.
+        val drop = if (before is PsiWhiteSpace && after is PsiWhiteSpace) {
+            (if (after.isLineBreak() && !before.isLineBreak()) before else after)
+                .takeIf { range == null || range.contains(it.textRange) }
+        } else {
+            null
+        }
+        comma.node.treeParent.removeChild(comma.node)
+        drop?.node?.let { it.treeParent.removeChild(it) }
+    }
 
     /** Re-indents the lines of [element] without running the formatter's pre-processors. */
     fun adjustIndent(element: PsiElement) {
@@ -102,10 +157,26 @@ object MamlSpacingUtil {
         else -> null
     }
 
+    private fun PsiElement?.isLineBreak(): Boolean = this is PsiWhiteSpace && (textContains('\n') || textContains('\r'))
+
+    private fun significantSibling(element: PsiElement, forward: Boolean): PsiElement? =
+        generateSequence(if (forward) element.nextSibling else element.prevSibling) { if (forward) it.nextSibling else it.prevSibling }
+            .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment && it.textLength > 0 }
+
+    private fun isCompleteEntry(element: PsiElement?): Boolean =
+        (element is MamlValue || element is MamlKeyValue) && !PsiTreeUtil.hasErrorElements(element)
+
     private fun commaBetween(entry: PsiElement, next: PsiElement): PsiElement? =
         generateSequence(entry.nextSibling) { it.nextSibling }
             .takeWhile { it != next }
             .firstOrNull { it.elementType == MamlTypes.COMMA }
+
+    /** Whether the line break after [anchor], with the whitespace it replaces, lies inside [range]. */
+    private fun lineBreakFits(anchor: PsiElement, range: TextRange): Boolean {
+        val following = PsiTreeUtil.nextLeaf(anchor)
+        val end = if (following is PsiWhiteSpace) following.textRange.endOffset else anchor.textRange.endOffset
+        return range.startOffset <= anchor.textRange.endOffset && end <= range.endOffset
+    }
 
     private fun lineBreakAfter(anchor: PsiElement) {
         val following = PsiTreeUtil.nextLeaf(anchor)

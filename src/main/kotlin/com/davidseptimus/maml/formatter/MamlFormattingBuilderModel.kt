@@ -17,7 +17,8 @@ class MamlFormattingBuilderModel : FormattingModelBuilder {
             alignment = null,
             indent = Indent.getSmartIndent(Indent.Type.CONTINUATION),
             wrap = null,
-            spacingBuilder = spacingBuilder
+            spacingBuilder = spacingBuilder,
+            keepBlankLines = settings.getCommonSettings(MamlLanguage).KEEP_BLANK_LINES_IN_CODE,
         )
         return FormattingModelProvider.createFormattingModelForPsiFile(
             formattingContext.containingFile,

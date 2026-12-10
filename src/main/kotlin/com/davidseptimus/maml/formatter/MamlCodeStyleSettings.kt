@@ -28,7 +28,6 @@ class MamlCodeStyleSettings(container: CodeStyleSettings) :
     var KEEP_TRAILING_COMMA: Boolean = false
 
     @JvmField
-    @CommonCodeStyleSettings.WrapConstant
     var PROPERTY_ALIGNMENT: Int = PropertyAlignment.DO_NOT_ALIGN.id
 
     @JvmField
@@ -67,8 +66,8 @@ class MamlCodeStyleSettings(container: CodeStyleSettings) :
     }
 }
 
-enum class CommentHashSpaceOptions(val id: Int) {
-    ANY(0),
-    AT_LEAST_ONE(1),
-    EXACTLY_ONE(2)
+enum class CommentHashSpaceOptions(val id: Int, val key: String) {
+    ANY(0, "formatter.space_options.any"),
+    AT_LEAST_ONE(1, "formatter.space_options.at_least_one"),
+    EXACTLY_ONE(2, "formatter.space_options.exactly_one")
 }

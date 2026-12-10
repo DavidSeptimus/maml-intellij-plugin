@@ -1,0 +1,24 @@
+<html lang="en">
+<body>
+<p>Reports quoted keys that can be written without quotes.</p>
+
+<p>A key needs quotes only when it is not an identifier: when it contains a character other than a letter (A-Z, a-z),
+    a digit, <code>_</code> or <code>-</code>, or is a number such as <code>1.5</code>. A key with an escape sequence
+    keeps its quotes, so it stays spelled as written.</p>
+<!-- tooltip end -->
+
+<p><b>Example:</b></p>
+<pre>
+{
+  "name": "MAML"      # reported
+  "200": "OK"         # reported
+  "my key": "value"   # needs quotes
+  "1.5": "value"      # needs quotes
+}
+</pre>
+
+<p>The quick fix removes the quotes. The formatter does the same for every key with
+    <b>Settings | Editor | Code Style | MAML | Wrapping and Braces | Key quoting style</b> set to
+    <b>Remove quotes when safe</b>. Nothing is reported when that option is <b>Add quotes to all keys</b>.</p>
+</body>
+</html>
