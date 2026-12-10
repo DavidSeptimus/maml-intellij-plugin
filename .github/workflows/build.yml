@@ -204,6 +204,7 @@ jobs:
             | xargs -I '{}' gh api -X DELETE repos/{owner}/{repo}/releases/{}
 
       # Create a new release draft which is not publicly visible and requires manual acceptance
+      # The tag targets the commit this run verified, even if main moves before the draft is published
       - name: Create Release Draft
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -214,5 +215,6 @@ jobs:
           
           gh release create $VERSION \
             --draft \
+            --target ${{ github.sha }} \
             --title $VERSION \
             --notes-file $RELEASE_NOTE
