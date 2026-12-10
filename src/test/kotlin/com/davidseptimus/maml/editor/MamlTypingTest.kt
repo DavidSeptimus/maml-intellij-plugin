@@ -44,6 +44,33 @@ class MamlTypingTest : MamlCodeInsightTestCase() {
         myFixture.checkResult("{ a: \"x\"<caret> }")
     }
 
+    // The highlighter splits a string at its escapes (HL-1); the closing quote is still the string's.
+    fun testTypingClosingQuoteAfterAnEscapeSkipsOver() {
+        configure("{ a: \"x\\n<caret>\" }")
+        myFixture.type("\"")
+        myFixture.checkResult("{ a: \"x\\n\"<caret> }")
+    }
+
+    fun testTypingQuoteInsideAStringWithEscapesInsertsOne() {
+        configure("{ a: \"\\u{41}<caret>\\n\" }")
+        myFixture.type("\"")
+        myFixture.checkResult("{ a: \"\\u{41}\"<caret>\\n\" }")
+    }
+
+    // The string's opening quote is not a closing quote to skip over, though an escape follows it.
+    fun testTypingQuoteBeforeAStringThatStartsWithAnEscapeDoesNotSkipItsQuote() {
+        configure("{ a: <caret>\"\\nb\" }")
+        myFixture.type("\"")
+        myFixture.checkResult("{ a: \"<caret>\"\"\\nb\" }")
+    }
+
+    // A string with an escape later on the line is closed, so typing a quote does not add a second one.
+    fun testTypingQuoteBeforeALineWithAnEscapedStringInsertsOne() {
+        configure("{ a: <caret>/tmp\", b: \"x\\ny\" }")
+        myFixture.type("\"")
+        myFixture.checkResult("{ a: \"<caret>/tmp\", b: \"x\\ny\" }")
+    }
+
     fun testEnterBetweenBraces() {
         configure("{<caret>}")
         myFixture.type("\n")

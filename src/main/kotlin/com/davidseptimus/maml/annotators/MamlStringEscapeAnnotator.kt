@@ -2,6 +2,7 @@ package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.highlighting.MamlTokenAttributes
+import com.davidseptimus.maml.util.MamlStringUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
@@ -10,11 +11,11 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 
-// Valid escape sequences in MAML single-line strings
-private val VALID_ESCAPES = setOf('\\', '"', 'n', 'r', 't', 'u')
 
 /**
- * Annotator that validates escape sequences in MAML strings and highlights them.
+ * Reports invalid escape sequences in MAML strings, with a message that says what is wrong. The highlighting lexer
+ * ([com.davidseptimus.maml.highlighting.MamlHighlightingLexer]) colours escapes; an error keeps the invalid escape
+ * colour instead of the default error underline.
  * spec: https://maml.dev/spec/v0.1#string
  */
 class MamlStringEscapeAnnotator : Annotator, DumbAware {
@@ -37,59 +38,31 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             if (content[i] == '\\' && i + 1 < content.length) {
                 // Check if it's a valid escape
                 when (val nextChar = content[i + 1]) {
-                    !in VALID_ESCAPES -> {
-                        // Invalid escape sequence
+                    !in MamlStringUtil.ESCAPE_CHARS -> {
+                        // Invalid escape sequence: the backslash and the character after it, a whole one
+                        val length = 1 + Character.charCount(Character.codePointAt(content, i + 1))
                         val startOffset = element.textRange.startOffset + 1 + i // +1 for opening quote
-                        val endOffset = startOffset + 2 // backslash + next char
 
                         holder.newAnnotation(
                             HighlightSeverity.ERROR,
-                            MamlBundle.message("annotator.invalid.escape", "\\$nextChar")
+                            MamlBundle.message("annotator.invalid.escape", content.substring(i, i + length))
                         )
-                            .range(TextRange(startOffset, endOffset))
+                            .range(TextRange(startOffset, startOffset + length))
                             .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                             .create()
 
-                        i += 2 // Skip backslash and next char
+                        i += length
                     }
 
-                    'u' -> {
-                        // Validate and highlight unicode scalar escape sequence
-                        val escapeResult = validateUnicodeScalar(content, i, element.textRange.startOffset + 1, holder)
-                        if (escapeResult.isValid) {
-                            holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
-                                .range(TextRange(escapeResult.startOffset, escapeResult.endOffset))
-                                .textAttributes(MamlTokenAttributes.VALID_ESCAPE)
-                                .create()
-                        }
-                        i = escapeResult.nextIndex
-                    }
+                    'u' -> i = validateUnicodeScalar(content, i, element.textRange.startOffset + 1, holder)
 
-                    else -> {
-                        // Highlight compact escape sequence
-                        val startOffset = element.textRange.startOffset + 1 + i
-                        val endOffset = startOffset + 2
-
-                        holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
-                            .range(TextRange(startOffset, endOffset))
-                            .textAttributes(MamlTokenAttributes.VALID_ESCAPE)
-                            .create()
-
-                        i += 2
-                    }
+                    else -> i += 2
                 }
             } else {
                 i++
             }
         }
     }
-
-    private data class EscapeResult(
-        val isValid: Boolean,
-        val startOffset: Int,
-        val endOffset: Int,
-        val nextIndex: Int
-    )
 
     /**
      * Validates a unicode scalar escape sequence in the form \u{XXXXXX}
@@ -99,14 +72,14 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
      * @param index The current index pointing to the backslash
      * @param contentStartOffset The absolute offset of the string content start (after opening quote)
      * @param holder The annotation holder for reporting errors
-     * @return EscapeResult containing validation result and offsets
+     * @return the index after the escape
      */
     private fun validateUnicodeScalar(
         content: String,
         index: Int,
         contentStartOffset: Int,
         holder: AnnotationHolder
-    ): EscapeResult {
+    ): Int {
         val startOffset = contentStartOffset + index
 
         // Check for opening brace
@@ -120,17 +93,17 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, endOffset, index + 2)
+            return index + 2
         }
 
-        // Find closing brace, but stop at whitespace or quotes (these indicate the escape is malformed)
+        // Find closing brace, but stop at whitespace, a quote or the next escape (these indicate the escape is malformed)
         var closingBraceIndex = index + 3
         while (closingBraceIndex < content.length) {
             val ch = content[closingBraceIndex]
             if (ch == '}') {
                 break
             }
-            if (ch.isWhitespace() || ch == '"' || ch == '\'') {
+            if (ch.isWhitespace() || ch == '"' || ch == '\'' || ch == '\\') {
                 break
             }
             closingBraceIndex++
@@ -150,7 +123,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, errorEndOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, errorEndOffset, closingBraceIndex)
+            return closingBraceIndex
         }
 
         // Extract hex digits
@@ -167,7 +140,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, endOffset, closingBraceIndex + 1)
+            return closingBraceIndex + 1
         }
 
         if (hexDigits.length > 6) {
@@ -178,7 +151,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, endOffset, closingBraceIndex + 1)
+            return closingBraceIndex + 1
         }
 
         if (!hexDigits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
@@ -189,7 +162,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, endOffset, closingBraceIndex + 1)
+            return closingBraceIndex + 1
         }
 
         // Parse code point value
@@ -204,7 +177,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, endOffset, closingBraceIndex + 1)
+            return closingBraceIndex + 1
         }
 
         // Check for surrogate pair range (0xD800 to 0xDFFF) - invalid in Unicode scalars
@@ -216,10 +189,10 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
                 .create()
-            return EscapeResult(false, startOffset, endOffset, closingBraceIndex + 1)
+            return closingBraceIndex + 1
         }
 
         // Valid unicode scalar
-        return EscapeResult(true, startOffset, endOffset, closingBraceIndex + 1)
+        return closingBraceIndex + 1
     }
 }

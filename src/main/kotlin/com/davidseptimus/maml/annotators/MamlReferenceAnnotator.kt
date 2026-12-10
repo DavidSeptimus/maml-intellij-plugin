@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.annotators
 
+import com.davidseptimus.maml.highlighting.MamlHighlightingLexer
 import com.davidseptimus.maml.highlighting.MamlTokenAttributes
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.lang.psi.MamlRawStringLiteral
@@ -33,11 +34,11 @@ class MamlReferenceAnnotator : Annotator, DumbAware {
 
     private fun annotateValue(element: PsiElement, holder: AnnotationHolder) {
         val references = element.references
-        val contentRange = ElementManipulators.getValueTextRange(element).shiftRight(element.textRange.startOffset)
+        val pieces by lazy { MamlHighlightingLexer.outsideEscapes(element, ElementManipulators.getValueTextRange(element)) }
         when {
-            references.any { it is WebReference } -> highlightAsUrl(holder, contentRange)
+            references.any { it is WebReference } -> pieces.forEach { highlightAsUrl(holder, it) }
             references.filterIsInstance<FileReference>().lastOrNull()?.multiResolve(false)?.isNotEmpty() == true ->
-                highlightAsFilePath(holder, contentRange)
+                pieces.forEach { highlightAsFilePath(holder, it) }
         }
     }
 

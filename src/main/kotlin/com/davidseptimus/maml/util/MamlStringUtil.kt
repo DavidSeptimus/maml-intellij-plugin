@@ -5,6 +5,9 @@ package com.davidseptimus.maml.util
  */
 object MamlStringUtil {
 
+    /** The characters that may follow a backslash in a quoted string: `\"`, `\\`, `\n`, `\r`, `\t` and `\u{X}`. */
+    const val ESCAPE_CHARS = "\"\\nrtu"
+
     /**
      * Decodes the escape sequences (`\"`, `\\`, `\n`, `\r`, `\t`, `\u{X}`) in the content of a quoted string,
      * given without its surrounding quotes. Malformed escapes are kept as written.
@@ -122,7 +125,7 @@ object MamlStringUtil {
     }
 
     /** Returns the code point of a valid `\u{X}` escape starting at [start] and the index after it, or null. */
-    private fun unicodeEscapeAt(content: String, start: Int): Pair<Int, Int>? {
+    fun unicodeEscapeAt(content: CharSequence, start: Int): Pair<Int, Int>? {
         if (start + 2 >= content.length || content[start + 2] != '{') return null
         val close = content.indexOf('}', start + 3)
         if (close < 0) return null

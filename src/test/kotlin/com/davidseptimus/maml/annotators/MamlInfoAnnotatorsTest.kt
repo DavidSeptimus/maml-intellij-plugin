@@ -21,6 +21,13 @@ class MamlInfoAnnotatorsTest : MamlCodeInsightTestCase() {
         assertEquals(listOf("\"quoted\""), coloured(MamlTokenAttributes.QUOTED_KEY))
     }
 
+    // The highlighter colours escapes (HL-1), so the key and URL colours leave them uncovered.
+    fun testKeyAndUrlColoursLeaveEscapesUncovered() {
+        configure("{ \"a\\nb\\q\": \"https://example.org/\\u{41}x\" }")
+        assertEquals(listOf("\"a", "b", "\""), coloured(MamlTokenAttributes.QUOTED_KEY))
+        assertEquals(listOf("https://example.org/", "x"), coloured(MamlTokenAttributes.URL))
+    }
+
     fun testUrlsInValuesAndComments() {
         configure("# docs: https://example.com/maml\n{ site: \"https://example.org/x\", plain: \"text\" }")
         assertEquals(listOf("https://example.com/maml", "https://example.org/x"), coloured(MamlTokenAttributes.URL))
