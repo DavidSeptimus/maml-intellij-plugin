@@ -172,6 +172,8 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
             require(notErrorCases.isEmpty()) { "APPROVED_DIFFERENCES names cases that are not error cases in the corpus: $notErrorCases" }
             val inBoth = KNOWN_BROKEN.keys intersect APPROVED_DIFFERENCES.keys
             require(inBoth.isEmpty()) { "Cases in both KNOWN_BROKEN and APPROVED_DIFFERENCES: $inBoth" }
+            val sameAsUpstream = cases.filter { it.id in APPROVED_DIFFERENCES && APPROVED_DIFFERENCES.getValue(it.id).location == ConformanceCorpus.upstreamLocation(it) }
+            require(sameAsUpstream.isEmpty()) { "APPROVED_DIFFERENCES gives upstream's own position for: $sameAsUpstream" }
             return cases
         }
 

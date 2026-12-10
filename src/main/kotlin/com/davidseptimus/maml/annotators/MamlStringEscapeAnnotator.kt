@@ -162,7 +162,7 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
             val annotation = holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message(message, hexDigits))
                 .range(TextRange(startOffset, endOffset))
                 .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
-            if (lowercase) annotation.withFix(MamlUppercaseHexQuickFix(element, hexRange.shiftRight(contentStartOffset - element.textRange.startOffset)))
+            if (lowercase && MamlStringUtil.unicodeEscapeAt("\\u{${hexDigits.uppercase()}}", 0) != null) annotation.withFix(MamlUppercaseHexQuickFix(element, hexRange.shiftRight(contentStartOffset - element.textRange.startOffset)))
             annotation.create()
             return closingBraceIndex + 1
         }

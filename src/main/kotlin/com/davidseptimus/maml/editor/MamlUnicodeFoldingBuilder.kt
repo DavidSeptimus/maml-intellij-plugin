@@ -89,8 +89,8 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
     /**
      * A run of consecutive `\u{...}` escapes: where it ends, the characters of its valid escapes, and whether
-     * it is folded (it has a character worth showing). An escape with a closing brace but invalid digits stays
-     * in the run; one without a closing brace ends it.
+     * it is folded (it has a character worth showing). An invalid escape ends the run, so a fold never hides
+     * one.
      */
     private class EscapeRun(val end: Int, val text: String, val foldable: Boolean)
 
@@ -101,14 +101,10 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
             var renderable = false
             var i = start
             while (content.startsWith("\\u{", i)) {
-                val closingBraceIndex = content.indexOf('}', i + 3)
-                if (closingBraceIndex == -1) break
-                val codePoint = MamlStringUtil.unicodeEscapeAt(content, i)?.first
-                if (codePoint != null) {
-                    codePoints.add(codePoint)
-                    if (shouldFoldCodePoint(codePoint)) renderable = true
-                }
-                i = closingBraceIndex + 1
+                val (codePoint, end) = MamlStringUtil.unicodeEscapeAt(content, i) ?: break
+                codePoints.add(codePoint)
+                if (shouldFoldCodePoint(codePoint)) renderable = true
+                i = end
             }
             return EscapeRun(i, String(codePoints.toIntArray(), 0, codePoints.size), renderable)
         }

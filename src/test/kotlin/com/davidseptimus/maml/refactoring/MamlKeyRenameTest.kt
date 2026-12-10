@@ -69,6 +69,16 @@ class MamlKeyRenameTest : BasePlatformTestCase() {
         assertEquals("{ \"abc: 1 }", myFixture.editor.document.text)
     }
 
+    // The key has no decoded name, so a new name would turn the invalid escape into a literal backslash.
+    fun testKeyWithAnInvalidEscapeIsNotRenamed() {
+        myFixture.configureByText("test.maml", "{ \"a<caret>\\u{263a}\": 1 }")
+        val key = PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(myFixture.caretOffset), MamlKey::class.java)!!
+        assertThrows(IncorrectOperationException::class.java) {
+            WriteCommandAction.runWriteCommandAction(project) { key.setName("b\\u{263a}") }
+        }
+        assertEquals("{ \"a\\u{263a}\": 1 }", myFixture.editor.document.text)
+    }
+
     // An unterminated key with the same name is not a usage, so it does not block the rename.
     fun testRenameSkipsUnterminatedKeyWithTheSameName() {
         myFixture.configureByText("test.maml", "{\n  ab<caret>c: 1\n  \"abc\n}")

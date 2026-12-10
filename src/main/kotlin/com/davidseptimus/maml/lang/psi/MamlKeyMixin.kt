@@ -45,6 +45,10 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
         if (isUnterminated) {
             throw IncorrectOperationException(MamlBundle.message("refactoring.rename.unterminated.key"))
         }
+        // The decoded name keeps an invalid escape as written; writing it back would escape its backslash.
+        if (isQuoted && MamlStringUtil.quotedStringValue(keyNode.text) == null) {
+            throw IncorrectOperationException(MamlBundle.message("refactoring.rename.invalid.escape"))
+        }
 
         if (keyNode is LeafPsiElement) {
             // Keep the key's quoting style, but quote any name that cannot be written unquoted.

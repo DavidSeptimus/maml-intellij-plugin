@@ -316,6 +316,22 @@ class MamlUnicodeFoldingBuilderTest : BasePlatformTestCase() {
         assertEquals("Should have valid emojis only", listOf("❤", "😀"), placeholders)
     }
 
+    fun testInvalidEscapeEndsTheRunAndStaysVisible() {
+        val text = """{ text: "\u{1F600}\u{1f601}" }"""
+        configureFolding(text)
+        val region = myFixture.editor.foldingModel.allFoldRegions.single()
+        assertEquals("😀", region.placeholderText)
+        assertEquals("\\u{1F600}", text.substring(region.startOffset, region.endOffset))
+    }
+
+    fun testValidEscapeAfterAnInvalidOneFolds() {
+        val text = """{ text: "\u{GG}\u{1F600}" }"""
+        configureFolding(text)
+        val region = myFixture.editor.foldingModel.allFoldRegions.single()
+        assertEquals("😀", region.placeholderText)
+        assertEquals("\\u{1F600}", text.substring(region.startOffset, region.endOffset))
+    }
+
     // Multiline string tests (if MAML supports them)
 
     fun testUnicodeEscapeInMultilineString() {

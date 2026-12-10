@@ -136,6 +136,12 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkResult("""{ "\u{1F4A9}": 1 }""")
     }
 
+    // Uppercase, it is still a surrogate, so the fix would not fix it.
+    fun testNoUppercaseHexQuickFixWhenTheEscapeStaysInvalid() {
+        myFixture.configureByText("test.maml", """{ key: "\u{d<caret>800}" }""")
+        assertEmpty(myFixture.filterAvailableIntentions(FIX))
+    }
+
     fun testNoUppercaseHexQuickFixForOtherInvalidHex() {
         myFixture.configureByText("test.maml", """{ key: "\u{1<caret>g}" }""")
         assertEmpty(myFixture.filterAvailableIntentions(FIX))
