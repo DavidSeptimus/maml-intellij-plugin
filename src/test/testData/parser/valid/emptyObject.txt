@@ -1,5 +1,4 @@
 Maml file
-  MamlValueImpl(VALUE)
-    MamlObjectImpl(OBJECT)
-      PsiElement({)('{')
-      PsiElement(})('}')
+  MamlObjectImpl(OBJECT)
+    PsiElement({)('{')
+    PsiElement(})('}')

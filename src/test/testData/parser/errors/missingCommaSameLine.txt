@@ -1,13 +1,11 @@
 Maml file
-  MamlValueImpl(VALUE)
-    MamlArrayImpl(ARRAY)
-      PsiElement([)('[')
-      MamlItemsImpl(ITEMS)
-        MamlValueImpl(VALUE)
-          PsiElement(NUMBER)('1')
-        PsiErrorElement:',' or ']' expected, got '2'
-          <empty list>
-        PsiWhiteSpace(' ')
-        MamlValueImpl(VALUE)
-          PsiElement(NUMBER)('2')
-      PsiElement(])(']')
+  MamlArrayImpl(ARRAY)
+    PsiElement([)('[')
+    MamlNumberLiteralImpl(NUMBER_LITERAL)
+      PsiElement(NUMBER)('1')
+    PsiErrorElement:',' or ']' expected, got '2'
+      <empty list>
+    PsiWhiteSpace(' ')
+    MamlNumberLiteralImpl(NUMBER_LITERAL)
+      PsiElement(NUMBER)('2')
+    PsiElement(])(']')

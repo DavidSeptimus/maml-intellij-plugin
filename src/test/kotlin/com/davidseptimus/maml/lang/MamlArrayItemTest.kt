@@ -2,7 +2,7 @@ package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
-import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.util.PsiTreeUtil
@@ -17,8 +17,8 @@ class MamlArrayItemTest : BasePlatformTestCase() {
     fun testOnlyValuesInsideAnArrayAreItems() {
         val file = myFixture.configureByText("test.maml", "{ a: [1, { b: 2 }, [3]] }")
         val outer = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
-        for (child in outer.items!!.node.getChildren(null).map { it.psi }) {
-            assertEquals(child.text, child.node.elementType == MamlTypes.VALUE, MamlPsiUtil.isArrayItem(child))
+        for (child in outer.node.getChildren(null).map { it.psi }) {
+            assertEquals(child.text, child is MamlValue, MamlPsiUtil.isArrayItem(child))
         }
         assertFalse(MamlPsiUtil.isArrayItem(outer.parent))
     }

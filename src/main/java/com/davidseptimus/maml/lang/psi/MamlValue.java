@@ -7,13 +7,4 @@ import com.intellij.psi.PsiElement;
 
 public interface MamlValue extends MamlValueElement {
 
-  @Nullable
-  MamlArray getArray();
-
-  @Nullable
-  MamlInvalidValue getInvalidValue();
-
-  @Nullable
-  MamlObject getObject();
-
 }

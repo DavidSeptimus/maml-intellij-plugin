@@ -25,10 +25,14 @@ object MamlPsiUtil {
     fun hasColon(keyValue: MamlKeyValue): Boolean = keyValue.node.findChildByType(MamlTypes.COLON) != null
 
     /**
-     * The properties of [members]: its key values that have a colon. Features that work with property names
+     * The properties of [obj]: its key values that have a colon. Features that work with property names
      * skip a key without its colon, as they skipped the incomplete key value it replaces.
      */
-    fun properties(members: MamlMembers?): List<MamlKeyValue> = members?.keyValueList.orEmpty().filter(::hasColon)
+    fun properties(obj: MamlObject?): List<MamlKeyValue> = obj?.keyValueList.orEmpty().filter(::hasColon)
+
+    /** Whether [value] is a raw string with no closing quotes, rather than a quoted string with no closing quote. */
+    fun isUnterminatedRawString(value: MamlInvalidValue): Boolean =
+        value.node.firstChildNode.elementType == MamlTypes.UNTERMINATED_MULTILINE_STRING
 
     fun isPropertyValue(element: PsiElement): Boolean {
         val parent = element.parent
@@ -36,7 +40,7 @@ object MamlPsiUtil {
     }
 
     fun isArrayItem(element: PsiElement): Boolean =
-        element is MamlValue && element.parent is MamlItems
+        element is MamlValue && element.parent is MamlArray
 
     /**
      * The decoded names of the keys from the root down to [key], [key] included, with every array index
@@ -50,7 +54,7 @@ object MamlPsiUtil {
             val parent = current.parent ?: break
             when {
                 current is MamlKeyValue -> steps.add(current.key.name)
-                current is MamlValue && parent is MamlItems -> steps.add(null)
+                current is MamlValue && parent is MamlArray -> steps.add(null)
                 current is MamlValue && parent is PsiErrorElement -> return null
             }
             current = parent
@@ -69,13 +73,42 @@ object MamlPsiUtil {
             .filter { it != key && it.name == key.name && structuralPath(it) == path }
     }
 
-    fun container(element: PsiElement?): PsiElement? =
-        PsiTreeUtil.getParentOfType(element, MamlArray::class.java, MamlObject::class.java)
+    fun container(element: PsiElement?): MamlContainer? = PsiTreeUtil.getParentOfType(element, MamlContainer::class.java)
 
-    /** Replaces [element] with a token of [type] spelled [text], leaving the whitespace around it alone. */
-    fun replaceWithToken(element: PsiElement, type: IElementType, text: String) {
-        replaceVerbatim(element, ASTFactory.leaf(type, text))
+    /**
+     * Replaces [element] with a token of [type] spelled [text], leaving the whitespace around it alone. When
+     * [element] is a literal or its token, the literal's type follows the new token (a string becomes a raw
+     * string). Returns the replacement: the literal, or the token where [element] is no literal.
+     */
+    fun replaceWithToken(element: PsiElement, type: IElementType, text: String): PsiElement {
+        val leaf = ASTFactory.leaf(type, text)
+        val literal = (element as? MamlValue ?: element.parent as? MamlValue)?.takeUnless { it is MamlContainer }
+        val literalType = VALUE_TYPES[type]
+        if (literal == null || literalType == null) {
+            replaceVerbatim(element, leaf)
+            return leaf.psi
+        }
+        if (literal.node.elementType == literalType) {
+            replaceVerbatim(literal.firstChild, leaf)
+            return literal
+        }
+        val replacement = ASTFactory.composite(literalType).apply { rawAddChildren(leaf) }
+        replaceVerbatim(literal, replacement)
+        return replacement.psi
     }
+
+    /** The value type that holds each token a value can be. */
+    private val VALUE_TYPES = mapOf(
+        MamlTypes.STRING to MamlTypes.STRING_LITERAL,
+        MamlTypes.MULTILINE_STRING to MamlTypes.RAW_STRING_LITERAL,
+        MamlTypes.NUMBER to MamlTypes.NUMBER_LITERAL,
+        MamlTypes.TRUE to MamlTypes.BOOLEAN_LITERAL,
+        MamlTypes.FALSE to MamlTypes.BOOLEAN_LITERAL,
+        MamlTypes.NULL to MamlTypes.NULL_LITERAL,
+        MamlTypes.IDENTIFIER to MamlTypes.IDENTIFIER_LITERAL,
+        MamlTypes.UNTERMINATED_STRING to MamlTypes.INVALID_VALUE,
+        MamlTypes.UNTERMINATED_MULTILINE_STRING to MamlTypes.INVALID_VALUE,
+    )
 
     /** Inserts a token of [type] spelled [text] right after [anchor], leaving the whitespace around it alone. */
     fun insertTokenAfter(anchor: PsiElement, type: IElementType, text: String) {

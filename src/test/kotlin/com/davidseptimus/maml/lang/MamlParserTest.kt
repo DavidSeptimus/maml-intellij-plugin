@@ -46,7 +46,7 @@ class MamlParserTest : MamlParsingTestCase() {
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
         assertNotNull("Expected an object", obj)
-        assertNull("Expected no members", obj?.members)
+        assertEmpty(obj!!.keyValueList)
     }
 
     fun testObjectWithSingleProperty() {
@@ -56,10 +56,7 @@ class MamlParserTest : MamlParsingTestCase() {
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
         assertNotNull("Expected an object", obj)
 
-        val members = obj?.members
-        assertNotNull("Expected members", members)
-
-        val keyValues = PsiTreeUtil.findChildrenOfType(members, MamlKeyValue::class.java)
+        val keyValues = PsiTreeUtil.findChildrenOfType(obj, MamlKeyValue::class.java)
         assertEquals("Expected 1 key-value pair", 1, keyValues.size)
     }
 
@@ -68,8 +65,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNoErrors(file)
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        val members = obj?.members
-        val keyValues = PsiTreeUtil.findChildrenOfType(members, MamlKeyValue::class.java)
+        val keyValues = PsiTreeUtil.findChildrenOfType(obj, MamlKeyValue::class.java)
         assertEquals("Expected 3 key-value pairs", 3, keyValues.size)
     }
 
@@ -94,8 +90,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNoErrors(file)
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        val members = obj?.members
-        val keyValues = PsiTreeUtil.findChildrenOfType(members, MamlKeyValue::class.java)
+        val keyValues = PsiTreeUtil.findChildrenOfType(obj, MamlKeyValue::class.java)
         assertEquals("Expected 2 key-value pairs", 2, keyValues.size)
     }
 
@@ -104,8 +99,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNoErrors(file)
 
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
-        val members = obj?.members
-        val keyValues = PsiTreeUtil.findChildrenOfType(members, MamlKeyValue::class.java)
+        val keyValues = PsiTreeUtil.findChildrenOfType(obj, MamlKeyValue::class.java)
         assertEquals("Expected 3 key-value pairs", 3, keyValues.size)
     }
 
@@ -133,7 +127,7 @@ class MamlParserTest : MamlParsingTestCase() {
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
         assertNotNull("Expected an array", array)
-        assertNull("Expected no items", array?.items)
+        assertEmpty(array!!.valueList)
     }
 
     fun testArrayWithSingleElement() {
@@ -143,10 +137,7 @@ class MamlParserTest : MamlParsingTestCase() {
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
         assertNotNull("Expected an array", array)
 
-        val items = array?.items
-        assertNotNull("Expected items", items)
-
-        val values = PsiTreeUtil.findChildrenOfType(items, MamlValue::class.java)
+        val values = PsiTreeUtil.findChildrenOfType(array, MamlValue::class.java)
         assertEquals("Expected 1 value", 1, values.size)
     }
 
@@ -155,8 +146,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNoErrors(file)
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
-        val items = array?.items
-        val values = PsiTreeUtil.findChildrenOfType(items, MamlValue::class.java)
+        val values = PsiTreeUtil.findChildrenOfType(array, MamlValue::class.java)
         assertEquals("Expected 3 values", 3, values.size)
     }
 
@@ -181,8 +171,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNoErrors(file)
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
-        val items = array?.items
-        val values = PsiTreeUtil.findChildrenOfType(items, MamlValue::class.java)
+        val values = PsiTreeUtil.findChildrenOfType(array, MamlValue::class.java)
         assertEquals("Expected 3 values", 3, values.size)
     }
 
@@ -191,8 +180,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertNoErrors(file)
 
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
-        val items = array?.items
-        val values = PsiTreeUtil.findChildrenOfType(items, MamlValue::class.java)
+        val values = PsiTreeUtil.findChildrenOfType(array, MamlValue::class.java)
         assertEquals("Expected 5 values", 5, values.size)
     }
 
@@ -451,7 +439,7 @@ class MamlParserTest : MamlParsingTestCase() {
         assertEquals(listOf("tags"), keysWithoutColon(file))
         val keyValue = PsiTreeUtil.findChildOfType(file, MamlKeyValue::class.java)!!
         assertEquals("[1, 2]", keyValue.value?.text)
-        assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlItems::class.java)!!.valueList.size)
+        assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!.valueList.size)
         assertEquals(listOf("':' expected, got '['"), errorsIn(file).map { it.errorDescription })
     }
 
@@ -465,11 +453,11 @@ class MamlParserTest : MamlParsingTestCase() {
     fun testStrayContainerInObjectIsParsedWhole() {
         val file = parse("[ { a: 1 \$ [1, 2] b: 2 } ]")
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)!!
-        assertEquals(listOf("a", "b"), MamlPsiUtil.properties(obj.members).map { it.key.text })
-        assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlItems::class.java)!!.valueList.size)
+        assertEquals(listOf("a", "b"), MamlPsiUtil.properties(obj).map { it.key.text })
+        assertEquals(1, PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!.valueList.size)
         val stray = parse("{ a: 1 {b: 2} c: 3 }")
         val outer = PsiTreeUtil.findChildOfType(stray, MamlObject::class.java)!!
-        assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer.members).map { it.key.text })
+        assertEquals(listOf("a", "c"), MamlPsiUtil.properties(outer).map { it.key.text })
     }
 
     // A ']' in an object inside an array is read as closing the array: the object is left unclosed and the
@@ -485,7 +473,7 @@ class MamlParserTest : MamlParsingTestCase() {
     fun testBracketClosesEnclosingArray() {
         val closing = parse("{ list: [ { a: 1 ], b: 2 }")
         val outer = PsiTreeUtil.findChildOfType(closing, MamlObject::class.java)!!
-        assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer.members).map { it.key.text })
+        assertEquals(listOf("list", "b"), MamlPsiUtil.properties(outer).map { it.key.text })
     }
 
     fun testWordsOfAnUnquotedUrlAreNotKeys() {
@@ -519,7 +507,7 @@ class MamlParserTest : MamlParsingTestCase() {
         val file = parse("[1, :, 3]")
         assertHasErrors(file)
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!
-        assertEquals(listOf("1", "3"), array.items!!.valueList.map { it.text })
+        assertEquals(listOf("1", "3"), array.valueList.map { it.text })
     }
 
     // Invalid Value Tests (new parser feature)
@@ -530,8 +518,8 @@ class MamlParserTest : MamlParsingTestCase() {
         val obj = PsiTreeUtil.findChildOfType(file, MamlObject::class.java)
         assertNotNull("Expected an object", obj)
 
-        val invalidValue = PsiTreeUtil.findChildOfType(file, MamlInvalidValue::class.java)
-        assertNotNull("Expected an invalid value for partial keyword 'fa'", invalidValue)
+        val invalidValue = PsiTreeUtil.findChildOfType(file, MamlIdentifierLiteral::class.java)
+        assertNotNull("Expected an identifier for partial keyword 'fa'", invalidValue)
     }
 
     fun testUnterminatedStringValue() {
@@ -550,8 +538,8 @@ class MamlParserTest : MamlParsingTestCase() {
         val array = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)
         assertNotNull("Expected an array", array)
 
-        val invalidValue = PsiTreeUtil.findChildOfType(file, MamlInvalidValue::class.java)
-        assertNotNull("Expected an invalid value for identifier in value position", invalidValue)
+        val invalidValue = PsiTreeUtil.findChildOfType(file, MamlIdentifierLiteral::class.java)
+        assertNotNull("Expected an identifier in value position", invalidValue)
     }
 
     // A key without a colon is a key value with an error where the colon belongs (PAR-5).

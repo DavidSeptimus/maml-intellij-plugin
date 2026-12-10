@@ -3,7 +3,7 @@ package com.davidseptimus.maml.intentions
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
-import com.davidseptimus.maml.lang.psi.MamlValue
+import com.davidseptimus.maml.lang.psi.MamlRawStringLiteral
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.modcommand.ActionContext
 import com.intellij.modcommand.ModPsiUpdater
@@ -11,7 +11,6 @@ import com.intellij.modcommand.Presentation
 import com.intellij.modcommand.PsiUpdateModCommandAction
 import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElement
-import com.intellij.psi.util.elementType
 
 /**
  * Converts a raw string value to a quoted string with the same value. Not offered on a raw string that is
@@ -34,7 +33,7 @@ class ConvertToSingleLineStringIntention : PsiUpdateModCommandAction<PsiElement>
     }
 
     private fun value(element: PsiElement): String? {
-        if (element.elementType != MamlTypes.MULTILINE_STRING || element.parent !is MamlValue) return null
+        if (element.parent !is MamlRawStringLiteral) return null
         return MamlStringUtil.rawStringValue(element.text)
     }
 }

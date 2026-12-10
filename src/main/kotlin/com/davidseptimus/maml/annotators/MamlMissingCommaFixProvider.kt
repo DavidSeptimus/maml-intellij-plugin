@@ -1,8 +1,7 @@
 package com.davidseptimus.maml.annotators
 
-import com.davidseptimus.maml.lang.psi.MamlItems
+import com.davidseptimus.maml.lang.psi.MamlContainer
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
-import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInsight.daemon.impl.analysis.ErrorQuickFixProvider
@@ -20,7 +19,7 @@ class MamlMissingCommaFixProvider : ErrorQuickFixProvider {
     override fun registerErrorQuickFix(errorElement: PsiErrorElement, builder: HighlightInfo.Builder) {
         if (errorElement.textLength != 0) return
         val container = errorElement.parent
-        if (container !is MamlMembers && container !is MamlItems) return
+        if (container !is MamlContainer) return
 
         val previous = errorElement.prevSibling.skipWhitespace { it.prevSibling } ?: return
         val next = errorElement.nextSibling.skipWhitespace { it.nextSibling } ?: return
@@ -28,7 +27,7 @@ class MamlMissingCommaFixProvider : ErrorQuickFixProvider {
 
         val gap = TextRange(previous.textRange.endOffset, next.textRange.startOffset)
         builder.registerFix(MamlInsertMissingCommaQuickFix(previous).asIntention(), null, null, gap, null)
-        builder.registerFix(MamlBreakItemsOntoLinesQuickFix(container.parent).asIntention(), null, null, gap, null)
+        builder.registerFix(MamlBreakItemsOntoLinesQuickFix(container).asIntention(), null, null, gap, null)
     }
 
     private fun isEntry(element: PsiElement) = element is MamlKeyValue || element is MamlValue

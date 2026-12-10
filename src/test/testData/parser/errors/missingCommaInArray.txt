@@ -1,27 +1,23 @@
 Maml file
-  MamlValueImpl(VALUE)
+  MamlArrayImpl(ARRAY)
+    PsiElement([)('[')
+    MamlNumberLiteralImpl(NUMBER_LITERAL)
+      PsiElement(NUMBER)('1')
+    PsiErrorElement:',' or ']' expected, got '['
+      <empty list>
+    PsiWhiteSpace(' ')
     MamlArrayImpl(ARRAY)
       PsiElement([)('[')
-      MamlItemsImpl(ITEMS)
-        MamlValueImpl(VALUE)
-          PsiElement(NUMBER)('1')
-        PsiErrorElement:',' or ']' expected, got '['
-          <empty list>
-        PsiWhiteSpace(' ')
-        MamlValueImpl(VALUE)
-          MamlArrayImpl(ARRAY)
-            PsiElement([)('[')
-            MamlItemsImpl(ITEMS)
-              MamlValueImpl(VALUE)
-                PsiElement(NUMBER)('2')
-              PsiElement(,)(',')
-              PsiWhiteSpace(' ')
-              MamlValueImpl(VALUE)
-                PsiElement(NUMBER)('3')
-            PsiElement(])(']')
-        PsiErrorElement:',' or ']' expected, got '4'
-          <empty list>
-        PsiWhiteSpace(' ')
-        MamlValueImpl(VALUE)
-          PsiElement(NUMBER)('4')
+      MamlNumberLiteralImpl(NUMBER_LITERAL)
+        PsiElement(NUMBER)('2')
+      PsiElement(,)(',')
+      PsiWhiteSpace(' ')
+      MamlNumberLiteralImpl(NUMBER_LITERAL)
+        PsiElement(NUMBER)('3')
       PsiElement(])(']')
+    PsiErrorElement:',' or ']' expected, got '4'
+      <empty list>
+    PsiWhiteSpace(' ')
+    MamlNumberLiteralImpl(NUMBER_LITERAL)
+      PsiElement(NUMBER)('4')
+    PsiElement(])(']')

@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.references
 
-import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlRawStringLiteral
+import com.davidseptimus.maml.lang.psi.MamlStringLiteral
 import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.codeInsight.completion.CompletionUtilCore
 import com.intellij.openapi.paths.GlobalPathReferenceProvider
@@ -16,7 +17,6 @@ import com.intellij.psi.PsiReferenceProvider
 import com.intellij.psi.PsiReferenceRegistrar
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReferenceSet
-import com.intellij.psi.util.elementType
 import com.intellij.util.ProcessingContext
 
 /**
@@ -36,8 +36,7 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
 
     private object StringReferenceProvider : PsiReferenceProvider() {
         override fun getReferencesByElement(element: PsiElement, context: ProcessingContext): Array<PsiReference> {
-            val type = element.firstChild.elementType
-            if (type != MamlTypes.STRING && type != MamlTypes.MULTILINE_STRING || element.textLength > MAX_LENGTH) {
+            if (element !is MamlStringLiteral && element !is MamlRawStringLiteral || element.textLength > MAX_LENGTH) {
                 return PsiReference.EMPTY_ARRAY
             }
             val range = ElementManipulators.getValueTextRange(element)

@@ -5,9 +5,9 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface MamlArray extends PsiElement {
+public interface MamlArray extends MamlContainer {
 
-  @Nullable
-  MamlItems getItems();
+  @NotNull
+  List<MamlValue> getValueList();
 
 }

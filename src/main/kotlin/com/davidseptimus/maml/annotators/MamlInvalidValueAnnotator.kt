@@ -1,8 +1,10 @@
 package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.MamlBundle
+import com.davidseptimus.maml.lang.psi.MamlIdentifierLiteral
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
@@ -30,13 +32,9 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
                 .create()
             return
         }
-        if (element !is MamlInvalidValue) return
-
-        val child = element.firstChild ?: return
-
-        when (child.node.elementType) {
-            MamlTypes.IDENTIFIER -> {
-                val text = child.text
+        when {
+            element is MamlIdentifierLiteral -> {
+                val text = element.text
                 val keyword = KEYWORDS.firstOrNull { it.startsWith(text, ignoreCase = true) }
                 val message = if (keyword != null) {
                     MamlBundle.message("annotator.invalid.value.identifier", text, keyword)
@@ -50,17 +48,17 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
                     .create()
             }
 
-            MamlTypes.UNTERMINATED_STRING -> {
-                holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.string"))
-                    .range(element.textRange)
-                    .create()
-            }
-
             // The token runs to the end of the file, so mark only the opening quotes.
-            MamlTypes.UNTERMINATED_MULTILINE_STRING -> {
+            element is MamlInvalidValue && MamlPsiUtil.isUnterminatedRawString(element) -> {
                 val start = element.textRange.startOffset
                 holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.raw.string"))
                     .range(TextRange(start, start + RAW_STRING_QUOTE.length))
+                    .create()
+            }
+
+            element is MamlInvalidValue -> {
+                holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.string"))
+                    .range(element.textRange)
                     .create()
             }
         }

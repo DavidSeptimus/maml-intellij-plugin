@@ -21,7 +21,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
 
   public void parseLight(IElementType t, PsiBuilder b) {
     boolean r;
-    b = adapt_builder_(t, b, this, null);
+    b = adapt_builder_(t, b, this, EXTENDS_SETS_);
     Marker m = enter_section_(b, 0, _COLLAPSE_, null);
     r = parse_root_(t, b);
     exit_section_(b, 0, m, t, r, true, TRUE_CONDITION);
@@ -34,6 +34,12 @@ public class MamlParser implements PsiParser, LightPsiParser {
   static boolean parse_root_(IElementType t, PsiBuilder b, int l) {
     return mamlFile(b, l + 1);
   }
+
+  public static final TokenSet[] EXTENDS_SETS_ = new TokenSet[] {
+    create_token_set_(ARRAY, BOOLEAN_LITERAL, IDENTIFIER_LITERAL, INVALID_VALUE,
+      LITERAL, NULL_LITERAL, NUMBER_LITERAL, OBJECT,
+      RAW_STRING_LITERAL, STRING_LITERAL, VALUE),
+  };
 
   /* ********************************************************** */
   // LBRACKET <<enterArray>> items? <<exitArray>> RBRACKET
@@ -84,13 +90,38 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
+  // TRUE | FALSE
+  public static boolean boolean_literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "boolean_literal")) return false;
+    if (!nextTokenIs(b, "<boolean literal>", FALSE, TRUE)) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _NONE_, BOOLEAN_LITERAL, "<boolean literal>");
+    r = consumeToken(b, TRUE);
+    if (!r) r = consumeToken(b, FALSE);
+    exit_section_(b, l, m, r, false, null);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // IDENTIFIER
+  public static boolean identifier_literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "identifier_literal")) return false;
+    if (!nextTokenIs(b, IDENTIFIER)) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, IDENTIFIER);
+    exit_section_(b, m, IDENTIFIER_LITERAL, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
   public static boolean invalid_value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "invalid_value")) return false;
+    if (!nextTokenIs(b, "<invalid value>", UNTERMINATED_MULTILINE_STRING, UNTERMINATED_STRING)) return false;
     boolean r;
     Marker m = enter_section_(b, l, _NONE_, INVALID_VALUE, "<invalid value>");
-    r = consumeToken(b, IDENTIFIER);
-    if (!r) r = consumeToken(b, UNTERMINATED_STRING);
+    r = consumeToken(b, UNTERMINATED_STRING);
     if (!r) r = consumeToken(b, UNTERMINATED_MULTILINE_STRING);
     exit_section_(b, l, m, r, false, null);
     return r;
@@ -187,17 +218,17 @@ public class MamlParser implements PsiParser, LightPsiParser {
 
   /* ********************************************************** */
   // item+
-  public static boolean items(PsiBuilder b, int l) {
+  static boolean items(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "items")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, ITEMS, "<items>");
+    Marker m = enter_section_(b);
     r = item(b, l + 1);
     while (r) {
       int c = current_position_(b);
       if (!item(b, l + 1)) break;
       if (!empty_element_parsed_guard_(b, "items", c)) break;
     }
-    exit_section_(b, l, m, r, false, null);
+    exit_section_(b, m, null, r);
     return r;
   }
 
@@ -241,6 +272,22 @@ public class MamlParser implements PsiParser, LightPsiParser {
     r = valueMayFollow(b, l + 1);
     r = r && value(b, l + 1);
     exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // string_literal | raw_string_literal | number_literal | boolean_literal | null_literal | identifier_literal
+  public static boolean literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "literal")) return false;
+    boolean r;
+    Marker m = enter_section_(b, l, _COLLAPSE_, LITERAL, "<literal>");
+    r = string_literal(b, l + 1);
+    if (!r) r = raw_string_literal(b, l + 1);
+    if (!r) r = number_literal(b, l + 1);
+    if (!r) r = boolean_literal(b, l + 1);
+    if (!r) r = null_literal(b, l + 1);
+    if (!r) r = identifier_literal(b, l + 1);
+    exit_section_(b, l, m, r, false, null);
     return r;
   }
 
@@ -406,17 +453,41 @@ public class MamlParser implements PsiParser, LightPsiParser {
 
   /* ********************************************************** */
   // member+
-  public static boolean members(PsiBuilder b, int l) {
+  static boolean members(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "members")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, MEMBERS, "<members>");
+    Marker m = enter_section_(b);
     r = member(b, l + 1);
     while (r) {
       int c = current_position_(b);
       if (!member(b, l + 1)) break;
       if (!empty_element_parsed_guard_(b, "members", c)) break;
     }
-    exit_section_(b, l, m, r, false, null);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // NULL
+  public static boolean null_literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "null_literal")) return false;
+    if (!nextTokenIs(b, NULL)) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, NULL);
+    exit_section_(b, m, NULL_LITERAL, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // NUMBER
+  public static boolean number_literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "number_literal")) return false;
+    if (!nextTokenIs(b, NUMBER)) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, NUMBER);
+    exit_section_(b, m, NUMBER_LITERAL, r);
     return r;
   }
 
@@ -469,6 +540,18 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // MULTILINE_STRING
+  public static boolean raw_string_literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "raw_string_literal")) return false;
+    if (!nextTokenIs(b, MULTILINE_STRING)) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, MULTILINE_STRING);
+    exit_section_(b, m, RAW_STRING_LITERAL, r);
+    return r;
+  }
+
+  /* ********************************************************** */
   // STRING | IDENTIFIER | UNTERMINATED_STRING
   static boolean string_key_start(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "string_key_start")) return false;
@@ -480,19 +563,26 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // object | array | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | invalid_value
+  // STRING
+  public static boolean string_literal(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "string_literal")) return false;
+    if (!nextTokenIs(b, STRING)) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = consumeToken(b, STRING);
+    exit_section_(b, m, STRING_LITERAL, r);
+    return r;
+  }
+
+  /* ********************************************************** */
+  // object | array | literal | invalid_value
   public static boolean value(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "value")) return false;
     boolean r;
-    Marker m = enter_section_(b, l, _NONE_, VALUE, "<value>");
+    Marker m = enter_section_(b, l, _COLLAPSE_, VALUE, "<value>");
     r = object(b, l + 1);
     if (!r) r = array(b, l + 1);
-    if (!r) r = consumeToken(b, STRING);
-    if (!r) r = consumeToken(b, MULTILINE_STRING);
-    if (!r) r = consumeToken(b, NUMBER);
-    if (!r) r = consumeToken(b, TRUE);
-    if (!r) r = consumeToken(b, FALSE);
-    if (!r) r = consumeToken(b, NULL);
+    if (!r) r = literal(b, l + 1);
     if (!r) r = invalid_value(b, l + 1);
     exit_section_(b, l, m, r, false, null);
     return r;

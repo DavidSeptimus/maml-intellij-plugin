@@ -13,6 +13,7 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.siblings
+import com.intellij.psi.tree.TokenSet
 import com.intellij.util.IncorrectOperationException
 import com.jetbrains.jsonSchema.extension.JsonLikeSyntaxAdapter
 
@@ -20,10 +21,8 @@ import com.jetbrains.jsonSchema.extension.JsonLikeSyntaxAdapter
  * Edits MAML for the platform's schema quick fixes (add missing properties, remove a prohibited
  * property, fix a property name typo, replace a value with an allowed one).
  *
- * Pairs live in a `members` list and values in an `items` list, so insertion and removal work on
- * those lists rather than on the object or array itself. Separators follow the neighbouring
- * element: a comma when it shares a line with the previous one, and a newline (plus a comma if the
- * list already uses them) when it starts its own line.
+ * Separators follow the neighbouring element: a comma when it shares a line with the previous one,
+ * and a newline (plus a comma if the object or array already uses them) when it starts its own line.
  */
 object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
 
@@ -53,27 +52,27 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         MamlElementFactory.createFile(project, "[]").firstChild
 
     override fun addArrayItem(array: PsiElement, itemValue: String): PsiElement {
-        val target = (array as? MamlValue)?.array ?: array as? MamlArray
-            ?: throw IllegalArgumentException("Cannot add an item to a non-array element")
-        val newItems = arrayItems(array.project, "[${mamlValueText(itemValue)}]") ?: arrayItems(array.project, "[null]")!!
-        val items = target.items ?: return (target.addAfter(newItems, target.firstChild) as MamlItems).valueList.single()
-        return appendToList(items, items.valueList.last(), newItems.valueList.single())
+        val target = array as? MamlArray ?: throw IllegalArgumentException("Cannot add an item to a non-array element")
+        val newItem = arrayItem(array.project, "[${mamlValueText(itemValue)}]") ?: arrayItem(array.project, "[null]")!!
+        val last = target.valueList.lastOrNull() ?: return target.addAfter(newItem, target.firstChild)
+        return appendToList(target, last, newItem)
     }
 
-    private fun arrayItems(project: Project, text: String): MamlItems? {
-        val items = (MamlElementFactory.createFile(project, text).firstChild as? MamlValue)?.array?.items ?: return null
-        return items.takeIf { it.valueList.size == 1 && !hasErrors(it) }
+    /** The only item of the array [text], or null when it does not parse as one. */
+    private fun arrayItem(project: Project, text: String): MamlValue? {
+        val item = (MamlElementFactory.createFile(project, text).firstChild as? MamlArray)?.valueList?.singleOrNull() ?: return null
+        return item.takeIf { !hasErrors(it) }
     }
 
     override fun removeArrayItem(item: PsiElement) {
-        val value = PsiTreeUtil.getParentOfType(item, MamlValue::class.java, false)?.takeIf { it.parent is MamlItems }
+        val value = PsiTreeUtil.getParentOfType(item, MamlValue::class.java, false)?.takeIf { it.parent is MamlArray }
             ?: throw IllegalArgumentException("Cannot remove an item from a non-array element")
         removeFromList(value)
     }
 
     override fun ensureComma(self: PsiElement?, newElement: PsiElement?) {
         if (self !is MamlKeyValue || newElement !is MamlKeyValue) return
-        if (PsiTreeUtil.skipWhitespacesAndCommentsForward(self).isComma()) return
+        if (nextInList(self).isComma()) return
         if (startsLine(newElement) && !usesCommas(self.parent)) return
         self.parent.addAfter(createComma(self.project), self)
     }
@@ -95,19 +94,15 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
      */
     override fun addProperty(contextForInsertion: PsiElement, newProperty: PsiElement): PsiElement {
         if (contextForInsertion is MamlKeyValue) {
-            val members = contextForInsertion.parent
-            val added = members.addBefore(newProperty, contextForInsertion)
-            insertSeparator(members, added)
+            val obj = contextForInsertion.parent
+            val added = obj.addBefore(newProperty, contextForInsertion)
+            insertSeparator(obj, added)
             return added
         }
 
         val obj = objectOf(contextForInsertion) ?: throw IllegalArgumentException("Cannot add a property to $contextForInsertion")
-        val members = obj.members
-        if (members == null) {
-            val added = obj.addAfter(newProperty.parent, obj.firstChild) as MamlMembers
-            return added.keyValueList.single()
-        }
-        return appendToList(members, members.keyValueList.last(), newProperty)
+        val last = obj.keyValueList.lastOrNull() ?: return obj.addAfter(newProperty, obj.firstChild)
+        return appendToList(obj, last, newProperty)
     }
 
     /** Deletes [property] together with one adjacent comma and the whitespace that kept it apart. */
@@ -121,9 +116,9 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
      */
     private fun objectOf(element: PsiElement): MamlObject? = when (element) {
         is MamlObject -> element
-        is MamlValue -> element.`object`
+        is MamlValue -> null
         else -> PsiTreeUtil.getParentOfType(element, MamlObject::class.java)
-            ?: PsiTreeUtil.getChildOfType(element.containingFile, MamlValue::class.java)?.`object`
+            ?: PsiTreeUtil.getChildOfType(element.containingFile, MamlObject::class.java)
     }
 
     /**
@@ -133,8 +128,8 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
      */
     private fun removeFromList(element: PsiElement) {
         val list = element.parent
-        val next = PsiTreeUtil.skipWhitespacesAndCommentsForward(element)
-        val prev = PsiTreeUtil.skipWhitespacesAndCommentsBackward(element)
+        val next = nextInList(element)
+        val prev = prevInList(element)
         val before = whitespaceBefore(element)
         when {
             next.isComma() -> {
@@ -155,9 +150,8 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
                 element.delete()
             }
             else -> {
-                val container = list.parent
-                list.delete()
-                deleteWhitespaceIn(container)
+                element.delete()
+                deleteWhitespaceIn(list)
             }
         }
     }
@@ -177,36 +171,34 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
         whitespace.isNotEmpty() && PsiTreeUtil.prevLeaf(whitespace.first()) is PsiComment
 
     /**
-     * Adds [newElement] after [last], the last element of [list]. A line comment after [last] stays
-     * with it: the new element goes on the next line, after the comment.
+     * Adds [newElement] after [last], the last element of [list], an object or array. A line comment
+     * after [last] stays with it: the new element goes on the next line, after the comment.
      */
     private fun appendToList(list: PsiElement, last: PsiElement, newElement: PsiElement): PsiElement {
-        // A comment after the last element is either in the list or right after it.
-        val comment = if (startsLine(last)) sameLineCommentAfter(last)?.takeIf { it.parent == list || it.parent == list.parent } else null
+        val comment = if (startsLine(last)) sameLineCommentAfter(last)?.takeIf { it.parent == list } else null
         if (comment == null) {
             val added = list.addAfter(newElement, last)
             insertSeparator(list, last)
             return added
         }
         val project = list.project
-        if (usesCommas(list) && !PsiTreeUtil.skipWhitespacesAndCommentsForward(last).isComma()) {
+        if (usesCommas(list) && !nextInList(last).isComma()) {
             list.addAfter(createComma(project), last)
         }
-        val anchor = when (comment.parent) {
-            list -> comment
-            else -> {
-                // The comment follows the list inside the object or array; move it into the list.
-                // Removing first keeps the whitespace around the list from merging with the copies.
-                val gap = list.nextSibling.siblings().takeWhile { it != comment }.joinToString("") { it.text }
-                val copy = comment.copy()
-                list.parent.deleteChildRange(list.nextSibling, comment)
-                list.add(copy).also { if (gap.isNotEmpty()) list.addBefore(whitespace(project, gap), it) }
-            }
-        }
-        val added = list.addAfter(newElement, anchor)
-        list.addAfter(whitespace(project, "\n" + indentOf(last)), anchor)
+        val added = list.addAfter(newElement, comment)
+        list.addAfter(whitespace(project, "\n" + indentOf(last)), comment)
         return added
     }
+
+    /** The entry or comma after [element] in its object or array, or null at the closing bracket. */
+    private fun nextInList(element: PsiElement): PsiElement? =
+        PsiTreeUtil.skipWhitespacesAndCommentsForward(element)?.takeUnless { it.elementType in BRACKETS }
+
+    /** The entry or comma before [element] in its object or array, or null at the opening bracket. */
+    private fun prevInList(element: PsiElement): PsiElement? =
+        PsiTreeUtil.skipWhitespacesAndCommentsBackward(element)?.takeUnless { it.elementType in BRACKETS }
+
+    private val BRACKETS = TokenSet.create(MamlTypes.LBRACE, MamlTypes.RBRACE, MamlTypes.LBRACKET, MamlTypes.RBRACKET)
 
     private fun sameLineCommentAfter(element: PsiElement): PsiComment? {
         var leaf = PsiTreeUtil.nextLeaf(element)
@@ -262,8 +254,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     private fun PsiElement?.isComma(): Boolean = this?.elementType == MamlTypes.COMMA
 
     private fun createComma(project: Project): PsiElement =
-        (MamlElementFactory.createFile(project, "[1, 2]").firstChild as MamlValue).array!!.items!!.node
-            .findChildByType(MamlTypes.COMMA)!!.psi
+        MamlElementFactory.createFile(project, "[1, 2]").firstChild.node.findChildByType(MamlTypes.COMMA)!!.psi
 
     private fun whitespace(project: Project, text: String): PsiElement =
         PsiParserFacade.getInstance(project).createWhiteSpaceFromText(text)

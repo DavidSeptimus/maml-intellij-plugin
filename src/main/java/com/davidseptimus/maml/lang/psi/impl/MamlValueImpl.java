@@ -11,7 +11,7 @@ import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
 import com.davidseptimus.maml.lang.psi.MamlValueMixin;
 import com.davidseptimus.maml.lang.psi.*;
 
-public class MamlValueImpl extends MamlValueMixin implements MamlValue {
+public abstract class MamlValueImpl extends MamlValueMixin implements MamlValue {
 
   public MamlValueImpl(@NotNull ASTNode node) {
     super(node);
@@ -25,24 +25,6 @@ public class MamlValueImpl extends MamlValueMixin implements MamlValue {
   public void accept(@NotNull PsiElementVisitor visitor) {
     if (visitor instanceof MamlVisitor) accept((MamlVisitor)visitor);
     else super.accept(visitor);
-  }
-
-  @Override
-  @Nullable
-  public MamlArray getArray() {
-    return findChildByClass(MamlArray.class);
-  }
-
-  @Override
-  @Nullable
-  public MamlInvalidValue getInvalidValue() {
-    return findChildByClass(MamlInvalidValue.class);
-  }
-
-  @Override
-  @Nullable
-  public MamlObject getObject() {
-    return findChildByClass(MamlObject.class);
   }
 
 }

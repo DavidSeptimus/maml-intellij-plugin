@@ -9,12 +9,17 @@ import com.davidseptimus.maml.lang.psi.impl.*;
 public interface MamlTypes {
 
   IElementType ARRAY = new MamlElementType("ARRAY");
+  IElementType BOOLEAN_LITERAL = new MamlElementType("BOOLEAN_LITERAL");
+  IElementType IDENTIFIER_LITERAL = new MamlElementType("IDENTIFIER_LITERAL");
   IElementType INVALID_VALUE = new MamlElementType("INVALID_VALUE");
-  IElementType ITEMS = new MamlElementType("ITEMS");
   IElementType KEY = new MamlElementType("KEY");
   IElementType KEY_VALUE = new MamlElementType("KEY_VALUE");
-  IElementType MEMBERS = new MamlElementType("MEMBERS");
+  IElementType LITERAL = new MamlElementType("LITERAL");
+  IElementType NULL_LITERAL = new MamlElementType("NULL_LITERAL");
+  IElementType NUMBER_LITERAL = new MamlElementType("NUMBER_LITERAL");
   IElementType OBJECT = new MamlElementType("OBJECT");
+  IElementType RAW_STRING_LITERAL = new MamlElementType("RAW_STRING_LITERAL");
+  IElementType STRING_LITERAL = new MamlElementType("STRING_LITERAL");
   IElementType VALUE = new MamlElementType("VALUE");
 
   IElementType COLON = new MamlTokenType(":");
@@ -40,11 +45,14 @@ public interface MamlTypes {
       if (type == ARRAY) {
         return new MamlArrayImpl(node);
       }
+      else if (type == BOOLEAN_LITERAL) {
+        return new MamlBooleanLiteralImpl(node);
+      }
+      else if (type == IDENTIFIER_LITERAL) {
+        return new MamlIdentifierLiteralImpl(node);
+      }
       else if (type == INVALID_VALUE) {
         return new MamlInvalidValueImpl(node);
-      }
-      else if (type == ITEMS) {
-        return new MamlItemsImpl(node);
       }
       else if (type == KEY) {
         return new MamlKeyImpl(node);
@@ -52,14 +60,20 @@ public interface MamlTypes {
       else if (type == KEY_VALUE) {
         return new MamlKeyValueImpl(node);
       }
-      else if (type == MEMBERS) {
-        return new MamlMembersImpl(node);
+      else if (type == NULL_LITERAL) {
+        return new MamlNullLiteralImpl(node);
+      }
+      else if (type == NUMBER_LITERAL) {
+        return new MamlNumberLiteralImpl(node);
       }
       else if (type == OBJECT) {
         return new MamlObjectImpl(node);
       }
-      else if (type == VALUE) {
-        return new MamlValueImpl(node);
+      else if (type == RAW_STRING_LITERAL) {
+        return new MamlRawStringLiteralImpl(node);
+      }
+      else if (type == STRING_LITERAL) {
+        return new MamlStringLiteralImpl(node);
       }
       throw new AssertionError("Unknown element type: " + type);
     }

@@ -3,7 +3,7 @@ package com.davidseptimus.maml.editor
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
-import com.davidseptimus.maml.lang.psi.MamlValue
+import com.davidseptimus.maml.lang.psi.MamlStringLiteral
 import com.davidseptimus.maml.util.MamlColorText
 import com.intellij.lang.ASTFactory
 import com.intellij.openapi.command.CommandProcessor
@@ -44,7 +44,7 @@ class MamlColorProvider : ElementColorProvider {
     }
 
     private fun colorText(element: PsiElement): MamlColorText? {
-        if (element.elementType != MamlTypes.STRING || element.parent !is MamlValue) return null
+        if (element.elementType != MamlTypes.STRING || element.parent !is MamlStringLiteral) return null
         return MamlColorText.parse(element.text.removeSurrounding("\""))
     }
 

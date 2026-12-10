@@ -1,12 +1,12 @@
 package com.davidseptimus.maml.intentions
 
-import com.davidseptimus.maml.lang.psi.MamlArray
+import com.davidseptimus.maml.lang.psi.MamlContainer
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
+import com.davidseptimus.maml.lang.psi.MamlLiteral
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
-import com.davidseptimus.maml.lang.psi.MamlValue
 import com.davidseptimus.maml.util.MamlSpacingUtil
 import com.intellij.psi.PsiElement
 
@@ -19,12 +19,12 @@ import com.intellij.psi.PsiElement
 internal fun targetContainer(leaf: PsiElement): PsiElement? {
     if (leaf.firstChild != null) return null
     val key = leaf.parent as? MamlKey
-    val ownValue = (key?.parent as? MamlKeyValue)?.value?.firstChild
-    val target = if (ownValue is MamlArray || ownValue is MamlObject) {
+    val ownValue = (key?.parent as? MamlKeyValue)?.value
+    val target = if (ownValue is MamlContainer) {
         ownValue
     } else {
         val container = MamlPsiUtil.container(leaf) ?: return null
-        if (container is MamlObject && (leaf.parent is MamlValue || leaf.parent is MamlInvalidValue)) return null
+        if (container is MamlObject && (leaf.parent is MamlLiteral || leaf.parent is MamlInvalidValue)) return null
         container
     }
     return target.takeIf { MamlSpacingUtil.entries(it).isNotEmpty() }

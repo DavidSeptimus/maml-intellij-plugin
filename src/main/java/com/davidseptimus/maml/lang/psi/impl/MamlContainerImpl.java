@@ -8,29 +8,23 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.util.PsiTreeUtil;
 import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
-import com.intellij.extapi.psi.ASTWrapperPsiElement;
 import com.davidseptimus.maml.lang.psi.*;
 
-public class MamlItemsImpl extends ASTWrapperPsiElement implements MamlItems {
+public class MamlContainerImpl extends MamlValueImpl implements MamlContainer {
 
-  public MamlItemsImpl(@NotNull ASTNode node) {
+  public MamlContainerImpl(@NotNull ASTNode node) {
     super(node);
   }
 
+  @Override
   public void accept(@NotNull MamlVisitor visitor) {
-    visitor.visitItems(this);
+    visitor.visitContainer(this);
   }
 
   @Override
   public void accept(@NotNull PsiElementVisitor visitor) {
     if (visitor instanceof MamlVisitor) accept((MamlVisitor)visitor);
     else super.accept(visitor);
-  }
-
-  @Override
-  @NotNull
-  public List<MamlValue> getValueList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, MamlValue.class);
   }
 
 }

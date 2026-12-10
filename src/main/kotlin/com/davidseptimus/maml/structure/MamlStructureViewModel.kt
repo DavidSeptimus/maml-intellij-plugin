@@ -1,10 +1,9 @@
 package com.davidseptimus.maml.structure
 
-import com.davidseptimus.maml.lang.psi.MamlArray
+import com.davidseptimus.maml.lang.psi.MamlContainer
 import com.davidseptimus.maml.lang.psi.MamlFile
-import com.davidseptimus.maml.lang.psi.MamlItems
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
-import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.intellij.ide.structureView.StructureViewModel
 import com.intellij.ide.structureView.StructureViewModelBase
 import com.intellij.ide.structureView.StructureViewTreeElement
@@ -24,7 +23,7 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
     /** Only elements that have a node in the tree, so autoscroll from source selects the nearest shown one. */
     override fun isSuitable(element: PsiElement?): Boolean = when (element) {
         is MamlFile, is MamlKeyValue -> true
-        is MamlObject, is MamlArray -> element.parent?.parent is MamlItems && isShownArrayItem(element)
+        is MamlContainer -> MamlPsiUtil.isArrayItem(element) && isShownArrayItem(element)
         else -> false
     }
 
@@ -38,11 +37,6 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
 
     override fun isAlwaysLeaf(element: StructureViewTreeElement): Boolean {
         val value = element.value
-        return value is MamlKeyValue && !hasObjectOrArrayValue(value)
-    }
-
-    private fun hasObjectOrArrayValue(keyValue: MamlKeyValue): Boolean {
-        val value = keyValue.value ?: return false
-        return value.`object` != null || value.array != null
+        return value is MamlKeyValue && value.value !is MamlContainer
     }
 }

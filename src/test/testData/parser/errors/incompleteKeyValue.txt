@@ -1,13 +1,11 @@
 Maml file
-  MamlValueImpl(VALUE)
-    MamlObjectImpl(OBJECT)
-      PsiElement({)('{')
-      PsiWhiteSpace(' ')
-      MamlMembersImpl(MEMBERS)
-        MamlKeyValueImpl(KEY_VALUE)
-          MamlKeyImpl(KEY)
-            PsiElement(IDENTIFIER)('myKey')
-          PsiErrorElement:':' expected, got '}'
-            <empty list>
-      PsiWhiteSpace(' ')
-      PsiElement(})('}')
+  MamlObjectImpl(OBJECT)
+    PsiElement({)('{')
+    PsiWhiteSpace(' ')
+    MamlKeyValueImpl(KEY_VALUE)
+      MamlKeyImpl(KEY)
+        PsiElement(IDENTIFIER)('myKey')
+      PsiErrorElement:':' expected, got '}'
+        <empty list>
+    PsiWhiteSpace(' ')
+    PsiElement(})('}')

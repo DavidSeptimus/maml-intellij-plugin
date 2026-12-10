@@ -1,9 +1,10 @@
 package com.davidseptimus.maml.util
 
 import com.davidseptimus.maml.lang.psi.MamlArray
-import com.davidseptimus.maml.lang.psi.MamlItems
+import com.davidseptimus.maml.lang.psi.MamlContainer
+import com.davidseptimus.maml.lang.psi.MamlIdentifierLiteral
+import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
-import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
@@ -45,14 +46,14 @@ object MamlSpacingUtil {
 
     /** The commas of [container] itself, not those of the containers nested in it. */
     fun ownCommas(container: PsiElement): List<PsiElement> =
-        body(container)?.node?.getChildren(COMMA)?.map { it.psi }.orEmpty()
+        (container as? MamlContainer)?.node?.getChildren(COMMA)?.map { it.psi }.orEmpty()
 
     /**
      * The entries of [container]: values, key-values and non-empty error nodes,
      * without the comments and commas between them.
      */
     fun entries(container: PsiElement): List<PsiElement> =
-        body(container)?.children?.filter { it.textLength > 0 }.orEmpty()
+        (container as? MamlContainer)?.children?.filter { it.textLength > 0 }.orEmpty()
 
     /**
      * Whether [comma] can go without changing what the file means: it is a separator of an array or object
@@ -71,9 +72,9 @@ object MamlSpacingUtil {
      * entry and comes before another complete entry, or after the last entry of a closed array or object.
      */
     fun isRemovableComma(comma: PsiElement): Boolean {
-        if (comma.elementType != MamlTypes.COMMA || (comma.parent !is MamlMembers && comma.parent !is MamlItems)) return false
+        if (comma.elementType != MamlTypes.COMMA || comma.parent !is MamlContainer) return false
         if (!isCompleteEntry(significantSibling(comma, forward = false))) return false
-        val next = significantSibling(comma, forward = true) ?: return isClosed(comma.parent.parent)
+        val next = significantSibling(comma, forward = true) ?: return isClosed(comma.parent)
         return isCompleteEntry(next)
     }
 
@@ -83,7 +84,7 @@ object MamlSpacingUtil {
      */
     fun isTrailingComma(comma: PsiElement): Boolean =
         comma.elementType == MamlTypes.COMMA && significantSibling(comma, forward = true) == null &&
-            isClosed(comma.parent?.parent)
+            isClosed(comma.parent)
 
     /**
      * The trailing commas of [container]: those after its last entry, including the ones the parser wrapped in
@@ -91,9 +92,8 @@ object MamlSpacingUtil {
      */
     fun trailingCommas(container: PsiElement): List<PsiElement> {
         if (!isClosed(container)) return emptyList()
-        val body = body(container) ?: return emptyList()
         val commas = mutableListOf<PsiElement>()
-        var child = body.lastChild
+        var child = container.lastChild.prevSibling
         while (child != null) {
             when {
                 child is PsiWhiteSpace || child is PsiComment || child.textLength == 0 -> {}
@@ -183,17 +183,13 @@ object MamlSpacingUtil {
         CodeStyleManager.getInstance(element.project).adjustLineIndent(element.containingFile, element.textRange)
     }
 
-    private fun body(container: PsiElement): PsiElement? = when (container) {
-        is MamlArray -> container.items
-        is MamlObject -> container.members
-        else -> null
-    }
-
     private fun PsiElement?.isLineBreak(): Boolean = this is PsiWhiteSpace && (textContains('\n') || textContains('\r'))
 
+    /** The entry or comma next to [element] in its container, or null at its container's bracket. */
     private fun significantSibling(element: PsiElement, forward: Boolean): PsiElement? =
         generateSequence(if (forward) element.nextSibling else element.prevSibling) { if (forward) it.nextSibling else it.prevSibling }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment && it.textLength > 0 }
+            ?.takeUnless { it.elementType in OPENING || it.elementType in CLOSING }
 
     private fun isClosed(container: PsiElement?): Boolean = when (container) {
         is MamlArray -> container.lastChild.elementType == MamlTypes.RBRACKET
@@ -207,7 +203,9 @@ object MamlSpacingUtil {
      * its colon and such a value. An error deeper inside, in a closed container, does not matter.
      */
     private fun isCompleteEntry(element: PsiElement?): Boolean = when (element) {
-        is MamlValue -> element.invalidValue == null && (element.array ?: element.`object`)?.let(::isClosed) ?: true
+        is MamlInvalidValue, is MamlIdentifierLiteral -> false
+        is MamlContainer -> isClosed(element)
+        is MamlValue -> true
         is MamlKeyValue -> MamlPsiUtil.hasColon(element) && element.children.none { it is PsiErrorElement } &&
             isCompleteEntry(element.value)
         else -> false

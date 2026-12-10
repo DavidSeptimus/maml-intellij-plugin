@@ -20,10 +20,13 @@ private val MAML_OPEN_BRACES = TokenSet.create(LBRACKET, LBRACE)
 private val MAML_CLOSE_BRACES = TokenSet.create(RBRACKET, RBRACE)
 private val MAML_ALL_BRACES = TokenSet.orSet(MAML_OPEN_BRACES, MAML_CLOSE_BRACES)
 private val MAML_CONTAINERS = TokenSet.create(ARRAY, OBJECT)
-private val MAML_MEMBER_LISTS = TokenSet.create(MEMBERS, ITEMS)
-private val MAML_ENTRY_PARENTS = TokenSet.orSet(MAML_CONTAINERS, MAML_MEMBER_LISTS)
 private val MAML_SEPARATORS = TokenSet.orSet(MAML_ALL_BRACES, TokenSet.create(COMMA))
 
+/**
+ * A block for [node], or with [entries], the block that groups the entries of the array or object [node]
+ * between its brackets: from its first entry to its last, with the comments between them but not those
+ * before the first entry or after the last. Entries wrap and indent as one group inside the brackets.
+ */
 class MamlBlock(
     private val parent: MamlBlock?,
     private val node: ASTNode,
@@ -33,16 +36,19 @@ class MamlBlock(
     private val wrap: Wrap?,
     private val spacingBuilder: SpacingBuilder,
     private val keepBlankLines: Int,
+    private val entries: List<ASTNode>? = null,
 ) : ASTBlock {
 
     private val psiElement: PsiElement = node.psi
 
+    private val isEntryList: Boolean get() = entries != null
+
+    private val isContainer: Boolean = !isEntryList && MamlPsiUtil.hasElementType(node, MAML_CONTAINERS)
+
     // The wrap type constant for children of this block
-    private val childWrapType: Int = when {
-        psiElement is MamlObject -> customSettings.OBJECT_WRAPPING
-        psiElement is MamlArray -> customSettings.ARRAY_WRAPPING
-        MamlPsiUtil.hasElementType(node, MEMBERS) -> customSettings.OBJECT_WRAPPING
-        MamlPsiUtil.hasElementType(node, ITEMS) -> customSettings.ARRAY_WRAPPING
+    private val childWrapType: Int = when (psiElement) {
+        is MamlObject -> customSettings.OBJECT_WRAPPING
+        is MamlArray -> customSettings.ARRAY_WRAPPING
         else -> CommonCodeStyleSettings.DO_NOT_WRAP
     }
 
@@ -50,12 +56,11 @@ class MamlBlock(
     // For wrap-if-long (WRAP_AS_NEEDED), each child gets its own Wrap via createChildWrap()
     // so items wrap independently based on line length.
     private val childWrap: Wrap? = when {
-        // OBJECT/ARRAY: always shared (wraps MEMBERS/ITEMS + closing brace as a group)
-        psiElement is MamlObject || psiElement is MamlArray ->
-            Wrap.createWrap(childWrapType, true)
-        // MEMBERS/ITEMS with WRAP_AS_NEEDED: per-child (independent wrapping)
+        // OBJECT/ARRAY: always shared (wraps the entries + closing brace as a group)
+        isContainer -> Wrap.createWrap(childWrapType, true)
+        // Entries with WRAP_AS_NEEDED: per-child (independent wrapping)
         childWrapType == CommonCodeStyleSettings.WRAP_AS_NEEDED -> null
-        // MEMBERS/ITEMS with other types: shared (chop-down or wrap-always)
+        // Entries with other types: shared (chop-down or wrap-always)
         childWrapType != CommonCodeStyleSettings.DO_NOT_WRAP ->
             Wrap.createWrap(childWrapType, false)
         else -> null
@@ -64,15 +69,14 @@ class MamlBlock(
     private fun createChildWrap(): Wrap? = when (childWrapType) {
         CommonCodeStyleSettings.DO_NOT_WRAP -> null
         CommonCodeStyleSettings.WRAP_AS_NEEDED ->
-            if (MamlPsiUtil.hasElementType(node, MAML_MEMBER_LISTS))
+            if (isEntryList)
                 Wrap.createWrap(childWrapType, false) // new instance per child
             else
                 childWrap // shared for OBJECT/ARRAY level
         else -> childWrap // shared for chop-down and wrap-always
     }
-    private val propertyValueAlignment: Alignment? = when {
-        psiElement is MamlObject -> Alignment.createAlignment(true)
-        MamlPsiUtil.hasElementType(node, MEMBERS) -> Alignment.createAlignment(true)
+    private val propertyValueAlignment: Alignment? = when (psiElement) {
+        is MamlObject -> Alignment.createAlignment(true)
         else -> null
     }
 
@@ -80,25 +84,57 @@ class MamlBlock(
 
     override fun getNode(): ASTNode = node
 
-    override fun getTextRange(): TextRange = node.textRange
+    /** The first and last nodes this block covers: its entries' for an entry list, else its node. */
+    private val firstNode: ASTNode get() = entries?.first() ?: node
+    private val lastNode: ASTNode get() = entries?.last() ?: node
+
+    override fun getTextRange(): TextRange = TextRange(firstNode.startOffset, lastNode.textRange.endOffset)
 
     override fun getSubBlocks(): List<Block> {
         if (subBlocks == null) {
             val propertyAlignment = customSettings.PROPERTY_ALIGNMENT
-            val children = node.getChildren(null)
-            subBlocks = children
-                .filterNot { isWhitespaceOrEmpty(it) }
-                .map { makeSubBlock(it, propertyAlignment) }
+            val children = (entries ?: node.getChildren(null).toList()).filterNot { isWhitespaceOrEmpty(it) }
+            val group = if (isContainer) entryRange(children) else null
+            subBlocks = if (group == null) {
+                children.map { makeSubBlock(it, propertyAlignment) }
+            } else {
+                children.subList(0, group.first).map { makeSubBlock(it, propertyAlignment) } +
+                    entryListBlock(children.subList(group.first, group.last + 1)) +
+                    children.subList(group.last + 1, children.size).map { makeSubBlock(it, propertyAlignment) }
+            }
         }
         return subBlocks!!
     }
+
+    /**
+     * The positions in [children], the non-whitespace children of a container, of its first and last entry, or
+     * null when it has none. Everything between its brackets but comments is part of an entry.
+     */
+    private fun entryRange(children: List<ASTNode>): IntRange? {
+        val isEntry = { child: ASTNode -> !MamlPsiUtil.hasElementType(child, MAML_ALL_BRACES) && !MamlPsiUtil.hasElementType(child, COMMENT) }
+        val first = children.indexOfFirst(isEntry)
+        return if (first < 0) null else first..children.indexOfLast(isEntry)
+    }
+
+    private fun entryListBlock(entries: List<ASTNode>): Block =
+        MamlBlock(
+            this,
+            node,
+            customSettings,
+            null,
+            Indent.getNormalIndent(),
+            childWrap,
+            spacingBuilder,
+            keepBlankLines,
+            entries,
+        )
 
     private fun makeSubBlock(childNode: ASTNode, propertyAlignment: Int): Block {
         var indent = Indent.getNoneIndent()
         var alignment: Alignment? = null
         var wrap: Wrap? = null
 
-        if (MamlPsiUtil.hasElementType(node, MAML_CONTAINERS)) {
+        if (isContainer) {
             if (MamlPsiUtil.hasElementType(childNode, COMMA)) {
                 wrap = Wrap.createWrap(WrapType.NONE, true)
             } else if (MamlPsiUtil.hasElementType(childNode, COMMENT)) {
@@ -114,14 +150,6 @@ class MamlBlock(
             } else if (!MamlPsiUtil.hasElementType(childNode, MAML_ALL_BRACES)) {
                 wrap = this.childWrap
                 indent = Indent.getNormalIndent()
-            } else if (MamlPsiUtil.hasElementType(childNode, MAML_OPEN_BRACES)) {
-                if (MamlPsiUtil.isPropertyValue(psiElement) &&
-                    propertyAlignment == MamlCodeStyleSettings.ALIGN_PROPERTY_ON_VALUE
-                ) {
-                    parent?.parent?.propertyValueAlignment?.let {
-                        alignment = it
-                    }
-                }
             } else if (MamlPsiUtil.hasElementType(childNode, MAML_CLOSE_BRACES)) {
                 wrap = this.childWrap
                 // Closing braces alignment depends on context:
@@ -129,7 +157,7 @@ class MamlBlock(
                 // - If container is an array item (e.g., [1,2,3,{...}]), align with start of line (array child level)
                 // - Otherwise, align at the container's level
                 indent = when {
-                    MamlPsiUtil.isPropertyValue(psiElement.parent) || MamlPsiUtil.isArrayItem(psiElement.parent) -> {
+                    MamlPsiUtil.isPropertyValue(psiElement) || MamlPsiUtil.isArrayItem(psiElement) -> {
                         // Property value case: braces should align with key
                         // Array item case: align with array's child indent level (start of items)
                         // The opening brace may appear after other items like [1,2,3,{
@@ -144,8 +172,8 @@ class MamlBlock(
                 }
             }
         }
-        // Handle wrapping of items within MEMBERS/ITEMS lists
-        else if (MamlPsiUtil.hasElementType(node, MAML_MEMBER_LISTS)) {
+        // Handle wrapping of the entries of an array or object
+        else if (isEntryList) {
             wrap = when {
                 MamlPsiUtil.hasElementType(childNode, COMMA) -> Wrap.createWrap(WrapType.NONE, true)
                 MamlPsiUtil.hasElementType(childNode, COMMENT) && isInlineComment(childNode) ->
@@ -163,9 +191,8 @@ class MamlBlock(
                 } else if (MamlPsiUtil.isPropertyValue(childNode.psi) &&
                     propertyAlignment == MamlCodeStyleSettings.ALIGN_PROPERTY_ON_VALUE
                 ) {
-                    if (!MamlPsiUtil.hasElementType(childNode, MAML_CONTAINERS)) {
-                        alignment = parentAlignment
-                    }
+                    // A container's entries and closing bracket are placed relative to its aligned start.
+                    alignment = parentAlignment
                 }
             }
         } else if (childNode.elementType === MULTILINE_STRING || childNode.elementType === UNTERMINATED_MULTILINE_STRING) {
@@ -209,18 +236,11 @@ class MamlBlock(
             if (customSettings.WRAP_MULTILINE_STRINGS &&
                 node1 != null &&
                 MamlPsiUtil.hasElementType(node1, COLON) &&
-                MamlPsiUtil.hasElementType(node2, VALUE) &&
+                MamlPsiUtil.hasElementType(node2, RAW_STRING_LITERAL) &&
                 MamlPsiUtil.hasElementType(node, KEY_VALUE)
             ) {
-                // Check if the value contains a multiline string
-                val valueChildren = node2.getChildren(null)
-                val hasMultilineString = valueChildren.any {
-                    MamlPsiUtil.hasElementType(it, MULTILINE_STRING)
-                }
-                if (hasMultilineString) {
-                    // Force line break after colon before multiline string
-                    return Spacing.createSpacing(0, 0, 1, true, 0)
-                }
+                // Force line break after colon before multiline string
+                return Spacing.createSpacing(0, 0, 1, true, 0)
             }
         }
 
@@ -237,16 +257,16 @@ class MamlBlock(
      * Neighbours on one line are left alone.
      */
     private fun betweenEntries(child1: Block?, child2: Block): Spacing? {
-        if (!MamlPsiUtil.hasElementType(node, MAML_ENTRY_PARENTS) && psiElement !is PsiFile) return null
-        val node1 = (child1 as? MamlBlock)?.node ?: return null
-        val node2 = (child2 as? MamlBlock)?.node ?: return null
+        if (!MamlPsiUtil.hasElementType(node, MAML_CONTAINERS) && psiElement !is PsiFile) return null
+        val node1 = (child1 as? MamlBlock)?.lastNode ?: return null
+        val node2 = (child2 as? MamlBlock)?.firstNode ?: return null
         if (MamlPsiUtil.hasElementType(node1, MAML_SEPARATORS) || MamlPsiUtil.hasElementType(node2, MAML_SEPARATORS)) return null
         if (!MamlSpacingUtil.lineBreakBetween(node1.psi, node2.psi)) return null
         return Spacing.createSpacing(0, 0, 1, true, keepBlankLines)
     }
 
     override fun getChildAttributes(newChildIndex: Int): ChildAttributes {
-        return if (MamlPsiUtil.hasElementType(node, MAML_CONTAINERS)) {
+        return if (isContainer) {
             ChildAttributes(Indent.getNormalIndent(), null)
         } else {
             ChildAttributes(Indent.getNoneIndent(), null)
@@ -254,6 +274,7 @@ class MamlBlock(
     }
 
     override fun isIncomplete(): Boolean {
+        if (isEntryList) return false
         val lastChildNode = node.lastChildNode
         return when {
             MamlPsiUtil.hasElementType(node, OBJECT) ->
@@ -265,14 +286,14 @@ class MamlBlock(
             MamlPsiUtil.hasElementType(node, KEY_VALUE) ->
                 (psiElement as MamlKeyValue).value == null
 
-            MamlPsiUtil.hasElementType(node, INVALID_VALUE) ->
+            MamlPsiUtil.hasElementType(node, INVALID_VALUE, IDENTIFIER_LITERAL) ->
                 true  // Always incomplete - partial/invalid value
 
             else -> false
         }
     }
 
-    override fun isLeaf(): Boolean = node.firstChildNode == null
+    override fun isLeaf(): Boolean = !isEntryList && node.firstChildNode == null
 
     private fun isWhitespaceOrEmpty(node: ASTNode): Boolean =
         node.elementType == TokenType.WHITE_SPACE || node.textLength == 0

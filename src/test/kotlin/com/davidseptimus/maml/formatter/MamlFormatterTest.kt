@@ -1465,6 +1465,15 @@ class MamlFormatterTest : BasePlatformTestCase() {
         )
     }
 
+    // The comments before an object's first entry and after its last one, which are outside the entries' block.
+    fun testBlankLinesAroundCommentsAtTheEdgesAreLimited() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest(
+            "{\n  # first\n\n\n  a: [\n    # first\n\n\n    1\n\n\n    # last\n  ]\n\n\n  # last\n}",
+            "{\n  # first\n\n  a: [\n    # first\n\n    1\n\n    # last\n  ]\n\n  # last\n}",
+        )
+    }
+
     fun testBlankLinesAroundCommentsAreLimited() {
         commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
         doTest(
