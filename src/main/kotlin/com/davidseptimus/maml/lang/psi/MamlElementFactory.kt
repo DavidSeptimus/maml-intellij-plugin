@@ -50,24 +50,6 @@ object MamlElementFactory {
     }
 
     /**
-     * Creates a new members element with a single key-value pair.
-     *
-     * @param project the project context
-     * @param keyText the key text
-     * @param valueText the value text
-     * @return a new MamlMembers element
-     */
-    fun createMembers(project: Project, keyText: String, valueText: String): MamlMembers {
-        val fileText = "{ $keyText: $valueText }"
-        val file = createFile(project, fileText)
-
-        val value = file.firstChild as? MamlValue
-        val obj = value?.`object`
-        val members = obj?.members
-        return members ?: throw IllegalStateException("Failed to create members element")
-    }
-
-    /**
      * Creates a newline whitespace element.
      *
      * @param project the project context
