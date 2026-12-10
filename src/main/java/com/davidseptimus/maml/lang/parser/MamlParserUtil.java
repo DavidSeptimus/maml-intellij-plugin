@@ -91,7 +91,8 @@ public class MamlParserUtil extends GeneratedParserUtilBase {
      * {@code <value>} to what is expected, so the parser reports the missing value.
      */
     public static boolean valueMayFollow(PsiBuilder builder, int level) {
-        int keyLength = KEY_STARTS.contains(builder.getTokenType()) ? 1 : invalidWordLength(builder);
+        int keyLength = invalidWordLength(builder);
+        if (keyLength == 0 && KEY_STARTS.contains(builder.getTokenType())) keyLength = 1;
         boolean atKey = keyLength > 0 && builder.lookAhead(keyLength) == COLON;
         boolean lineBreak = lineBreakBefore(builder);
         boolean mayFollow = previousSignificantToken(builder) == COLON ? !(lineBreak && atKey) : !lineBreak && !atKey;

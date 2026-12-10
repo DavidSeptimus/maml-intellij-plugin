@@ -144,6 +144,8 @@ private item_separator ::= !array_end <<newlineOrComma>> {
   pin=1
 }
 
-private item_recover ::= !(array_end | value_start)
+// A word with a stray character starts an item only after whitespace ([1 😂]); glued to the item before it, it
+// is the missing separator ([1; 2]), as in an object.
+private item_recover ::= !(array_end | value_start | <<whitespaceBefore>> <<invalidValueWord>>)
 
-private value_start ::= LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING | <<invalidValueWord>>
+private value_start ::= LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING

@@ -1,7 +1,9 @@
 package com.davidseptimus.maml.annotators
 
 import com.davidseptimus.maml.inspections.MamlDuplicateKeysInspection
+import com.davidseptimus.maml.intentions.targetContainer
 import com.davidseptimus.maml.json.MamlJsonPsiWalker
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlInvalidKey
 import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
@@ -55,6 +57,27 @@ class MamlInvalidCharactersTest : MamlCodeInsightTestCase() {
     )
 
     // A document is one value, so a key value without braces is a value followed by an unexpected colon, as for `a: 1`.
+    // Glued to the item before it, a stray character is the missing separator, as in an object, not an item.
+    fun testSemicolonInArrayIsAMissingSeparator() {
+        checkErrors("[1; 2]", ";@2..3: ',' or ']' expected, got ';'")
+        val array = PsiTreeUtil.findChildOfType(myFixture.file, MamlArray::class.java)!!
+        assertEquals(listOf("1", "2"), array.valueList.map { it.text })
+    }
+
+    // An invalid key on the line after a colon is the next member, not the missing value (a:⏎ b: 1).
+    fun testInvalidKeyOnTheLineAfterAColon() {
+        val file = configure("{\n  a:\n  server.port: 8080\n  b c.d: 1\n}")
+        val keyValues = PsiTreeUtil.findChildrenOfType(file, MamlKeyValue::class.java)
+        assertEquals(listOf("a", "server.port", "b", "c.d"), keyValues.map { (it.key ?: it.invalidKey)!!.text })
+        assertEquals(listOf(null, "8080", null, "1"), keyValues.map { it.value?.text })
+    }
+
+    fun testContainerIntentionsTargetTheValueOfAnInvalidKey() {
+        val file = configure("{ a<caret>😂: { x: 1, y: 2 }, b: 3 }")
+        val leaf = file.findElementAt(myFixture.caretOffset)!!
+        assertEquals("{ x: 1, y: 2 }", targetContainer(leaf)?.text)
+    }
+
     fun testEmojiKeyWithoutBraces() = checkErrors("😂: 1", "😂@0..2: Invalid value '😂'", ":@2..3: ':' unexpected")
 
     fun testQuotedEmojiKeyAndValueAreValid() = checkErrors("{ \"😂\": \"😂\" }")

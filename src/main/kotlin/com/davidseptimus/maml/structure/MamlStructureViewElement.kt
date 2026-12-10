@@ -86,7 +86,7 @@ class MamlStructureViewElement(
  */
 internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
     is MamlObject -> MamlPsiUtil.properties(container).isNotEmpty()
-    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any(MamlPsiUtil::hasColon)
+    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any { MamlPsiUtil.propertyKey(it) != null }
     else -> false
 }
 

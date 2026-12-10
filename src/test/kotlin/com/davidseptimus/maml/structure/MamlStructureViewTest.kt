@@ -50,6 +50,14 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
         }
     }
 
+    fun testArrayWithOnlyInvalidKeysIsNotListed() {
+        configure("{ list: [[{ 😂: 1 }]] }")
+        myFixture.testStructureView { view ->
+            PlatformTestUtil.expandAll(view.tree)
+            PlatformTestUtil.assertTreeEqual(view.tree, "-test.maml\n list")
+        }
+    }
+
     private fun render(element: TreeElement, depth: Int = 0, out: StringBuilder = StringBuilder()): String {
         val presentation = element.presentation
         val location = presentation.locationString?.let { " ($it)" } ?: ""

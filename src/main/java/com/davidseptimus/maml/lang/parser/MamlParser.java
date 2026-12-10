@@ -185,7 +185,7 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(array_end | value_start)
+  // !(array_end | value_start | <<whitespaceBefore>> <<invalidValueWord>>)
   static boolean item_recover(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "item_recover")) return false;
     boolean r;
@@ -195,12 +195,26 @@ public class MamlParser implements PsiParser, LightPsiParser {
     return r;
   }
 
-  // array_end | value_start
+  // array_end | value_start | <<whitespaceBefore>> <<invalidValueWord>>
   private static boolean item_recover_0(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "item_recover_0")) return false;
     boolean r;
+    Marker m = enter_section_(b);
     r = array_end(b, l + 1);
     if (!r) r = value_start(b, l + 1);
+    if (!r) r = item_recover_0_2(b, l + 1);
+    exit_section_(b, m, null, r);
+    return r;
+  }
+
+  // <<whitespaceBefore>> <<invalidValueWord>>
+  private static boolean item_recover_0_2(PsiBuilder b, int l) {
+    if (!recursion_guard_(b, l, "item_recover_0_2")) return false;
+    boolean r;
+    Marker m = enter_section_(b);
+    r = whitespaceBefore(b, l + 1);
+    r = r && invalidValueWord(b, l + 1);
+    exit_section_(b, m, null, r);
     return r;
   }
 
@@ -622,11 +636,10 @@ public class MamlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING | <<invalidValueWord>>
+  // LBRACE | LBRACKET | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | NULL | IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
   static boolean value_start(PsiBuilder b, int l) {
     if (!recursion_guard_(b, l, "value_start")) return false;
     boolean r;
-    Marker m = enter_section_(b);
     r = consumeToken(b, LBRACE);
     if (!r) r = consumeToken(b, LBRACKET);
     if (!r) r = consumeToken(b, STRING);
@@ -638,8 +651,6 @@ public class MamlParser implements PsiParser, LightPsiParser {
     if (!r) r = consumeToken(b, IDENTIFIER);
     if (!r) r = consumeToken(b, UNTERMINATED_STRING);
     if (!r) r = consumeToken(b, UNTERMINATED_MULTILINE_STRING);
-    if (!r) r = invalidValueWord(b, l + 1);
-    exit_section_(b, m, null, r);
     return r;
   }
 
