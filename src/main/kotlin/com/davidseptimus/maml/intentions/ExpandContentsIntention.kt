@@ -16,8 +16,9 @@ import com.intellij.psi.util.PsiTreeUtil
 
 /**
  * Puts every entry of a container, and of the containers nested in it, on its own line, then re-indents.
- * Only whitespace changes, plus the commas when the MAML code style removes them, so comments and
- * incomplete entries stay where they are.
+ * Only whitespace changes, plus, when the MAML code style's "Remove commas" is on, the commas that option
+ * removes in the formatter (not those next to incomplete entries, nor trailing ones "Keep trailing commas"
+ * keeps), so comments and incomplete entries stay where they are.
  */
 class ExpandContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement::class.java), DumbAware {
 
@@ -31,11 +32,11 @@ class ExpandContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement
 
     override fun invoke(context: ActionContext, element: PsiElement, updater: ModPsiUpdater) {
         val target = targetContainer(element) ?: return
-        val removeCommas = CodeStyle.getCustomSettings(element.containingFile, MamlCodeStyleSettings::class.java).REMOVE_COMMAS
+        val style = CodeStyle.getCustomSettings(element.containingFile, MamlCodeStyleSettings::class.java)
         val containers = listOf(target) + PsiTreeUtil.findChildrenOfAnyType(target, MamlArray::class.java, MamlObject::class.java)
         for (container in containers) {
             MamlSpacingUtil.breakOntoLines(container)
-            if (removeCommas) MamlSpacingUtil.removeOwnCommas(container)
+            if (style.REMOVE_COMMAS) MamlSpacingUtil.removeOwnCommas(container, keepTrailing = style.KEEP_TRAILING_COMMA)
         }
         MamlSpacingUtil.adjustIndent(target)
     }

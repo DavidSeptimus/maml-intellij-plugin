@@ -1502,4 +1502,19 @@ class MamlFormatterTest : BasePlatformTestCase() {
         mamlSettings.REMOVE_COMMAS = true
         doTest("[1, 2,]", "[\n  1\n  2,\n]")
     }
+
+    // "Keep blank lines" applies at the top level of the file too.
+    fun testBlankLinesAtTheTopLevelAreRemoved() {
+        doTest("# a\n\n\n# b\n{\n  a: 1\n}\n\n\n# end", "# a\n# b\n{\n  a: 1\n}\n# end")
+    }
+
+    fun testBlankLinesAtTheTopLevelAreLimited() {
+        commonSettings.KEEP_BLANK_LINES_IN_CODE = 1
+        doTest("# a\n\n\n# b\n\n{\n  a: 1\n}\n\n\n# end", "# a\n\n# b\n\n{\n  a: 1\n}\n\n# end")
+    }
+
+    // Two top-level comments on one line cannot happen, but a value and a comment can.
+    fun testInlineCommentAfterTheRootValueStays() {
+        doTest("{\n  a: 1\n} # end", "{\n  a: 1\n} # end")
+    }
 }

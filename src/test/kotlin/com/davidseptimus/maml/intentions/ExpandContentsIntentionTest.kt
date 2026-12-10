@@ -169,6 +169,23 @@ class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
         myFixture.checkResult("{\n  a: 1,\n  broken,\n  b: 2\n}")
     }
 
+    // With Remove commas on, a comma next to an incomplete entry stays: without it, "s" would become b's value.
+    fun testRemovingCommasKeepsThoseNextToIncompleteEntries() {
+        CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).REMOVE_COMMAS = true
+        configure("{ <caret>a: 1, b:, \"s\" }")
+        launch(TEXT)
+        myFixture.checkResult("{\n  a: 1,\n  b:,\n  \"s\"\n}")
+    }
+
+    fun testRemovingCommasHonoursKeepTrailingCommas() {
+        val settings = CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java)
+        settings.REMOVE_COMMAS = true
+        settings.KEEP_TRAILING_COMMA = true
+        configure("{ a: [1, 2,], <caret>b: 2, }")
+        launch(TEXT)
+        myFixture.checkResult("{\n  a: [\n    1\n    2,\n  ]\n  b: 2,\n}")
+    }
+
     companion object {
         private const val TEXT = "intention.expand.contents.text"
     }

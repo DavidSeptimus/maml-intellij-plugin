@@ -11,6 +11,7 @@ import com.intellij.lang.ASTNode
 import com.intellij.psi.codeStyle.CommonCodeStyleSettings
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.TokenSet
 
@@ -229,13 +230,14 @@ class MamlBlock(
     }
 
     /**
-     * Inside an array or object, the spacing between two neighbours on separate lines that no comma or bracket
-     * rule covers, such as entries without a comma between them, or an entry and a comment on its own line.
+     * Inside an array or object, or at the top level of the file, the spacing between two neighbours on separate
+     * lines that no comma or bracket rule covers, such as entries without a comma between them, or an entry and
+     * a comment on its own line.
      * The line break stays, since entries without a comma need it, and blank lines follow "keep blank lines".
      * Neighbours on one line are left alone.
      */
     private fun betweenEntries(child1: Block?, child2: Block): Spacing? {
-        if (!MamlPsiUtil.hasElementType(node, MAML_ENTRY_PARENTS)) return null
+        if (!MamlPsiUtil.hasElementType(node, MAML_ENTRY_PARENTS) && psiElement !is PsiFile) return null
         val node1 = (child1 as? MamlBlock)?.node ?: return null
         val node2 = (child2 as? MamlBlock)?.node ?: return null
         if (MamlPsiUtil.hasElementType(node1, MAML_SEPARATORS) || MamlPsiUtil.hasElementType(node2, MAML_SEPARATORS)) return null

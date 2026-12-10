@@ -12,14 +12,15 @@ import com.intellij.psi.PsiElement
 
 /**
  * Removes the commas of the innermost array or object around the caret, putting each of its entries on its
- * own line first. Nested containers keep their commas.
+ * own line first. Nested containers keep their commas, and so do commas next to an incomplete entry. The
+ * user asks for the commas to go, so a trailing comma goes too, whatever "Keep trailing commas" says.
  */
 class RemoveCommasFromContainerIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement::class.java), DumbAware {
 
     override fun getFamilyName(): String = MamlBundle.message("intention.remove.commas.family")
 
     override fun isElementApplicable(element: PsiElement, context: ActionContext): Boolean =
-        element.firstChild == null && MamlPsiUtil.container(element)?.let(MamlSpacingUtil::ownCommas).orEmpty().isNotEmpty()
+        element.firstChild == null && MamlPsiUtil.container(element)?.let(MamlSpacingUtil::ownCommas).orEmpty().any(MamlSpacingUtil::isRemovableComma)
 
     override fun getPresentation(context: ActionContext, element: PsiElement): Presentation =
         Presentation.of(MamlBundle.message("intention.remove.commas.text"))
