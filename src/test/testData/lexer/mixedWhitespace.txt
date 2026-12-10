@@ -1,5 +1,3 @@
 NUMBER ('1')
-WHITE_SPACE (' 	')
-WHITE_SPACE ('\n')
-WHITE_SPACE (' ')
+WHITE_SPACE (' 	\n ')
 NUMBER ('2')

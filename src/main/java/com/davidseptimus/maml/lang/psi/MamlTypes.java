@@ -1,10 +1,10 @@
 // This is a generated file. Not intended for manual editing.
 package com.davidseptimus.maml.lang.psi;
 
-import com.davidseptimus.maml.lang.psi.impl.*;
-import com.intellij.lang.ASTNode;
-import com.intellij.psi.PsiElement;
 import com.intellij.psi.tree.IElementType;
+import com.intellij.psi.PsiElement;
+import com.intellij.lang.ASTNode;
+import com.davidseptimus.maml.lang.psi.impl.*;
 
 public interface MamlTypes {
 
@@ -33,6 +33,7 @@ public interface MamlTypes {
   IElementType RBRACKET = new MamlTokenType("]");
   IElementType STRING = new MamlTokenType("STRING");
   IElementType TRUE = new MamlTokenType("true");
+  IElementType UNTERMINATED_MULTILINE_STRING = new MamlTokenType("UNTERMINATED_MULTILINE_STRING");
   IElementType UNTERMINATED_STRING = new MamlTokenType("UNTERMINATED_STRING");
 
   class Factory {
@@ -43,7 +44,8 @@ public interface MamlTypes {
       }
       else if (type == INCOMPLETE_KEY_VALUE) {
         return new MamlIncompleteKeyValueImpl(node);
-      } else if (type == INVALID_KEY) {
+      }
+      else if (type == INVALID_KEY) {
         return new MamlInvalidKeyImpl(node);
       }
       else if (type == INVALID_VALUE) {

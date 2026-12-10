@@ -23,6 +23,7 @@ object MamlSyntaxHighlighterColors {
 
             MamlTypes.COMMENT -> arrayOf(MamlTokenAttributes.COMMENT)
             MamlTypes.UNTERMINATED_STRING -> arrayOf(MamlTokenAttributes.STRING)
+            MamlTypes.UNTERMINATED_MULTILINE_STRING -> arrayOf(MamlTokenAttributes.MULTILINE_STRING)
 
             TokenType.BAD_CHARACTER -> arrayOf(MamlTokenAttributes.BAD_CHARACTER)
 

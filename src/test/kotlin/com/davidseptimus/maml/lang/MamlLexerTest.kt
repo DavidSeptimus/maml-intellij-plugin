@@ -125,7 +125,10 @@ class MamlLexerTest : MamlLexerTestCase() {
 
     fun testNewlines() = doTest("1\n2")
 
+    // A run of blanks and line breaks is one WHITE_SPACE token (LEX-3).
     fun testMixedWhitespace() = doTest("1 \t\n 2")
+
+    fun testBlankLinesBetweenMembers() = doTest("{\n  a: 1\n\n  \r\n\tb: 2\n}")
 
     // Edge Cases
 
@@ -151,6 +154,18 @@ class MamlLexerTest : MamlLexerTestCase() {
 
     fun testUnterminatedStringAtEof() = doTest("\"abc")
 
+    // An unterminated raw string runs to EOF and gets its own token (LEX-2).
+    fun testUnterminatedRawString() = doTest("{ a: \"\"\"abc")
+
+    fun testUnterminatedRawStringWithNewlines() = doTest("{ a: \"\"\"line1\nline2 }\n")
+
+    // Half-typed closing quotes at EOF belong to the raw string, not to a new quoted string.
+    fun testUnterminatedRawStringEndingInOneQuote() = doTest("{ a: \"\"\"abc\"")
+
+    fun testUnterminatedRawStringEndingInTwoQuotes() = doTest("{ a: \"\"\"abc\"\"")
+
+    fun testRawStringFollowedByQuotes() = doTest("\"\"\"abc\"\"\"\"")
+
     fun testDottedVersionNumber() = doTest("2.1.0")
 
     fun testLeadingPlus() = doTest("+1")
@@ -165,9 +180,6 @@ class MamlLexerTest : MamlLexerTestCase() {
     fun testBackslashBeforeRawStringClose() = doTest("{ path: \"\"\"C:\\temp\\\"\"\", next: 1 }")
 
     // Known-broken lexing (the golden file records today's tokens)
-
-    @KnownBroken("LEX-2", note = "an unterminated raw string gets the same token as a closed one")
-    fun testLex2UnterminatedRawString() = doTest("{ a: \"\"\"abc")
 
     @KnownBroken("PAR-2", note = "keys are lexed as NUMBER and TRUE, which the parser does not accept as keys")
     fun testPar2NumericAndKeywordKeys() = doTest("{ 200: \"OK\", true: 1 }")

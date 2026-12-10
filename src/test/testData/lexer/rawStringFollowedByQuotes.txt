@@ -1,0 +1,2 @@
+MULTILINE_STRING ('"""abc"""')
+UNTERMINATED_STRING ('"')

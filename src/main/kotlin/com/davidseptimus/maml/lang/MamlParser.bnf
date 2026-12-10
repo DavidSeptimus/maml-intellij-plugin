@@ -9,6 +9,8 @@
   elementTypeHolderClass="com.davidseptimus.maml.lang.psi.MamlTypes"
   elementTypeClass="com.davidseptimus.maml.lang.psi.MamlElementType"
   tokenTypeClass="com.davidseptimus.maml.lang.psi.MamlTokenType"
+  // Pinned so the IDE and the headless CI check (verifyGeneratedSources) generate the same code.
+  generate=[names="short"]
 
   // Token text doubles as the debug name Grammar-Kit prints in "expected" messages.
   // MamlLexer.flex defines every token; the rest keep their names as debug names.
@@ -35,7 +37,7 @@ value ::= object | array | STRING | MULTILINE_STRING | NUMBER | TRUE | FALSE | N
 }
 
 // Invalid/partial value - used for error recovery (e.g., incomplete keywords like "fa" for "false")
-invalid_value ::= IDENTIFIER | UNTERMINATED_STRING
+invalid_value ::= IDENTIFIER | UNTERMINATED_STRING | UNTERMINATED_MULTILINE_STRING
 
 // Object with error recovery - pin after opening brace
 object ::= LBRACE members? RBRACE {
@@ -55,14 +57,11 @@ private key_value_recoverable ::= key_value | incomplete_key_value {
 // Complete key-value pair - pin after seeing the colon (not the key)
 key_value ::= key COLON value {
   pin=2
-  methods=[getPresentation]
 }
 
 // Incomplete key-value pair - just a key without colon (for completion/error recovery)
 // Uses lookahead to only match if NOT followed by colon
-incomplete_key_value ::= invalid_key | (key &(!(COLON))) {
-  methods=[getPresentation]
-}
+incomplete_key_value ::= invalid_key | (key &(!(COLON)))
 
 invalid_key ::= UNTERMINATED_STRING
 

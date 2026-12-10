@@ -98,6 +98,11 @@ class MamlSyntaxHighlighterTest {
     }
 
     @Test
+    fun testUnterminatedMultilineStringHighlighting() {
+        assertHighlighting(MamlTypes.UNTERMINATED_MULTILINE_STRING, MamlTokenAttributes.MULTILINE_STRING)
+    }
+
+    @Test
     fun testMultilineStringInheritsFromString() {
         // Multiline string should have its own key that falls back to STRING
         val multilineKey = MamlTokenAttributes.MULTILINE_STRING

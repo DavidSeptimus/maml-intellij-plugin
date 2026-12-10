@@ -7,6 +7,7 @@ import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.project.DumbAware
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 
 /**
@@ -14,6 +15,7 @@ import com.intellij.psi.PsiElement
  * This includes:
  * - Partial/incomplete keywords (e.g., "fa" instead of "false")
  * - Unterminated strings (e.g., "hello without closing quote)
+ * - Unterminated raw strings (e.g., """hello with no closing triple quote)
  * - Invalid identifiers in value positions
  */
 class MamlInvalidValueAnnotator : Annotator, DumbAware {
@@ -43,6 +45,16 @@ class MamlInvalidValueAnnotator : Annotator, DumbAware {
                     .range(element.textRange)
                     .create()
             }
+
+            // The token runs to the end of the file, so mark only the opening quotes.
+            MamlTypes.UNTERMINATED_MULTILINE_STRING -> {
+                val start = element.textRange.startOffset
+                holder.newAnnotation(HighlightSeverity.ERROR, MamlBundle.message("annotator.invalid.value.unterminated.raw.string"))
+                    .range(TextRange(start, start + RAW_STRING_QUOTE.length))
+                    .create()
+            }
         }
     }
 }
+
+private const val RAW_STRING_QUOTE = "\"\"\""

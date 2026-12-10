@@ -1,27 +1,30 @@
 // This is a generated file. Not intended for manual editing.
 package com.davidseptimus.maml.lang.psi.impl;
 
-import com.davidseptimus.maml.lang.psi.MamlInvalidKey;
-import com.davidseptimus.maml.lang.psi.MamlVisitor;
-import com.intellij.extapi.psi.ASTWrapperPsiElement;
+import java.util.List;
+import org.jetbrains.annotations.*;
 import com.intellij.lang.ASTNode;
+import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
-import org.jetbrains.annotations.NotNull;
+import com.intellij.psi.util.PsiTreeUtil;
+import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
+import com.intellij.extapi.psi.ASTWrapperPsiElement;
+import com.davidseptimus.maml.lang.psi.*;
 
 public class MamlInvalidKeyImpl extends ASTWrapperPsiElement implements MamlInvalidKey {
 
-    public MamlInvalidKeyImpl(@NotNull ASTNode node) {
-        super(node);
-    }
+  public MamlInvalidKeyImpl(@NotNull ASTNode node) {
+    super(node);
+  }
 
-    public void accept(@NotNull MamlVisitor visitor) {
-        visitor.visitInvalidKey(this);
-    }
+  public void accept(@NotNull MamlVisitor visitor) {
+    visitor.visitInvalidKey(this);
+  }
 
-    @Override
-    public void accept(@NotNull PsiElementVisitor visitor) {
-        if (visitor instanceof MamlVisitor) accept((MamlVisitor) visitor);
-        else super.accept(visitor);
-    }
+  @Override
+  public void accept(@NotNull PsiElementVisitor visitor) {
+    if (visitor instanceof MamlVisitor) accept((MamlVisitor)visitor);
+    else super.accept(visitor);
+  }
 
 }

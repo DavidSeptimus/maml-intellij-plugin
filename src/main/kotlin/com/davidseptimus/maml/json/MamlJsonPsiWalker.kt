@@ -1,13 +1,13 @@
 package com.davidseptimus.maml.json
 
 import com.davidseptimus.maml.lang.MamlIdentifiers
+import com.davidseptimus.maml.lang.STRING_LITERALS
 import com.davidseptimus.maml.lang.psi.*
 import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.json.pointer.JsonPointerPosition
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ThreeState
 import com.jetbrains.jsonSchema.extension.JsonLikePsiWalker
@@ -146,5 +146,5 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         return if (content == null) element.text else "\"" + content + "\""
     }
 
-    private val QUOTED_STRINGS = TokenSet.create(MamlTypes.STRING, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_STRING)
+    private val QUOTED_STRINGS = STRING_LITERALS
 }

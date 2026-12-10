@@ -85,6 +85,8 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     fun testUnterminatedString() = doTest()
 
     fun testUnterminatedStringKey() = doTest()
+
+    fun testUnterminatedRawString() = doTest()
 }
 
 /**
@@ -92,9 +94,6 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
  * purpose; the fix for each finding regenerates its dump. The file name starts with the finding ID.
  */
 class MamlParserKnownBrokenCorpusTest : MamlParsingTestCase("parser/knownBroken") {
-
-    @KnownBroken("LEX-2")
-    fun testLex2UnterminatedRawString() = doTest()
 
     @KnownBroken("PAR-1")
     fun testPar1ArrayClosedByBrace() = doTest()

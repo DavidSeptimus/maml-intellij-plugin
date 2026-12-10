@@ -10,6 +10,7 @@ Maml file
           PsiElement(:)(':')
           PsiWhiteSpace(' ')
           MamlValueImpl(VALUE)
-            PsiElement(MULTILINE_STRING)('"""abc')
+            MamlInvalidValueImpl(INVALID_VALUE)
+              PsiElement(UNTERMINATED_MULTILINE_STRING)('"""abc')
       PsiErrorElement:',', <incomplete key value>, <key value> or '}' expected
         <empty list>

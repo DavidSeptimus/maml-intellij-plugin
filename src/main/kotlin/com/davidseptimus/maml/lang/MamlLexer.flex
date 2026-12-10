@@ -23,9 +23,8 @@ import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
 %type IElementType
 %unicode
 
-// Whitespace and newlines
-WS=[ \t]
-NL=\r\n|\n|\r
+// One token per run of blanks and line breaks, so a gap is a single WHITE_SPACE leaf
+WS=[ \t\r\n]+
 
 // String characters - excluding backslash and quote
 STRING_CHAR=[^\\\"\u0000-\u001F]
@@ -51,9 +50,7 @@ COMMENT=#[^\r\n]*
 
 %%
 <YYINITIAL> {
-  // Whitespace (spaces, tabs, newlines)
-  {WS}+                    { return WHITE_SPACE; }
-  {NL}+                    { return WHITE_SPACE; }
+  {WS}                     { return WHITE_SPACE; }
 
   // Comments
   {COMMENT}                { return COMMENT; }
@@ -74,8 +71,9 @@ COMMENT=#[^\r\n]*
   // Multiline string (must come before regular string)
   \"\"\"({ML_CHAR})*\"\"\" { return MULTILINE_STRING; }
 
-  // Unterminated multiline string (stops at EOF)
-  \"\"\"({ML_CHAR})* { return MULTILINE_STRING; }
+  // Unterminated multiline string: runs to EOF, including one or two quotes right before it
+  // (reported by MamlInvalidValueAnnotator)
+  \"\"\"({ML_CHAR})*\"{0,2} { return UNTERMINATED_MULTILINE_STRING; }
 
   // Regular string
   \"({STRING_CHAR}|{ESCAPE_SEQ})*\" { return STRING; }

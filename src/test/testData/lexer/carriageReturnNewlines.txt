@@ -1,6 +1,5 @@
 { ('{')
-WHITE_SPACE ('\n')
-WHITE_SPACE ('  ')
+WHITE_SPACE ('\n  ')
 IDENTIFIER ('a')
 : (':')
 WHITE_SPACE (' ')

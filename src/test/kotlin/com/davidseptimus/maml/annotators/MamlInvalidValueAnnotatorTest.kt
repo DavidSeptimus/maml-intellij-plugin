@@ -17,6 +17,22 @@ class MamlInvalidValueAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkHighlighting()
     }
 
+    // The message contains \"\"\", which the <error descr> markup cannot hold, so check the highlights directly.
+    // The token runs to EOF; the error covers only the opening quotes.
+    fun testUnterminatedRawStringAnnotation() {
+        myFixture.configureByText("test.maml", "{ key: \"\"\"abc\nnext: 1 }")
+
+        val errors = myFixture.doHighlighting(HighlightSeverity.ERROR)
+        val unterminated = errors.single { it.description == "Unterminated raw string: no closing \"\"\"" }
+        assertEquals(7, unterminated.startOffset)
+        assertEquals("\"\"\"", unterminated.text)
+    }
+
+    fun testClosedRawStringNoError() {
+        myFixture.configureByText("test.maml", "{ key: \"\"\"abc\"\"\", next: 1 }")
+        myFixture.checkHighlighting()
+    }
+
     fun testInvalidIdentifierInValuePosition() {
         myFixture.configureByText("test.maml", "[<error descr=\"Invalid identifier in value position: 'someIdentifier'\">someIdentifier</error>]")
         myFixture.checkHighlighting()

@@ -2,6 +2,7 @@
 # - Validate Gradle Wrapper.
 # - Run 'test' and 'verifyPlugin' tasks.
 # - Run the 'buildPlugin' task and prepare artifact for further tests.
+# - Check that the committed lexer and parser match the grammars ('verifyGeneratedSources').
 # - Run the 'runPluginVerifier' task.
 # - Create a draft release.
 #
@@ -56,6 +57,10 @@ jobs:
       # Build plugin
       - name: Build plugin
         run: ./gradlew buildPlugin
+
+      # Regenerate the lexer and parser from the grammars and fail if the committed code differs
+      - name: Verify generated sources
+        run: ./gradlew verifyGeneratedSources
 
       # Prepare plugin archive content for creating artifact
       - name: Prepare Plugin Artifact
