@@ -16,9 +16,9 @@ import com.intellij.psi.util.PsiTreeUtil
 
 /**
  * Puts every entry of a container, and of the containers nested in it, on its own line, then re-indents.
- * Only whitespace changes, plus the commas when the MAML code style removes them (as the formatter does:
- * not those next to incomplete entries, nor trailing ones it keeps), so comments and incomplete entries
- * stay where they are.
+ * Only whitespace changes, plus, when the MAML code style's "Remove commas" is on, the commas that option
+ * removes in the formatter (not those next to incomplete entries, nor trailing ones "Keep trailing commas"
+ * keeps), so comments and incomplete entries stay where they are.
  */
 class ExpandContentsIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement::class.java), DumbAware {
 

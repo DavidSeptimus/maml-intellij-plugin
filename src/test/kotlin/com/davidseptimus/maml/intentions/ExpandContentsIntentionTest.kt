@@ -186,7 +186,6 @@ class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
         myFixture.checkResult("{\n  a: [\n    1\n    2,\n  ]\n  b: 2,\n}")
     }
 
-
     companion object {
         private const val TEXT = "intention.expand.contents.text"
     }

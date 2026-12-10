@@ -74,6 +74,12 @@ class RemoveCommasFromContainerIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
+    // A syntax error inside a closed object does not hold back the comma after it.
+    fun testErrorInsideAClosedEntryDoesNotKeepItsComma() {
+        configure("[{x: 1 y: 2}, <caret>3]")
+        launch(TEXT)
+        myFixture.checkResult("[\n  {x: 1 y: 2}\n  3\n]")
+    }
 
     companion object {
         private const val TEXT = "intention.remove.commas.text"

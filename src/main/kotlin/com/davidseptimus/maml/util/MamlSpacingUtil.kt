@@ -200,8 +200,17 @@ object MamlSpacingUtil {
         else -> false
     }
 
-    private fun isCompleteEntry(element: PsiElement?): Boolean =
-        (element is MamlValue || element is MamlKeyValue) && !PsiTreeUtil.hasErrorElements(element)
+    /**
+     * Whether [element] is an entry that ends where it should, so that without the comma after it the next
+     * entry cannot join it: a value that is not a broken word or an unclosed container, or a key value with
+     * its colon and such a value. An error deeper inside, in a closed container, does not matter.
+     */
+    private fun isCompleteEntry(element: PsiElement?): Boolean = when (element) {
+        is MamlValue -> element.invalidValue == null && (element.array ?: element.`object`)?.let(::isClosed) ?: true
+        is MamlKeyValue -> MamlPsiUtil.hasColon(element) && element.children.none { it is PsiErrorElement } &&
+            isCompleteEntry(element.value)
+        else -> false
+    }
 
     private fun commaBetween(entry: PsiElement, next: PsiElement): PsiElement? =
         generateSequence(entry.nextSibling) { it.nextSibling }
