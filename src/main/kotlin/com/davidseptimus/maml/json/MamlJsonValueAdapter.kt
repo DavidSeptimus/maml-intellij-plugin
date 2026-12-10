@@ -41,6 +41,7 @@ sealed class MamlJsonValueAdapter<T : PsiElement>(protected val element: T) : Js
     }
 }
 
+/** A scalar value, or a key used as its property's name. A key is always a string, whatever token spells it. */
 class MamlJsonGenericValueAdapter(value: PsiElement) : MamlJsonValueAdapter<PsiElement>(value) {
     override fun isStringLiteral(): Boolean {
         return when {
