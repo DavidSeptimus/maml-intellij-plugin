@@ -43,11 +43,14 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             }
             val range = ElementManipulators.getValueTextRange(element)
             val content = range.substring(element.text)
-            // A URL opens as its value, escapes decoded (`\u{41}` is `A`), without the blank space around it (a raw string
-            // on its own lines ends in a line break), and with what a URL cannot hold, such as a decoded space or quote,
+            // A URL is a string whose text, blank space around it aside (a raw string on its own lines ends in a line
+            // break), has no space or line break: a string of prose that starts with a URL is not one. It opens as its
+            // value, escapes decoded (`\u{41}` is `A`), with what a URL cannot hold, such as a decoded space or quote,
             // percent-encoded.
-            val url = (element as MamlValue).stringValue?.trim()?.let(::encodeForUrl) ?: content
-            if (GlobalPathReferenceProvider.isWebReferenceUrl(url)) return arrayOf(WebReference(element, range, url))
+            if (content.trim().none(Char::isWhitespace)) {
+                val url = encodeForUrl(((element as MamlValue).stringValue ?: content).trim())
+                if (GlobalPathReferenceProvider.isWebReferenceUrl(url)) return arrayOf(WebReference(element, range, url))
+            }
 
             val schemeLength = if (content.startsWith(FILE_SCHEME)) FILE_SCHEME.length else 0
             val path = content.substring(schemeLength)
@@ -107,17 +110,23 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
                 ('/' in text || FILE_EXTENSION.containsMatchIn(text))
 
         /**
-         * Percent-encodes, as UTF-8, the characters a URL may not contain as they are: whitespace, control characters,
-         * and the double quote, angle brackets, backslash, caret, backtick, braces and vertical bar.
+         * Percent-encodes, as UTF-8, the characters a URL may not contain as they are: spaces of any kind, control
+         * characters (C0, DEL and C1), the double quote, angle brackets, backslash, caret, backtick, braces and vertical
+         * bar, and a `%` that does not start a percent escape.
          */
         fun encodeForUrl(text: String): String = buildString {
-            for (c in text) {
-                if (c <= ' ' || c == '\u007F' || c in "\"<>\\^`{|}") {
+            for ((i, c) in text.withIndex()) {
+                val strayPercent = c == '%' && !(isHex(text, i + 1) && isHex(text, i + 2))
+                if (c <= ' ' || Character.isISOControl(c) || Character.isSpaceChar(c) || c in "\"<>\\^`{|}" || strayPercent) {
                     c.toString().toByteArray(Charsets.UTF_8).forEach { append('%').append("%02X".format(it.toInt() and 0xFF)) }
                 } else {
                     append(c)
                 }
             }
+        }
+
+        private fun isHex(text: String, index: Int): Boolean = index < text.length && text[index].let {
+            it in '0'..'9' || it in 'A'..'F' || it in 'a'..'f'
         }
 
         private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")

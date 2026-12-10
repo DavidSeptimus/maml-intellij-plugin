@@ -133,6 +133,22 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("https://example.org/docs", reference.url)
     }
 
+    // Prose that starts with a URL is not a URL.
+    fun testProseStartingWithAUrlIsNotALink() {
+        configure("{ d: \"\"\"\nhttps://example.org is our site.\nSee the docs.\n\"\"\" }")
+        assertEmpty(value().references.filterIsInstance<WebReference>())
+        configure("{ d: \"https://example.org is our site\" }")
+        assertEmpty(value().references.filterIsInstance<WebReference>())
+    }
+
+    // Other spaces, C1 controls and a '%' that starts no escape are encoded too; a real escape is kept.
+    fun testUrlEncodingOfOtherCharacters() {
+        assertEquals(
+            "https://example.org/a%C2%A0b%C2%85/100%25?x=%41",
+            MamlStringReferenceContributor.encodeForUrl("https://example.org/a b\u0085/100%?x=%41"),
+        )
+    }
+
     // A decoded space or quote cannot appear in a URL as it is, so it is percent-encoded.
     fun testDecodedUrlIsPercentEncoded() {
         configure("{ site: \"https://example.org/a\\u{20}b?q=\\\"x\\\"&r=é\" }")

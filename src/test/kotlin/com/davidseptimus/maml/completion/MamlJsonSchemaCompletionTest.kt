@@ -72,7 +72,7 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
 
     // On the line of the opening quotes a raw string cannot start with a quote or be empty; after its line break it can.
     fun testValueStartingWithAQuoteNeedsTheRawStringsLineBreak() {
-        bindSchema("""{ "properties": { "v": { "enum": ["\"quoted\" word", "", "plain"] } } }""")
+        bindSchema("""{ "properties": { "v": { "enum": ["\"quoted\" word", "", "\nindented", "plain"] } } }""")
         configure("{ v: \"\"\"<caret>\"\"\" }")
         assertEquals(listOf("plain"), completionVariants())
         configure("{ v: \"\"\"\n<caret>\"\"\" }")
