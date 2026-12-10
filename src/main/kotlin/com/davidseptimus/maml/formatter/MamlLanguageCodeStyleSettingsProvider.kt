@@ -61,14 +61,6 @@ class MamlLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider(
                     MamlBundle.message("formatter.space_after_colon.label"),
                     groups.SPACES_OTHER
                 )
-                consumer.showCustomOption(
-                    MamlCodeStyleSettings::class.java,
-                    "SPACE_AFTER_COMMENT_HASH",
-                    MamlBundle.message("formatter.space_after_comment_hash.label"),
-                    groups.SPACES_OTHER,
-                    COMMENT_HASH_OPTIONS,
-                    COMMENT_HASH_VALUES
-                )
             }
 
             SettingsType.BLANK_LINES_SETTINGS -> {
@@ -115,6 +107,16 @@ class MamlLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider(
                     MamlBundle.message("formatter.objects.label"),
                     ALIGN_OPTIONS,
                     ALIGN_VALUES
+                )
+
+                // The Spaces tab shows only yes-or-no options, so this three-way one stays here.
+                consumer.showCustomOption(
+                    MamlCodeStyleSettings::class.java,
+                    "SPACE_AFTER_COMMENT_HASH",
+                    MamlBundle.message("formatter.space_after_comment_hash.label"),
+                    groups.WRAPPING_COMMENTS,
+                    COMMENT_HASH_OPTIONS,
+                    COMMENT_HASH_VALUES
                 )
 
                 consumer.showCustomOption(
@@ -220,7 +222,6 @@ private val INDENT_SAMPLE = """
 """.trimIndent()
 
 private val SPACING_SAMPLE = """
-    #A comment
     {
       name: "maml", version: 2
       ports: [80, 443]
@@ -250,6 +251,7 @@ private val BLANK_LINES_SAMPLE = """
 """.trimIndent()
 
 private val WRAPPING_SAMPLE = """
+    #A comment
     {
       "quoted": "a key that needs no quotes",
       "needs quotes": "a key with a space",

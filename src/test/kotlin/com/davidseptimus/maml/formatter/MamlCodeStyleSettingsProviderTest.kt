@@ -6,6 +6,8 @@ import com.intellij.application.options.CodeStyle
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.codeStyle.CodeStyleSettings
+import com.intellij.psi.codeStyle.CodeStyleSettingsCustomizable
+import com.intellij.psi.codeStyle.CustomCodeStyleSettings
 import com.intellij.psi.codeStyle.CodeStyleSettingsProvider
 import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
@@ -57,13 +59,33 @@ class MamlCodeStyleSettingsProviderTest : BasePlatformTestCase() {
         assertTrue(two.contains("\n\n\n"))
     }
 
-    fun testSpacesPreviewShowsTheCommentOption() {
+    fun testWrappingPreviewShowsTheCommentOption() {
         val maml = settings.getCustomSettings(MamlCodeStyleSettings::class.java)
         maml.SPACE_AFTER_COMMENT_HASH = CommentHashSpaceOptions.ANY.id
-        val any = formatSample(SettingsType.SPACING_SETTINGS)
+        val any = formatSample(SettingsType.WRAPPING_AND_BRACES_SETTINGS)
         maml.SPACE_AFTER_COMMENT_HASH = CommentHashSpaceOptions.AT_LEAST_ONE.id
-        val atLeastOne = formatSample(SettingsType.SPACING_SETTINGS)
+        val atLeastOne = formatSample(SettingsType.WRAPPING_AND_BRACES_SETTINGS)
         assertFalse(any == atLeastOne)
+    }
+
+    // The Spaces tab shows every custom option as a checkbox bound to a boolean field.
+    fun testSpacesTabShowsOnlyBooleanOptions() {
+        val fields = mutableListOf<String>()
+        val consumer = object : CodeStyleSettingsCustomizable {
+            override fun showAllStandardOptions() {}
+            override fun showStandardOptions(vararg optionNames: String) {}
+            override fun showCustomOption(
+                settingsClass: Class<out CustomCodeStyleSettings>, fieldName: String, title: String, groupName: String?,
+                vararg options: Any,
+            ) {
+                fields += fieldName
+            }
+        }
+        provider.customizeSettings(consumer, SettingsType.SPACING_SETTINGS)
+        assertNotEmpty(fields)
+        for (field in fields) {
+            assertEquals(field, java.lang.Boolean.TYPE, MamlCodeStyleSettings::class.java.getField(field).type)
+        }
     }
 
     fun testWrappingPreviewShowsTheKeyAndCommaOptions() {

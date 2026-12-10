@@ -17,7 +17,6 @@
 - [x] After Comma
 - [x] Before ":"
 - [x] After ":"
-- [x] After '#' in comments (any, at least one, exactly one)
 
 ### Blank Lines
 
@@ -40,6 +39,10 @@
 
 - [x] Line breaks
 - [x] Trailing commas
+
+#### Comments
+
+- [x] After '#' in comments (any, at least one, exactly one)
 
 #### Other
 

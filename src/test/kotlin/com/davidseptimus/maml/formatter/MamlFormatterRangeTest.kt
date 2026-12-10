@@ -128,4 +128,15 @@ class MamlFormatterRangeTest : MamlCodeInsightTestCase() {
         settings.REMOVE_COMMAS = true
         doTest("{\n  a: 1<selection>\n  ,</selection>\n  b: 2\n}", "{\n  a: 1\n  b: 2\n}")
     }
+
+    // A comma alone on its line stays when neither line break around it is inside the range: removing it
+    // would leave a blank line. (The platform then formats the space before the selected comma.)
+    fun testCommaOnItsOwnLineStaysWhenItsLineBreaksAreOutside() {
+        doTest("[\n  1\n  <selection>,</selection>\n]", "[\n  1,\n]")
+    }
+
+    // The gaps around a removed trailing comma become one, which the formatter then spaces.
+    fun testGapsAroundARemovedTrailingCommaJoin() {
+        doTest("[1 <selection>,</selection> ]", "[1]")
+    }
 }

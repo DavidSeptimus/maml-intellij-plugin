@@ -132,7 +132,10 @@ object MamlSpacingUtil {
         MamlPsiUtil.withoutReformatting(container) { commas.forEach { deleteComma(it) } }
     }
 
-    /** Deletes [comma] as [removeOwnCommas] does, changing no whitespace outside [range]. */
+    /**
+     * Deletes [comma] as [removeOwnCommas] does, changing no whitespace outside [range]. A comma alone on its line
+     * stays when neither line break around it lies inside [range], since deleting it would leave a blank line.
+     */
     fun removeComma(comma: PsiElement, range: TextRange? = null) {
         MamlPsiUtil.withoutReformatting(comma) { deleteComma(comma, range) }
     }
@@ -140,20 +143,27 @@ object MamlSpacingUtil {
     private fun deleteComma(comma: PsiElement, range: TextRange? = null) {
         val before = PsiTreeUtil.prevLeaf(comma)
         val after = PsiTreeUtil.nextLeaf(comma)
+        if (before !is PsiWhiteSpace || after !is PsiWhiteSpace) {
+            comma.node.treeParent.removeChild(comma.node)
+            return
+        }
         // Keep one of the two gaps: the line break if only one side has it, the one before otherwise. When
         // both are line breaks, either can go, so one inside the range is chosen.
-        val drop = if (before is PsiWhiteSpace && after is PsiWhiteSpace) {
-            val candidates = when {
-                after.isLineBreak() && !before.isLineBreak() -> listOf(before)
-                after.isLineBreak() -> listOf(after, before)
-                else -> listOf(after)
-            }
-            candidates.firstOrNull { range == null || range.contains(it.textRange) }
-        } else {
-            null
+        val candidates = when {
+            after.isLineBreak() && !before.isLineBreak() -> listOf(before)
+            after.isLineBreak() -> listOf(after, before)
+            else -> listOf(after)
         }
+        val drop = candidates.firstOrNull { range == null || range.contains(it.textRange) }
+        if (drop == null && before.isLineBreak() && after.isLineBreak()) return
         comma.node.treeParent.removeChild(comma.node)
-        drop?.node?.let { it.treeParent.removeChild(it) }
+        if (drop != null) {
+            drop.node.treeParent.removeChild(drop.node)
+        } else {
+            // Neither gap may change: join them into one whitespace node with the same text.
+            before.node.treeParent.replaceChild(before.node, ASTFactory.whitespace(before.text + after.text))
+            after.node.treeParent.removeChild(after.node)
+        }
     }
 
     /** Re-indents the lines of [element] without running the formatter's pre-processors. */
