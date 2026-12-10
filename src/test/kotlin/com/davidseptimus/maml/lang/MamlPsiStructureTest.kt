@@ -217,12 +217,12 @@ class MamlPsiStructureTest : MamlParsingTestCase() {
         assertInstanceOf(PsiTreeUtil.findChildOfType(parse("\"\"\"hello"), MamlValue::class.java), MamlInvalidValue::class.java)
     }
 
-    // PSI-2: a string value is named by its decoded value; other values have no name.
+    // PSI-2: a string value is named by its value, on one line; other values have no name.
     fun testStringValuesAreNamedByTheirValue() {
-        val file = parse("[\"a\\nb\", \"\"\"\nraw\"\"\", 1, { k: 2 }]")
+        val file = parse("[\"a\\nb\", \"\"\"\nraw\nstring\"\"\", 1, { k: 2 }]")
         val items = PsiTreeUtil.findChildOfType(file, MamlArray::class.java)!!.valueList
-        assertEquals(listOf("a\nb", "raw", null, null), items.map { (it as NavigatablePsiElement).name })
-        assertEquals(listOf("a\nb", "raw", null, null), items.map { it.stringValue })
+        assertEquals(listOf("a\\nb", "raw\\nstring", null, null), items.map { (it as NavigatablePsiElement).name })
+        assertEquals(listOf("a\nb", "raw\nstring", null, null), items.map { it.stringValue })
     }
 
     fun testLiteralsAreLiterals() {

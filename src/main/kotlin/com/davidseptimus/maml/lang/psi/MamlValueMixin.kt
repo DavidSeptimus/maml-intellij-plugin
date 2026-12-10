@@ -11,8 +11,11 @@ abstract class MamlValueMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlV
     /** File and web references from [com.davidseptimus.maml.references.MamlStringReferenceContributor]. */
     override fun getReferences(): Array<PsiReference> = ReferenceProvidersRegistry.getReferencesFromProviders(this)
 
-    /** A string value is named by its value; containers and other literals have no name. */
-    override fun getName(): String? = stringValue
+    /**
+     * A string value is named by its value, escaped onto one line as a quoted string would spell it; containers and
+     * other literals have no name.
+     */
+    override fun getName(): String? = stringValue?.let(MamlStringUtil::escape)
 
     /**
      * The value as written, without checking it against the spec (an empty raw string is ""; see
