@@ -129,6 +129,9 @@ class MamlParserErrorCorpusTest : MamlParsingTestCase("parser/errors") {
     // Recovery skips 0.1:8080 and 30:45 instead of making keys of them, and keeps next.
     fun testBrokenValueTailIsNotAKey() = doCorpusTest()
 
+    // The ']' leaves the inner object unclosed and closes the list, and b stays in the outer object.
+    fun testBracketClosesEnclosingArray() = doCorpusTest()
+
     fun testNumberAfterInvalidValueIsNotAKey() = doCorpusTest()
 
     fun testNumberKeyAfterBadCharacterIsSkipped() = doCorpusTest()

@@ -8,7 +8,6 @@ import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.psi.util.elementType
 
 object MamlPsiUtil {
     fun hasElementType(node: ASTNode, type: IElementType): Boolean =
@@ -40,24 +39,6 @@ object MamlPsiUtil {
     fun container(element: PsiElement?): PsiElement? =
         PsiTreeUtil.getParentOfType(element, MamlArray::class.java, MamlObject::class.java)
 
-    fun isPrimitiveValue(element: PsiElement): Boolean {
-        return PRIMITIVE_VALUES.contains(element.node.elementType) || element.elementType == MamlTypes.STRING && element.parent is MamlValue
-    }
-
-    fun isEmptyContainer(element: PsiElement): Boolean {
-        return when (element) {
-            is MamlArray -> element.items?.valueList.isNullOrEmpty()
-            is MamlObject -> element.members?.keyValueList.isNullOrEmpty()
-            else -> {
-                when (element.elementType) {
-                    MamlTypes.RBRACKET -> element.prevSibling?.elementType == MamlTypes.LBRACKET
-                    MamlTypes.RBRACE -> element.prevSibling?.elementType == MamlTypes.LBRACE
-                    else -> false
-                }
-            }
-        }
-    }
-
     /** Replaces [element] with a token of [type] spelled [text], leaving the whitespace around it alone. */
     fun replaceWithToken(element: PsiElement, type: IElementType, text: String) {
         replaceVerbatim(element, ASTFactory.leaf(type, text))
@@ -80,12 +61,4 @@ object MamlPsiUtil {
     fun withoutReformatting(context: PsiElement, edit: () -> Unit) {
         CodeStyleManager.getInstance(context.project).performActionWithFormatterDisabled(edit)
     }
-
-    private val PRIMITIVE_VALUES = TokenSet.create(
-        MamlTypes.MULTILINE_STRING,
-        MamlTypes.NUMBER,
-        MamlTypes.TRUE,
-        MamlTypes.FALSE,
-        MamlTypes.NULL
-    )
 }
