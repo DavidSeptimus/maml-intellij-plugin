@@ -1,6 +1,5 @@
 package com.davidseptimus.maml.completion
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 import com.intellij.codeInsight.lookup.Lookup
 
@@ -27,10 +26,28 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertSameElements(completionVariants(), "\"green\"", "\"red\"", "true", "false", "null")
     }
 
-    @KnownBroken("REF-1", note = "the string's file reference spans the quotes, so its prefix matches no value")
-    fun testNoEnumValuesInsideQuotes() {
+    fun testEnumValuesInsideQuotes() {
         configure("{ color: \"<caret>\" }")
-        assertEmpty(completionVariants())
+        assertSameElements(completionVariants(), "green", "red")
+    }
+
+    fun testEnumValueCompletesInsideQuotes() {
+        configure("{ color: \"r<caret>\" }")
+        myFixture.completeBasic()
+        assertEquals("r", myFixture.lookup.itemPattern(myFixture.lookupElements!!.first()))
+        pick("red")
+        assertEquals("{ color: \"red\" }", myFixture.editor.document.text)
+    }
+
+    // The whole text before the caret is the prefix, not the last path segment or word, so it is replaced whole.
+    fun testValueWithSlashOrSpaceCompletesInsideQuotes() {
+        bindSchema("""{ "properties": { "type": { "enum": ["text/plain", "text/html", "my value"] } } }""")
+        configure("{ type: \"text/pl<caret>\" }")
+        myFixture.completeBasic()
+        assertEquals("{ type: \"text/plain\" }", myFixture.editor.document.text)
+        configure("{ type: \"my v<caret>\" }")
+        myFixture.completeBasic()
+        assertEquals("{ type: \"my value\" }", myFixture.editor.document.text)
     }
 
     fun testBooleanValuesAreOfferedOnce() {

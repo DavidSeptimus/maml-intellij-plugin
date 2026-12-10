@@ -9,10 +9,15 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.impl.source.tree.LeafPsiElement
+import com.intellij.psi.search.LocalSearchScope
+import com.intellij.psi.search.SearchScope
 import com.intellij.util.IncorrectOperationException
 
 /**
  * Mixin implementation for MAML keys that provides rename support and references.
+ *
+ * A key is its own declaration. Its usages are the other keys at its structural path in its file
+ * ([MamlPsiUtil.keysAtSamePath]), which rename and Find Usages work on.
  */
 abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNamedElement {
 
@@ -46,17 +51,21 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
                 name
             }
             // A parsed token, so the new key gets the type the lexer gives it (STRING, IDENTIFIER, NUMBER...).
-            node.replaceChild(keyNode, MamlElementFactory.createKey(project, newText).firstChild.node)
+            MamlPsiUtil.replaceVerbatim(keyNode, MamlElementFactory.createKey(project, newText).firstChild.node)
         }
 
         return this
     }
 
+    override fun getNameIdentifier(): PsiElement? = firstChild
+
+    override fun getUseScope(): SearchScope = LocalSearchScope(containingFile)
+
     // A key with no closing quote runs to the end of the line, so it refers to nothing and is never a rename
     // usage of a key with the same name (its setName refuses).
     override fun getReference(): PsiReference? {
         if (node.firstChildNode?.elementType == MamlTypes.UNTERMINATED_STRING) return null
-        return MamlKeyReference(this)
+        return MamlKeyReference(this as MamlKey)
     }
 
     override fun getReferences(): Array<PsiReference> {
@@ -66,9 +75,11 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
 }
 
 /**
- * Reference implementation for MAML keys that enables find usages and rename refactoring.
+ * A key's reference to itself, which makes it a usage of the other keys at its structural path. It ranges
+ * over the text inside the quotes, while its canonical text is the decoded name, as JSON's
+ * `JsonPropertyNameReference` does.
  */
-class MamlKeyReference(private val key: MamlKeyMixin) : PsiReference {
+class MamlKeyReference(private val key: MamlKey) : PsiReference {
 
     override fun getElement(): PsiElement = key
 
@@ -98,11 +109,8 @@ class MamlKeyReference(private val key: MamlKeyMixin) : PsiReference {
         return key
     }
 
-    override fun isReferenceTo(element: PsiElement): Boolean {
-        // A key references another key if they have the same name and are in the same file
-        if (element !is MamlNamedElement) return false
-        return element.name == key.name && element.containingFile == key.containingFile
-    }
+    override fun isReferenceTo(element: PsiElement): Boolean =
+        element is MamlKey && element != key && MamlPsiUtil.isAtSamePath(key, element)
 
     override fun isSoft(): Boolean {
         // Soft references don't cause errors if unresolved

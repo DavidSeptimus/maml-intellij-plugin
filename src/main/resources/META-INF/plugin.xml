@@ -129,9 +129,18 @@
 
         <!-- Navigation -->
         <breadcrumbsInfoProvider implementation="com.davidseptimus.maml.navigation.MamlBreadcrumbsProvider"/>
+        <qualifiedNameProvider implementation="com.davidseptimus.maml.navigation.MamlQualifiedNameProvider"/>
 
-        <!-- Refactoring -->
+        <!-- File and web references in string values -->
+        <psi.referenceContributor language="MAML" implementation="com.davidseptimus.maml.references.MamlStringReferenceContributor"/>
+        <lang.elementManipulator forClass="com.davidseptimus.maml.lang.psi.MamlValue"
+                                 implementationClass="com.davidseptimus.maml.references.MamlStringManipulator"/>
+
+        <!-- Refactoring and Find Usages: a key's usages are the keys at its structural path in its file -->
         <renamePsiElementProcessor implementation="com.davidseptimus.maml.refactoring.MamlRenamePsiElementProcessor"/>
+        <renameHandler implementation="com.davidseptimus.maml.refactoring.MamlKeyInplaceRenameHandler"/>
+        <referencesSearch implementation="com.davidseptimus.maml.refactoring.MamlKeyReferencesSearcher"/>
+        <lang.findUsagesProvider language="MAML" implementationClass="com.davidseptimus.maml.refactoring.MamlFindUsagesProvider"/>
 
         <!-- Inlay Hints -->
         <codeInsight.declarativeInlayProvider language="MAML"

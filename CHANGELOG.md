@@ -4,7 +4,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Find Usages (Alt+F7) and usage highlighting for keys. They find the keys at the same path in the same file, with any array index, however each name is spelled (`id`, `"id"`, `"i\u{64}"`).
+- In-place rename of keys. Inside quotes, what you type is MAML text, so `\"` means a quote. A key written with escapes opens the rename dialog instead.
+- Copy Reference copies a key's path, such as `server.ports[0].name`.
+- Strings that look like file paths (`"config/app.json"`, `"settings.json"`) link to the file: Ctrl+click opens it, and completion inside the string offers files. URLs in strings open in the browser.
+- The duplicate-key inspection offers "Navigate to duplicates".
+
 ### Changed
+
+- Renaming a key renames only the keys at the same path in the same file, with any array index. Renaming `id` in one item of `[{ id: 1 }, { id: 2 }]` renames both; a `name` key under a different parent keeps its name. Before, every key with that name in the file was renamed.
+- Only strings that look like paths link to files: ones with a `/`, ones that end in a file extension, and `file://` URLs. A bare name such as `"Dockerfile"` no longer links. A relative path is looked up only next to the MAML file, no longer also in its parent folder.
+- The duplicate-key "Rename key" fix renames only the duplicate it was invoked on. It gives the key a free name (`name2`) and lets you edit it. Before, it renamed the first occurrence too and never cleared the error.
 
 - Keys made only of digits (`200: "OK"`) and the keys `true`, `false` and `null` now parse, as the MAML spec allows. Before, everything after such a key dropped out of the structure view, folding and schema validation. "Remove quotes" in the key quoting style now unquotes them, and rename leaves them unquoted.
 - The "Unquoted key that is not an identifier" inspection (formerly "Invalid identifier key names", which could never fire) reports number keys with `.` or `+`, such as `1.5` or `1e+5`, and offers to quote them.
@@ -27,6 +39,9 @@
 - Added properties and completed known keys are quoted when the name cannot be written unquoted (`"my key"`, `"$schema"`).
 - Unquoted keys now match a JSON Schema `propertyNames` enum.
 - The colour settings preview is valid MAML and colours every key and escape sequence.
+- Renaming a file that a MAML string refers to updates the string. Before, the rename failed with an error.
+- Completion inside a quoted value (`color: "r"`) offers the JSON Schema's values. Before, it offered nothing.
+- Renaming a key keeps the spacing around the other keys it renames.
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
 
 ## [0.7.4] - 2026-06-30

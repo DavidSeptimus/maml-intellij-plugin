@@ -1,12 +1,12 @@
 package com.davidseptimus.maml.lang.psi
 
-import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiNameIdentifierOwner
 
 /**
  * Interface for MAML elements that have a name and can be renamed.
  * This is used for keys in key-value pairs to support refactoring operations.
  */
-interface MamlNamedElement : PsiNamedElement {
+interface MamlNamedElement : PsiNameIdentifierOwner {
     /**
      * Returns the name of this element without quotes, with escape sequences decoded.
      */

@@ -44,7 +44,9 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
             else -> ::escapeQuotedValue
         }
         val offered = variants.map { MamlLookupElement(it, escape) }
-        result.addAllElements(offered)
+        // Inside quotes a value replaces all the text before the caret, which may hold '/' or spaces.
+        val schemaResult = if (inQuotedString) result.withPrefixMatcher(quotedTextBeforeCaret(parameters)) else result
+        schemaResult.addAllElements(offered)
         if (!atKey && offered.isEmpty()) return
 
         val offeredNames = offered.mapTo(HashSet()) { it.lookupString.removeSurrounding("\"") }
@@ -54,6 +56,11 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
             val allowed = !atKey || objectSchemas.isEmpty() || objectSchemas.any { it.allowsProperty(MamlStringUtil.unescape(name)) }
             if (name !in offeredNames && allowed) result.passResult(other)
         }
+    }
+
+    private fun quotedTextBeforeCaret(parameters: CompletionParameters): String {
+        val position = parameters.position
+        return position.text.substring(1, parameters.offset - position.textRange.startOffset)
     }
 
     private fun objectSchemas(root: JsonSchemaObject, key: PsiElement, position: PsiElement): Collection<JsonSchemaObject> {

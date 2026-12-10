@@ -1,0 +1,58 @@
+package com.davidseptimus.maml.references
+
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
+import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlValue
+import com.davidseptimus.maml.util.MamlStringUtil
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.AbstractElementManipulator
+import com.intellij.psi.util.elementType
+import com.intellij.util.IncorrectOperationException
+
+/**
+ * The content of a string value: inside the quotes of a quoted string, and inside the delimiters of a raw
+ * string, after the line break that may follow the opening one. File references edit it when their file is
+ * renamed or moved.
+ */
+class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
+
+    override fun getRangeInElement(element: MamlValue): TextRange {
+        val text = element.text
+        return when (element.firstChild.elementType) {
+            MamlTypes.STRING -> TextRange(1, text.length - 1)
+            MamlTypes.MULTILINE_STRING -> {
+                if (text.length < 6 || !text.endsWith(RAW_DELIMITER)) return TextRange(0, text.length)
+                val start = if (text[3] == '\n') 4 else 3
+                TextRange(start, maxOf(start, text.length - 3))
+            }
+            else -> TextRange(0, text.length)
+        }
+    }
+
+    /**
+     * Replaces [range] with [newContent], a decoded value. In a quoted string it is escaped, and the text
+     * around it keeps its spelling. A raw string that cannot hold the result becomes a quoted string.
+     */
+    override fun handleContentChange(element: MamlValue, range: TextRange, newContent: String): MamlValue {
+        val token = element.firstChild
+        val text = element.text
+        val (type, newText) = when (token.elementType) {
+            MamlTypes.STRING -> MamlTypes.STRING to range.replace(text, MamlStringUtil.escape(newContent))
+            MamlTypes.MULTILINE_STRING -> {
+                val raw = range.replace(text, newContent)
+                if (MamlStringUtil.rawStringValue(raw) != null) {
+                    MamlTypes.MULTILINE_STRING to raw
+                } else {
+                    MamlTypes.STRING to MamlStringUtil.toQuotedString(raw.substring(3, raw.length - 3).removePrefix("\n"))
+                }
+            }
+            else -> throw IncorrectOperationException("Not a string value: $text")
+        }
+        MamlPsiUtil.replaceWithToken(token, type, newText)
+        return element
+    }
+
+    private companion object {
+        const val RAW_DELIMITER = "\"\"\""
+    }
+}

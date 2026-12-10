@@ -26,6 +26,14 @@ class MamlInfoAnnotatorsTest : MamlCodeInsightTestCase() {
         assertEquals(listOf("https://example.com/maml", "https://example.org/x"), coloured(MamlTokenAttributes.URL))
     }
 
+    // Colours follow the references: a mailto: link is a URL, a file: URL is a path only when it resolves.
+    fun testColoursFollowTheReferences() {
+        val target = myFixture.addFileToProject("a.json", "{}")
+        configure("{ m: \"mailto:a@b.c\", f: \"file://${target.virtualFile.path}\", g: \"file:///no/such.json\" }")
+        assertEquals(listOf("mailto:a@b.c"), coloured(MamlTokenAttributes.URL))
+        assertEquals(listOf("file://${target.virtualFile.path}"), coloured(MamlTokenAttributes.FILE_PATH))
+    }
+
     fun testResolvedFilePath() {
         myFixture.addFileToProject("config/settings.json", "{}")
         configure("{ path: \"config/settings.json\", missing: \"config/none.json\" }")
