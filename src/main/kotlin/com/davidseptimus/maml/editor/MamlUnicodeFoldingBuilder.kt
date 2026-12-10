@@ -123,6 +123,13 @@ class MamlUnicodeFoldingBuilder : FoldingBuilderEx(), DumbAware {
         return if (codePoint <= 0x10FFFF && codePoint !in 0xD800..0xDFFF) codePoint else null
     }
 
+    companion object {
+        private val ESCAPE_SEQUENCE = Regex("""(\\u\{[0-9a-fA-F]{1,6}})+""")
+
+        /** Whether [text] is a run of `\u{...}` escapes, as the folds of this builder cover. */
+        fun isEscapeSequence(text: CharSequence): Boolean = ESCAPE_SEQUENCE.matches(text)
+    }
+
     /**
      * Check if a code point should be folded.
      * Returns false for whitespace, control characters, and other non-printable categories.
