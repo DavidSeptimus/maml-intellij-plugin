@@ -2,6 +2,7 @@ package com.davidseptimus.maml.lang
 
 import com.davidseptimus.maml.lang.parser.MamlParserUtil
 import com.davidseptimus.maml.lang.psi.MamlIncompleteKeyValue
+import com.davidseptimus.maml.lang.psi.MamlMembers
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
@@ -51,6 +52,12 @@ object MamlIdentifiers {
         return if (startsMember(key)) type else null
     }
 
+    /**
+     * Where the parser reads a number or keyword key: as the first member, right after its own object's
+     * opening brace; after a comma that separates this object's members; or where recovery stops,
+     * which is the same test as [MamlParserUtil.afterValueOrLineBreak]. A brace or comma that recovery
+     * skipped (`{ a: 1 {"200": 2} }`) belongs to no member list and does not count.
+     */
     private fun startsMember(key: PsiElement): Boolean {
         var leaf: PsiElement? = PsiTreeUtil.prevLeaf(key)
         while (leaf is PsiWhiteSpace || leaf is PsiComment) {
@@ -58,6 +65,11 @@ object MamlIdentifiers {
             leaf = PsiTreeUtil.prevLeaf(leaf)
         }
         val type = leaf?.elementType ?: return true
-        return type == MamlTypes.COMMA || type == MamlTypes.LBRACE || type in MamlParserUtil.VALUE_ENDS
+        val members = key.parent?.parent as? MamlMembers ?: return false
+        return when (type) {
+            MamlTypes.LBRACE -> leaf.parent == members.parent
+            MamlTypes.COMMA -> leaf.parent == members
+            else -> type in MamlParserUtil.VALUE_ENDS
+        }
     }
 }

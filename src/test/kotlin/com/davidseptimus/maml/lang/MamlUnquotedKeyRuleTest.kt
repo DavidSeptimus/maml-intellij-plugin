@@ -54,11 +54,13 @@ class MamlUnquotedKeyRuleTest : BasePlatformTestCase() {
         PsiTestUtil.checkFileStructure(file)
     }
 
-    // After a bad character a number key would be skipped by recovery; next to a word it would merge with it.
+    // After a bad character or a stray brace a number key would be skipped by recovery; next to a word it
+    // would merge with it.
     fun testRemoveQuotesKeepsQuotesWhereTheKeyWouldNotParse() {
         CodeStyle.getSettings(project).getCustomSettings(MamlCodeStyleSettings::class.java).KEY_QUOTING_STYLE =
             MamlCodeStyleSettings.KeyQuotingStyle.REMOVE_QUOTES.id
-        for (text in listOf("{ a: 1; \"200\": 2 }", "{ a: 1\"200\": 2 }", "{ a: 1\"b\": 2 }")) {
+        val inputs = listOf("{ a: 1; \"200\": 2 }", "{ a: 1\"200\": 2 }", "{ a: 1\"b\": 2 }", "{ a: 1 {\"200\": 2} }")
+        for (text in inputs) {
             val file = myFixture.configureByText("test.maml", text)
             WriteCommandAction.runWriteCommandAction(project) { CodeStyleManager.getInstance(project).reformat(file) }
             val result = myFixture.editor.document.text
