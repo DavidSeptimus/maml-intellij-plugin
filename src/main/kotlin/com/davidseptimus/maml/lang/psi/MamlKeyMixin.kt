@@ -21,28 +21,32 @@ import com.intellij.util.IncorrectOperationException
  */
 abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNamedElement {
 
-    /** The key's name: the text of an unquoted key, or the unescaped content of a quoted one. */
-    override fun getName(): String {
-        val token = node.firstChildNode ?: return text
-        return when (token.elementType) {
-            MamlTypes.STRING -> MamlStringUtil.unescape(token.text.removeSurrounding("\""))
-            MamlTypes.UNTERMINATED_STRING -> MamlStringUtil.unescape(token.text.removePrefix("\""))
-            else -> token.text
-        }
+    /**
+     * The key's name: the text of an unquoted key, or the unescaped content of a quoted one. This is the one place
+     * that decodes a key's name.
+     */
+    override fun getName(): String = when {
+        isUnterminated -> MamlStringUtil.unescape(text.substring(1))
+        isQuoted -> MamlStringUtil.unescape(text.substring(1, text.length - 1))
+        else -> text
     }
+
+    override val isQuoted: Boolean
+        get() = node.firstChildNode?.elementType.let { it == MamlTypes.STRING || it == MamlTypes.UNTERMINATED_STRING }
+
+    override val isUnterminated: Boolean
+        get() = node.firstChildNode?.elementType == MamlTypes.UNTERMINATED_STRING
 
     override fun setName(name: String): MamlNamedElement {
         // A key is a single token: STRING, UNTERMINATED_STRING, or one of MamlIdentifiers.UNQUOTED_KEY_TOKENS
         val keyNode = node.firstChildNode
 
         // An unterminated key runs to the end of the line; replacing it would delete the rest of the line.
-        if (keyNode.elementType == MamlTypes.UNTERMINATED_STRING) {
+        if (isUnterminated) {
             throw IncorrectOperationException(MamlBundle.message("refactoring.rename.unterminated.key"))
         }
 
         if (keyNode is LeafPsiElement) {
-            val isQuoted = keyNode.elementType == MamlTypes.STRING || keyNode.elementType == MamlTypes.UNTERMINATED_STRING
-
             // Keep the key's quoting style, but quote any name that cannot be written unquoted.
             val canUnquote = MamlIdentifiers.unquotedKeyTokenType(name, this) != null
             val newText = if (isQuoted || !canUnquote) {
@@ -64,7 +68,7 @@ abstract class MamlKeyMixin(node: ASTNode) : ASTWrapperPsiElement(node), MamlNam
     // A key with no closing quote runs to the end of the line, so it refers to nothing and is never a rename
     // usage of a key with the same name (its setName refuses).
     override fun getReference(): PsiReference? {
-        if (node.firstChildNode?.elementType == MamlTypes.UNTERMINATED_STRING) return null
+        if (isUnterminated) return null
         return MamlKeyReference(this as MamlKey)
     }
 

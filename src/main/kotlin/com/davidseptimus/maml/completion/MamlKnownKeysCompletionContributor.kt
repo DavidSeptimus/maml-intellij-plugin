@@ -17,7 +17,6 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
-import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.util.ProcessingContext
 import com.intellij.util.text.CharArrayUtil
@@ -77,7 +76,7 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
                 file.accept(object : MamlRecursiveElementVisitor() {
                     override fun visitElement(element: PsiElement) {
                         // A key with no closing quote runs to the end of the line, so its name is not a key name.
-                        if (element is MamlKey && element.firstChild.elementType != MamlTypes.UNTERMINATED_STRING) {
+                        if (element is MamlKey && !element.isUnterminated) {
                             occurrences[element.name] = (occurrences[element.name] ?: 0) + 1
                         }
                         super.visitElement(element)

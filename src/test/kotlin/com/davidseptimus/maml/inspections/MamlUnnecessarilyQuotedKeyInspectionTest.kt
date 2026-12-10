@@ -17,8 +17,7 @@ class MamlUnnecessarilyQuotedKeyInspectionTest : MamlCodeInsightTestCase() {
         myFixture.enableInspections(MamlUnnecessarilyQuotedKeyInspection())
     }
 
-    private fun reportedKeys(): List<String> =
-        myFixture.doHighlighting().filter { it.inspectionToolId == "MamlUnnecessarilyQuotedKey" }.map { it.text }
+    private fun reportedKeys(): List<String> = batchProblems(MamlUnnecessarilyQuotedKeyInspection()).map { it.psiElement.text }
 
     private val corpus = """
         {
@@ -78,8 +77,8 @@ class MamlUnnecessarilyQuotedKeyInspectionTest : MamlCodeInsightTestCase() {
 
     fun testMessage() {
         configure("{ \"name\": 1 }")
-        val problem = myFixture.doHighlighting().single { it.inspectionToolId == "MamlUnnecessarilyQuotedKey" }
-        assertEquals(message("inspection.unnecessarily.quoted.key.message", "name"), problem.description)
+        val problem = batchProblems(MamlUnnecessarilyQuotedKeyInspection()).single()
+        assertEquals(message("inspection.unnecessarily.quoted.key.message", "name"), problem.descriptionTemplate)
     }
 
     fun testQuickFixRemovesTheQuotes() {

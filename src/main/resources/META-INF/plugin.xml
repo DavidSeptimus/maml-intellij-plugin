@@ -100,7 +100,7 @@
                          bundle="messages.MamlBundle"
                          shortName="MamlUnnecessarilyQuotedKey"
                          enabledByDefault="true"
-                         level="WEAK WARNING"
+                         level="INFORMATION"
                          implementationClass="com.davidseptimus.maml.inspections.MamlUnnecessarilyQuotedKeyInspection"/>
         <localInspection language="MAML"
                          groupKey="inspection.unnecessary.comma.group.name"
@@ -109,8 +109,7 @@
                          bundle="messages.MamlBundle"
                          shortName="MamlUnnecessaryComma"
                          enabledByDefault="true"
-                         level="WEAK WARNING"
-                         editorAttributes="NOT_USED_ELEMENT_ATTRIBUTES"
+                         level="INFORMATION"
                          implementationClass="com.davidseptimus.maml.inspections.MamlUnnecessaryCommaInspection"/>
 
         <colorProvider implementation="com.davidseptimus.maml.editor.MamlColorProvider"/>

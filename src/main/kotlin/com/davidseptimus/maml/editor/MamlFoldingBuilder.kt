@@ -1,7 +1,5 @@
 package com.davidseptimus.maml.editor
 
-import com.davidseptimus.maml.lang.psi.MamlArray
-import com.davidseptimus.maml.lang.psi.MamlObject
 import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.settings.MamlSettings
 import com.intellij.lang.ASTNode
@@ -13,8 +11,7 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.TokenType
-import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.psi.util.elementType
+import com.intellij.psi.SyntaxTraverser
 
 class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
@@ -24,72 +21,45 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
         quick: Boolean
     ): Array<FoldingDescriptor> {
         val descriptors = mutableListOf<FoldingDescriptor>()
+        val inCommentBlock = HashSet<ASTNode>()
+        // One walk over the tree: objects, arrays and raw strings that span lines, and blocks of comments.
+        for (node in SyntaxTraverser.astTraverser(root.node)) {
+            when (node.elementType) {
+                MamlTypes.OBJECT, MamlTypes.ARRAY, MamlTypes.MULTILINE_STRING ->
+                    if (isMultiLine(node.textRange, document)) descriptors.add(FoldingDescriptor(node, node.textRange))
 
-        // Fold objects
-        PsiTreeUtil.findChildrenOfType(root, MamlObject::class.java).forEach { obj ->
-            val range = obj.textRange
-            if (isMultiLine(range, document)) {
-                descriptors.add(FoldingDescriptor(obj.node, range))
+                MamlTypes.COMMENT -> foldCommentBlock(node, document, inCommentBlock)?.let(descriptors::add)
             }
         }
-
-        // Fold arrays
-        PsiTreeUtil.findChildrenOfType(root, MamlArray::class.java).forEach { array ->
-            val range = array.textRange
-            if (isMultiLine(range, document)) {
-                descriptors.add(FoldingDescriptor(array.node, range))
-            }
-        }
-
-        // Fold multiline strings
-        PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java).forEach { element ->
-            if (element.node.elementType == MamlTypes.MULTILINE_STRING) {
-                val range = element.textRange
-                if (isMultiLine(range, document)) {
-                    descriptors.add(FoldingDescriptor(element.node, range))
-                }
-            }
-        }
-
-        // Fold consecutive comment blocks
-        foldCommentBlocks(root, document, descriptors)
-
         return descriptors.toTypedArray()
     }
 
     /**
-     * Folds runs of comments that are siblings separated only by a single line break, so a fold
-     * never hides code or a blank line between comments. A run starts only at a comment that
-     * begins its line, so a comment trailing code never folds the lines below it.
+     * Folds the run of comments that starts at [first]: comments that are siblings separated only by a single line
+     * break, so a fold never hides code or a blank line between comments. A run starts only at a comment that
+     * begins its line, so a comment trailing code never folds the lines below it. [inBlock] holds the comments of
+     * the runs found so far, which start no run of their own.
      */
-    private fun foldCommentBlocks(
-        root: PsiElement,
-        document: Document,
-        descriptors: MutableList<FoldingDescriptor>
-    ) {
-        val inBlock = HashSet<PsiElement>()
-        PsiTreeUtil.findChildrenOfType(root, PsiElement::class.java).forEach { first ->
-            if (first.elementType != MamlTypes.COMMENT || !inBlock.add(first) || !startsLine(first, document)) return@forEach
-            var last: PsiElement = first
-            while (true) {
-                var lineBreaks = 0
-                var next = last.nextSibling
-                while (next != null && next.elementType == TokenType.WHITE_SPACE) {
-                    lineBreaks += StringUtil.countNewLines(next.text)
-                    next = next.nextSibling
-                }
-                if (next == null || next.elementType != MamlTypes.COMMENT || lineBreaks != 1) break
-                inBlock.add(next)
-                last = next
+    private fun foldCommentBlock(first: ASTNode, document: Document, inBlock: MutableSet<ASTNode>): FoldingDescriptor? {
+        if (!inBlock.add(first) || !startsLine(first, document)) return null
+        var last = first
+        while (true) {
+            var lineBreaks = 0
+            var next = last.treeNext
+            while (next != null && next.elementType == TokenType.WHITE_SPACE) {
+                lineBreaks += StringUtil.countNewLines(next.chars)
+                next = next.treeNext
             }
-            if (last !== first) {
-                descriptors.add(FoldingDescriptor(first.node, TextRange(first.textRange.startOffset, last.textRange.endOffset)))
-            }
+            if (next == null || next.elementType != MamlTypes.COMMENT || lineBreaks != 1) break
+            inBlock.add(next)
+            last = next
         }
+        if (last === first) return null
+        return FoldingDescriptor(first, TextRange(first.startOffset, last.textRange.endOffset))
     }
 
-    private fun startsLine(element: PsiElement, document: Document): Boolean {
-        val start = element.textRange.startOffset
+    private fun startsLine(node: ASTNode, document: Document): Boolean {
+        val start = node.startOffset
         val lineStart = document.getLineStartOffset(document.getLineNumber(start))
         return document.charsSequence.subSequence(lineStart, start).isBlank()
     }

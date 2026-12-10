@@ -11,8 +11,6 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.impl.source.tree.LeafPsiElement
-import com.intellij.psi.tree.TokenSet
-import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parentOfType
 import com.intellij.psi.util.siblings
 import com.intellij.util.ThreeState
@@ -111,9 +109,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
 
     override fun isQuotedString(element: PsiElement): Boolean =
         element is MamlStringLiteral || element is MamlRawStringLiteral || element is MamlInvalidValue ||
-            element is MamlKey && element.firstChild.elementType in QUOTED_KEYS
-
-    private val QUOTED_KEYS = TokenSet.create(MamlTypes.STRING, MamlTypes.UNTERMINATED_STRING)
+            element is MamlKey && element.isQuoted
 
     override fun getSyntaxAdapter(project: Project): JsonLikeSyntaxAdapter = MamlJsonSyntaxAdapter
 
@@ -128,13 +124,7 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
         val key = element as? MamlKey ?: element.parent as? MamlKey
         if (key != null) return "\"" + key.name + "\""
         val literal = if (element is LeafPsiElement) element.parent else element
-        val text = element.text
-        val content = when (literal) {
-            is MamlRawStringLiteral ->
-                if (text.length >= 6 && text.endsWith("\"\"\"")) text.substring(3, text.length - 3).removePrefix("\n") else null
-            is MamlStringLiteral -> MamlStringUtil.unescape(text.removeSurrounding("\""))
-            else -> null
-        }
-        return if (content == null) element.text else "\"" + content + "\""
+        val content = (literal as? MamlValue)?.stringValue ?: return element.text
+        return "\"" + content + "\""
     }
 }

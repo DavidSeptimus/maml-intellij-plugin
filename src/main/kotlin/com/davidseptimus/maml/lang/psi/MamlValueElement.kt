@@ -2,6 +2,8 @@ package com.davidseptimus.maml.lang.psi
 
 import com.intellij.psi.PsiElement
 
-interface MamlValueElement: PsiElement {
-    val ref: String
+/** A MAML value. */
+interface MamlValueElement : PsiElement {
+    /** The value of a string or raw string, with its escapes decoded, or null for any other value. */
+    val stringValue: String?
 }

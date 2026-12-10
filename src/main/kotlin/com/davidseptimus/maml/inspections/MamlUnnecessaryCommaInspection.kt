@@ -6,7 +6,6 @@ import com.davidseptimus.maml.lang.psi.MamlTypes
 import com.davidseptimus.maml.util.MamlSpacingUtil
 import com.intellij.application.options.CodeStyle
 import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
 import com.intellij.modcommand.ModPsiUpdater
 import com.intellij.modcommand.PsiUpdateModCommandQuickFix
@@ -32,7 +31,6 @@ class MamlUnnecessaryCommaInspection : LocalInspectionTool(), DumbAware {
                 holder.registerProblem(
                     element,
                     MamlBundle.message("inspection.unnecessary.comma.message"),
-                    ProblemHighlightType.LIKE_UNUSED_SYMBOL,
                     RemoveCommaFix(),
                 )
             }
