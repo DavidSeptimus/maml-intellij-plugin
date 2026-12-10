@@ -1,45 +1,40 @@
 package com.davidseptimus.maml.intentions
 
 import com.davidseptimus.maml.MamlBundle
-import com.davidseptimus.maml.lang.psi.MamlElementFactory
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.davidseptimus.maml.lang.psi.MamlValue
 import com.davidseptimus.maml.util.MamlStringUtil
-import com.intellij.codeInsight.intention.IntentionAction
-import com.intellij.codeInsight.intention.PsiElementBaseIntentionAction
-import com.intellij.openapi.editor.Editor
+import com.intellij.modcommand.ActionContext
+import com.intellij.modcommand.ModPsiUpdater
+import com.intellij.modcommand.Presentation
+import com.intellij.modcommand.PsiUpdateModCommandAction
 import com.intellij.openapi.project.DumbAware
-import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.elementType
 
 /**
- * Intention action to convert a single-line string to a multiline string.
+ * Converts a quoted string value to a raw string with the same value. Not offered on keys, or when no raw
+ * string can hold the value (three quotes in a row, a trailing quote, a carriage return or a control character).
  */
-class ConvertToMultilineStringIntention : PsiElementBaseIntentionAction(), IntentionAction, DumbAware {
+class ConvertToMultilineStringIntention : PsiUpdateModCommandAction<PsiElement>(PsiElement::class.java), DumbAware {
 
     override fun getFamilyName(): String =
         MamlBundle.message("intention.convert.to.multiline.string.family")
 
-    override fun getText(): String =
-        MamlBundle.message("intention.convert.to.multiline.string.text")
+    override fun isElementApplicable(element: PsiElement, context: ActionContext): Boolean =
+        rawString(element) != null
 
-    override fun isAvailable(project: Project, editor: Editor?, element: PsiElement): Boolean {
-        // Available only on STRING tokens (not MULTILINE_STRING)
-        return element.elementType == MamlTypes.STRING
+    override fun getPresentation(context: ActionContext, element: PsiElement): Presentation =
+        Presentation.of(MamlBundle.message("intention.convert.to.multiline.string.text"))
+
+    override fun invoke(context: ActionContext, element: PsiElement, updater: ModPsiUpdater) {
+        val rawString = rawString(element) ?: return
+        MamlPsiUtil.replaceWithToken(element, MamlTypes.MULTILINE_STRING, rawString)
     }
 
-    override fun invoke(project: Project, editor: Editor?, element: PsiElement) {
-        if (element.elementType != MamlTypes.STRING) return
-
-        val content = MamlStringUtil.quotedToMultilineContent(element.text)
-        val multilineText = MamlStringUtil.wrapInMultilineQuotes(content)
-
-        // Create a temporary file with a value to extract the multiline string from
-        val tempFile = MamlElementFactory.createFile(project, multilineText)
-        val newStringElement = tempFile.firstChild?.firstChild
-
-        if (newStringElement != null) {
-            element.replace(newStringElement)
-        }
+    private fun rawString(element: PsiElement): String? {
+        if (element.elementType != MamlTypes.STRING || element.parent !is MamlValue) return null
+        return MamlStringUtil.quotedStringValue(element.text)?.let(MamlStringUtil::toRawString)
     }
 }

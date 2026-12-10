@@ -1,11 +1,12 @@
 <html lang="en">
 <body>
-<p>Converts a single-line string to a multiline string format.</p>
+<p>Converts a quoted string value to a raw string (<code>"""</code>) with the same value.</p>
 
 <p>
-    In MAML, multiline strings are delimited with triple quotes (<code>"""</code>) and allow you to include
-    newlines and special characters without escaping them. This intention unescapes common escape sequences
-    like <code>\n</code>, <code>\t</code>, and <code>\"</code>, converting them to their literal characters.
+    Escape sequences such as <code>\n</code>, <code>\t</code>, <code>\"</code>, <code>\\</code> and
+    <code>\u{2605}</code> become the characters they stand for, since raw strings have no escaping.
+    A value that contains a line break, or starts with a quote, starts on the line after the opening
+    <code>"""</code>.
 </p>
 
 <p><b>Before:</b></p>
@@ -17,8 +18,9 @@ Hello
 World	Test"""</code></pre>
 
 <p>
-    Multiline content always starts on a new line after the opening <code>"""</code>. The closing <code>"""</code>
-    is placed on the same line as the last content unless the string ends with a newline character.
+    The intention is not offered on keys, or when no raw string can hold the value: the value ends with a quote,
+    contains three quotes in a row, a carriage return or another control character, or the string uses an
+    escape that MAML does not define.
 </p>
 </body>
 </html>
