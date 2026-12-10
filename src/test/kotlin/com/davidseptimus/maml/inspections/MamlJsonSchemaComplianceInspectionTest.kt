@@ -106,14 +106,18 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
             """
             {
               "type": "object",
-              "required": ["my key", "${'$'}schema", "true"],
-              "properties": { "my key": { "type": "string" }, "${'$'}schema": { "type": "string" }, "true": { "type": "boolean" } }
+              "required": ["my key", "${'$'}schema", "1.5", "true", "200"],
+              "properties": {
+                "my key": { "type": "string" }, "${'$'}schema": { "type": "string" }, "1.5": { "type": "number" },
+                "true": { "type": "boolean" }, "200": { "type": "string" }
+              }
             }
             """.trimIndent()
         )
         configure("{\n  <caret>a: 1\n}")
-        launchAddMissingFix("properties '\$schema', 'my key', 'true'")
-        myFixture.checkResult("{\n  a: 1\n  \"my key\": \"\"\n  \"\$schema\": \"\"\n  \"true\": false\n}")
+        launchAddMissingFix("properties '\$schema', '1.5', '200', 'my key', 'true', ...")
+        // All-digit and keyword names are identifiers (PAR-2); 1.5 is not.
+        myFixture.checkResult("{\n  a: 1\n  \"my key\": \"\"\n  \"\$schema\": \"\"\n  \"1.5\": 0\n  true: false\n  200: \"\"\n}")
     }
 
     fun testAddMissingPropertyNextToAnIncompletePair() {
@@ -207,6 +211,20 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         configure("{\n  <caret>a: 1 # note about a\n}")
         launchAddMissingFix("property 'n'")
         myFixture.checkResult("{\n  a: 1 # note about a\n  n: 0\n}")
+    }
+
+    fun testRemoveProhibitedNumberAndKeywordKeys() {
+        bindSchema("""{ "type": "object", "additionalProperties": false, "properties": { "a": {} } }""")
+        configure("{a: 1, 2<caret>00: 2, true: 3}")
+        launchPlatformFix(removeFix("200"))
+        myFixture.checkResult("{a: 1, true: 3}")
+    }
+
+    fun testFixTypoToANumberName() {
+        bindSchema("""{ "type": "object", "additionalProperties": false, "properties": { "200": {}, "a": {} } }""")
+        configure("{a: 1, 20<caret>1: 2}")
+        launchPlatformFix(JsonBundle.message("fix.property.name.spelling", "200"))
+        myFixture.checkResult("{a: 1, 200: 2}")
     }
 
     fun testFixTypoInPropertyName() {

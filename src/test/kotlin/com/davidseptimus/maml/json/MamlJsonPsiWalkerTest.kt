@@ -49,4 +49,16 @@ class MamlJsonPsiWalkerTest : MamlCodeInsightTestCase() {
         assertSame(value, checkable)
         assertEquals(ThreeState.NO, MamlJsonPsiWalker.isName(checkable))
     }
+
+    fun testNumberAndKeywordKeysAreNames() {
+        for ((text, pointer) in listOf("{ a: { 2<caret>00: 1 } }" to "/a/200", "{ a: { tr<caret>ue: 1 } }" to "/a/true", "{ nu<caret>ll: 1 }" to "/null")) {
+            val key = atCaret<MamlKey>(text)
+            val checkable = MamlJsonPsiWalker.findElementToCheck(key.firstChild)
+            assertSame(text, key, checkable)
+            assertEquals(text, ThreeState.YES, MamlJsonPsiWalker.isName(checkable))
+            assertEquals(text, pointer, pointer(key, force = true))
+            assertEquals(text, "\"" + key.name + "\"", MamlJsonPsiWalker.getNodeTextForValidation(key))
+            assertEquals(text, "\"" + key.name + "\"", MamlJsonPsiWalker.getNodeTextForValidation(key.firstChild))
+        }
+    }
 }

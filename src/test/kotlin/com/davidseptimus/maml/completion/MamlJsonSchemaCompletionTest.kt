@@ -130,6 +130,22 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertDoesntContain(completionVariants(), "outer")
     }
 
+    fun testCaretOnANumberOrKeywordKey() {
+        bindSchema("""{ "properties": { "200": {}, "201": {}, "true": {}, "tree": {} } }""")
+        configure("{ 20<caret>0: 1 }")
+        assertContainsElements(completionVariants(), "200", "201")
+        configure("{ tr<caret>ue: 1 }")
+        assertContainsElements(completionVariants(), "true", "tree")
+    }
+
+    fun testInsertNumberNameUnquoted() {
+        bindSchema("""{ "properties": { "200": { "type": "integer" }, "201": { "type": "integer" } } }""")
+        configure("{\n  <caret>\n}")
+        myFixture.completeBasic()
+        pick("200")
+        myFixture.checkResult("{\n  200: <caret>\n}")
+    }
+
     fun testInsertPropertyName() {
         configure("{\n  <caret>\n}")
         myFixture.completeBasic()

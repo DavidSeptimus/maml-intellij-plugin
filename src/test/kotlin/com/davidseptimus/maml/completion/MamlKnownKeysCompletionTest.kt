@@ -64,9 +64,23 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         assertEquals("{\n  \"my key\": 1\n  inner: {\n    \"my key\": 2\n  }\n}", myFixture.editor.document.text)
     }
 
-    fun testKeywordKnownKeyIsQuoted() {
+    fun testKeywordKnownKeyIsCompletedUnquotedWithItsColon() {
         myFixture.configureByText("test.maml", "{\n  \"true\": 1\n  inner: {\n    tr<caret>\n  }\n}")
         myFixture.completeBasic()
-        myFixture.checkResult("{\n  \"true\": 1\n  inner: {\n    \"true\": <caret>\n  }\n}")
+        myFixture.checkResult("{\n  \"true\": 1\n  inner: {\n    true: <caret>\n  }\n}")
+    }
+
+    fun testNumberKnownKeyThatIsNotAnIdentifierIsQuoted() {
+        myFixture.configureByText("test.maml", "{\n  \"1.5\": 1\n  inner: {\n    <caret>\n  }\n}")
+        myFixture.completeBasic()
+        myFixture.lookup.currentItem = myFixture.lookupElements!!.single { it.lookupString == "1.5" }
+        myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
+        myFixture.checkResult("{\n  \"1.5\": 1\n  inner: {\n    \"1.5\": <caret>\n  }\n}")
+    }
+
+    fun testNumberKnownKeyIsOffered() {
+        myFixture.configureByText("test.maml", "{\n  inner: { 200: 1 }\n  2<caret>\n}")
+        myFixture.completeBasic()
+        myFixture.checkResult("{\n  inner: { 200: 1 }\n  200: <caret>\n}")
     }
 }

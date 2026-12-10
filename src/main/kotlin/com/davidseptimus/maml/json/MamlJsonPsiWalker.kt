@@ -119,11 +119,12 @@ object MamlJsonPsiWalker : JsonLikePsiWalker {
      * String values are handed to the validator as their decoded content in double quotes, without
      * escaping it again. That is the form the platform compares enum values against, and it strips
      * one quote per side for pattern and length checks. A raw string drops the newline right after
-     * its opening quotes; a quoted string has its escapes decoded. A key is its name, a string
-     * however it is written.
+     * its opening quotes; a quoted string has its escapes decoded. A key, or its token, is its
+     * name: a string however it is written (`200`, `true`).
      */
     override fun getNodeTextForValidation(element: PsiElement): String {
-        if (element is MamlKey) return "\"" + element.name + "\""
+        val key = element as? MamlKey ?: element.parent as? MamlKey
+        if (key != null) return "\"" + key.name + "\""
         val token = if (element is MamlValue) element.firstChild else element
         val text = token?.text ?: return element.text
         val content = when (token.elementType) {

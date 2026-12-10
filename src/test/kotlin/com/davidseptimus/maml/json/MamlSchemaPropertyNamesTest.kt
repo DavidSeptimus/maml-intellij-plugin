@@ -32,4 +32,9 @@ class MamlSchemaPropertyNamesTest : MamlJsonSchemaTestCase() {
         bindSchema("""{ "propertyNames": { "pattern": "^[a-z]+${'$'}", "maxLength": 3 } }""")
         assertEmpty(schemaProblems("{ abc: 1, \"xyz\": 2 }"))
     }
+
+    fun testNumberAndKeywordKeysMatchAnEnum() {
+        bindSchema("""{ "propertyNames": { "enum": ["200", "true", "null"] } }""")
+        assertEmpty(schemaProblems("{ 200: 1, true: 2, null: 3 }"))
+    }
 }
