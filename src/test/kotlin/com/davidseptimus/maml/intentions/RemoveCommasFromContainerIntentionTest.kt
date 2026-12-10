@@ -1,24 +1,52 @@
 package com.davidseptimus.maml.intentions
 
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 
 class RemoveCommasFromContainerIntentionTest : MamlCodeInsightTestCase() {
 
-    @KnownBroken("INT-1", note = "the comma check never sees the commas, so the intention is never offered")
-    fun testNotOfferedOnArrayWithCommas() {
+    fun testArrayWithCommas() {
         configure("[1, <caret>2, 3]")
-        assertNotOffered(TEXT)
+        launch(TEXT)
+        myFixture.checkResult("[\n  1\n  2\n  3\n]")
     }
 
-    @KnownBroken("INT-1", note = "the comma check never sees the commas, so the intention is never offered")
-    fun testNotOfferedOnObjectWithCommas() {
+    fun testObjectWithCommas() {
         configure("{a: 1, <caret>b: 2}")
-        assertNotOffered(TEXT)
+        launch(TEXT)
+        myFixture.checkResult("{\n  a: 1\n  b: 2\n}")
+    }
+
+    fun testMultilineArrayWithTrailingComma() {
+        configure("[\n  1,\n  <caret>2,\n]")
+        launch(TEXT)
+        myFixture.checkResult("[\n  1\n  2\n]")
+    }
+
+    fun testNestedContainersKeepTheirCommas() {
+        configure("[{a: 1, b: 2}, <caret>3]")
+        launch(TEXT)
+        myFixture.checkResult("[\n  {a: 1, b: 2}\n  3\n]")
+    }
+
+    fun testOnlyTheInnermostContainerChanges() {
+        configure("[{a: 1, <caret>b: 2}, 3]")
+        launch(TEXT)
+        myFixture.checkResult("[{\n  a: 1\n  b: 2\n}, 3]")
+    }
+
+    fun testCommentsStay() {
+        configure("[\n  1, # one\n  <caret>2, 3\n]")
+        launch(TEXT)
+        myFixture.checkResult("[\n  1 # one\n  2\n  3\n]")
     }
 
     fun testNotOfferedWithoutCommas() {
         configure("[\n  1\n  <caret>2\n]")
+        assertNotOffered(TEXT)
+    }
+
+    fun testNotOfferedWhenOnlyANestedContainerHasCommas() {
+        configure("[\n  <caret>1\n  [2, 3]\n]")
         assertNotOffered(TEXT)
     }
 

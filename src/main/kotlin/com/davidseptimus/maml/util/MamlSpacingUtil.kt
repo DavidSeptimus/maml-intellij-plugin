@@ -2,13 +2,20 @@ package com.davidseptimus.maml.util
 
 import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlObject
+import com.davidseptimus.maml.lang.psi.MamlPsiUtil
 import com.davidseptimus.maml.lang.psi.MamlTypes
+import com.intellij.lang.ASTFactory
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.codeStyle.CodeStyleManager
+import com.intellij.psi.tree.TokenSet
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.elementType
 
 /**
- * Utility methods for working with commas in MAML code.
+ * Line breaks and commas between the entries of MAML arrays and objects.
+ *
+ * The editing functions change whitespace and commas in place, so comments and error nodes stay where they are.
  */
 object MamlSpacingUtil {
 
@@ -64,77 +71,77 @@ object MamlSpacingUtil {
         return keyValues.zipWithNext()
     }
 
+    /** The commas of [container] itself, not those of the containers nested in it. */
+    fun ownCommas(container: PsiElement): List<PsiElement> =
+        body(container)?.node?.getChildren(COMMA)?.map { it.psi }.orEmpty()
+
     /**
-     * Check if a container (array or object) has items on the same line without commas.
+     * The entries of [container]: values, key-values, incomplete key-values and non-empty error nodes,
+     * without the comments and commas between them.
      */
-    fun hasMissingCommas(container: PsiElement): Boolean {
-        return when (container) {
-            is MamlArray -> {
-                getArrayValuePairs(container).any { (first, second) ->
-                    areSameLine(first, second) && !hasCommaBetween(first, second)
-                }
-            }
+    fun entries(container: PsiElement): List<PsiElement> =
+        body(container)?.children?.filter { it.textLength > 0 }.orEmpty()
 
-            is MamlObject -> {
-                getObjectKeyValuePairs(container).any { (first, second) ->
-                    areSameLine(first, second) && !hasCommaBetween(first, second)
-                }
-            }
+    /**
+     * Puts each entry of [container] on its own line, and the closing bracket too: a line break goes after
+     * the opening bracket, after the comma (or the entry) that ends each entry sharing a line with the next one,
+     * and before the closing bracket. Nested containers are left as they are. Fix the indentation afterwards
+     * with [adjustIndent].
+     */
+    fun breakOntoLines(container: PsiElement) {
+        val entries = entries(container)
+        val open = container.firstChild
+        if (entries.isEmpty() || open.elementType !in OPENING) return
+        val text = container.text
+        val base = container.textRange.startOffset
+        fun sameLine(before: PsiElement, after: PsiElement): Boolean =
+            '\n' !in text.substring(before.textRange.endOffset - base, after.textRange.startOffset - base)
 
-            else -> false
+        val anchors = mutableListOf<PsiElement>()
+        if (sameLine(open, entries.first())) anchors += open
+        for ((entry, next) in entries.zipWithNext()) {
+            if (sameLine(entry, next)) anchors += commaBetween(entry, next) ?: entry
+        }
+        val close = container.lastChild
+        val last = ownCommas(container).lastOrNull()?.takeIf { it.textRange.startOffset > entries.last().textRange.startOffset }
+            ?: entries.last()
+        if (close.elementType in CLOSING && sameLine(last, close)) anchors += last
+
+        MamlPsiUtil.withoutReformatting(container) { anchors.asReversed().forEach(::lineBreakAfter) }
+    }
+
+    /** Deletes the commas of [container] itself. Entries that share a line need [breakOntoLines] first. */
+    fun removeOwnCommas(container: PsiElement) {
+        val commas = ownCommas(container)
+        MamlPsiUtil.withoutReformatting(container) { commas.forEach { it.node.treeParent.removeChild(it.node) } }
+    }
+
+    /** Re-indents the lines of [element] without running the formatter's pre-processors. */
+    fun adjustIndent(element: PsiElement) {
+        CodeStyleManager.getInstance(element.project).adjustLineIndent(element.containingFile, element.textRange)
+    }
+
+    private fun body(container: PsiElement): PsiElement? = when (container) {
+        is MamlArray -> container.items
+        is MamlObject -> container.members
+        else -> null
+    }
+
+    private fun commaBetween(entry: PsiElement, next: PsiElement): PsiElement? =
+        generateSequence(entry.nextSibling) { it.nextSibling }
+            .takeWhile { it != next }
+            .firstOrNull { it.elementType == MamlTypes.COMMA }
+
+    private fun lineBreakAfter(anchor: PsiElement) {
+        val following = PsiTreeUtil.nextLeaf(anchor)
+        if (following is PsiWhiteSpace) {
+            following.node.treeParent.replaceChild(following.node, ASTFactory.whitespace("\n"))
+        } else {
+            anchor.node.treeParent.addChild(ASTFactory.whitespace("\n"), anchor.node.treeNext)
         }
     }
 
-    /**
-     * Check if a container has any commas.
-     */
-    fun hasCommas(container: PsiElement): Boolean {
-        return when (container) {
-            is MamlArray -> {
-                val items = container.items ?: return false
-                findCommas(items).isNotEmpty()
-            }
-
-            is MamlObject -> {
-                val members = container.members ?: return false
-                findCommas(members).isNotEmpty()
-            }
-
-            else -> false
-        }
-    }
-
-    /**
-     * Find all comma elements within a PSI element.
-     */
-    fun findCommas(element: PsiElement): List<PsiElement> {
-        val commas = mutableListOf<PsiElement>()
-        for (child in element.children) {
-            if (child.elementType == MamlTypes.COMMA) {
-                commas.add(child)
-            }
-        }
-        return commas
-    }
-
-    /**
-     * Check if all items in a container are on separate lines.
-     */
-    fun allItemsOnSeparateLines(container: PsiElement): Boolean {
-        return when (container) {
-            is MamlArray -> {
-                getArrayValuePairs(container).all { (first, second) ->
-                    !areSameLine(first, second)
-                }
-            }
-
-            is MamlObject -> {
-                getObjectKeyValuePairs(container).all { (first, second) ->
-                    !areSameLine(first, second)
-                }
-            }
-
-            else -> false
-        }
-    }
+    private val COMMA = TokenSet.create(MamlTypes.COMMA)
+    private val OPENING = TokenSet.create(MamlTypes.LBRACKET, MamlTypes.LBRACE)
+    private val CLOSING = TokenSet.create(MamlTypes.RBRACKET, MamlTypes.RBRACE)
 }

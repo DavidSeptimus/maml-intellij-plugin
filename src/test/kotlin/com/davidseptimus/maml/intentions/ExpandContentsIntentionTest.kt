@@ -1,7 +1,6 @@
 package com.davidseptimus.maml.intentions
 
 import com.davidseptimus.maml.formatter.MamlCodeStyleSettings
-import com.davidseptimus.maml.testing.KnownBroken
 import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.application.options.CodeStyle
 
@@ -109,7 +108,7 @@ class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
     }
 
     fun testExpandArrayWithNestedArrays() {
-        myFixture.configureByText("test.maml", "{ matrix: [<caret>[1, 2], [3, 4]] }")
+        myFixture.configureByText("test.maml", "{ matrix: <caret>[[1, 2], [3, 4]] }")
 
         // Ensure REMOVE_COMMAS is false (use commas)
         val settings = CodeStyle.getSettings(myFixture.file)
@@ -145,11 +144,16 @@ class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
-    @KnownBroken("INT-2", note = "the comment inside the expanded object is deleted")
-    fun testExpandDeletesComments() {
-        configure("{ <caret>a: 1, b: {\n # keep me\n c: 2\n } }")
+    fun testExpandKeepsComments() {
+        configure("{ <caret>a: 1, b: {\n # keep me\n c: 2, d: 3\n } }")
         launch(TEXT)
-        myFixture.checkResult("{\n  a: 1,\n  b: {\n    c: 2\n  }\n}")
+        myFixture.checkResult("{\n  a: 1,\n  b: {\n    # keep me\n    c: 2,\n    d: 3\n  }\n}")
+    }
+
+    fun testExpandKeepsIncompleteEntries() {
+        configure("{ <caret>a: 1, broken, b: 2 }")
+        launch(TEXT)
+        myFixture.checkResult("{\n  a: 1,\n  broken,\n  b: 2\n}")
     }
 
     companion object {
