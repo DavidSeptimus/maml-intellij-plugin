@@ -144,6 +144,11 @@ class ExpandContentsIntentionTest : MamlCodeInsightTestCase() {
         assertNotOffered(TEXT)
     }
 
+    fun testNotAvailableOnBareWordValue() {
+        configure("{ a: fa<caret>st, b: 1 }")
+        assertNotOffered(TEXT)
+    }
+
     fun testExpandKeepsComments() {
         configure("{ <caret>a: 1, b: {\n # keep me\n c: 2, d: 3\n } }")
         launch(TEXT)

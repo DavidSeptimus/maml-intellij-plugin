@@ -1,6 +1,7 @@
 package com.davidseptimus.maml.intentions
 
 import com.davidseptimus.maml.lang.psi.MamlArray
+import com.davidseptimus.maml.lang.psi.MamlInvalidValue
 import com.davidseptimus.maml.lang.psi.MamlKey
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
 import com.davidseptimus.maml.lang.psi.MamlObject
@@ -23,7 +24,7 @@ internal fun targetContainer(leaf: PsiElement): PsiElement? {
         ownValue
     } else {
         val container = MamlPsiUtil.container(leaf) ?: return null
-        if (container is MamlObject && leaf.parent is MamlValue) return null
+        if (container is MamlObject && (leaf.parent is MamlValue || leaf.parent is MamlInvalidValue)) return null
         container
     }
     return target.takeIf { MamlSpacingUtil.entries(it).isNotEmpty() }
