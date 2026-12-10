@@ -34,6 +34,7 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
     }
 
     fun testPropertyNamesMixWithKnownKeys() {
+        bindSchema("""{ "properties": { "color": {}, "count": {}, "name": {} } }""")
         configure("{\n  inner: { other: 1 }\n  <caret>\n}")
         assertContainsElements(completionVariants(), "color", "count", "name", "other")
     }
@@ -64,6 +65,34 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         val variants = completionVariants()
         assertContainsElements(variants, "alpha", "beta")
         assertDoesntContain(variants, "color")
+    }
+
+    fun testStringDefaultIsEscapedOnInsert() {
+        bindSchema("""{ "properties": { "path": { "type": "string", "default": "C:\\temp \"x\"" } } }""")
+        configure("{\n  pa<caret>\n}")
+        myFixture.completeBasic()
+        assertEquals("{\n  path: \"C:\\\\temp \\\"x\\\"\"\n}", myFixture.editor.document.text)
+    }
+
+    fun testStringEnumValueIsEscaped() {
+        bindSchema("""{ "properties": { "greeting": { "enum": ["say \"hi\"", "C:\\dir"] } } }""")
+        configure("{ greeting: <caret> }")
+        assertContainsElements(completionVariants(), "\"say \\\"hi\\\"\"", "\"C:\\\\dir\"")
+    }
+
+    fun testClosedSchemaOffersNoOtherKnownKeys() {
+        configure("{\n  inner: { color: 1, other: 2 }\n  <caret>\n}")
+        val variants = completionVariants()
+        assertDoesntContain(variants, "other")
+        assertEquals(1, variants.count { it == "color" })
+    }
+
+    fun testOpenSchemaOffersKnownKeysOnce() {
+        bindSchema("""{ "properties": { "color": { "type": "string" } } }""")
+        configure("{\n  inner: { color: 1, other: 2 }\n  <caret>\n}")
+        val variants = completionVariants()
+        assertContainsElements(variants, "other")
+        assertEquals(1, variants.count { it == "color" })
     }
 
     fun testIncompletePairIsNotTakenForTheEnclosingPair() {

@@ -187,6 +187,28 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
         myFixture.checkResult("{ # note\n}")
     }
 
+    fun testRemoveLastPropertyKeepsCommentOfThePreviousOne() {
+        bindSchema("""{ "type": "object", "additionalProperties": false, "properties": { "a": {} } }""")
+        configure("{\n  a: 1, # keep me\n  ex<caret>tra: 2\n}")
+        launchPlatformFix(removeFix("extra"))
+        myFixture.checkResult("{\n  a: 1 # keep me\n}")
+    }
+
+    fun testRemoveLastPropertyRightBeforeTheBraceKeepsComment() {
+        bindSchema("""{ "type": "object", "additionalProperties": false, "properties": { "a": {} } }""")
+        configure("{\n  a: 1 # keep me\n  ex<caret>tra: 2}")
+        launchPlatformFix(removeFix("extra"))
+        assertTrue(myFixture.editor.document.text.contains("# keep me\n"))
+        assertTrue(myFixture.editor.document.text.trimEnd().endsWith("}"))
+    }
+
+    fun testAddMissingPropertyKeepsTrailingCommentOnItsPair() {
+        bindSchema("""{ "required": ["n"], "properties": { "n": { "type": "integer" } } }""")
+        configure("{\n  <caret>a: 1 # note about a\n}")
+        launchAddMissingFix("property 'n'")
+        myFixture.checkResult("{\n  a: 1 # note about a\n  n: 0\n}")
+    }
+
     fun testFixTypoInPropertyName() {
         bindSchema(TEST_SCHEMA)
         configure("{name: \"x\", count: 1, colr<caret>: \"red\"}")

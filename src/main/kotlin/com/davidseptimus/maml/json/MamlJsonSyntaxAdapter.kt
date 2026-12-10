@@ -51,10 +51,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
             ?: throw IllegalArgumentException("Cannot add an item to a non-array element")
         val newItems = (MamlElementFactory.createFile(array.project, "[$itemValue]").firstChild as MamlValue).array!!.items!!
         val items = target.items ?: return (target.addAfter(newItems, target.firstChild) as MamlItems).valueList.single()
-        val last = items.valueList.last()
-        val added = items.addAfter(newItems.valueList.single(), last)
-        insertSeparator(items, last)
-        return added
+        return appendToList(items, items.valueList.last(), newItems.valueList.single())
     }
 
     override fun removeArrayItem(item: PsiElement) {
@@ -66,7 +63,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     override fun ensureComma(self: PsiElement?, newElement: PsiElement?) {
         if (self !is MamlKeyValue || newElement !is MamlKeyValue) return
         if (PsiTreeUtil.skipWhitespacesAndCommentsForward(self).isComma()) return
-        if (startsLine(newElement) && self.parent.node.findChildByType(MamlTypes.COMMA) == null) return
+        if (startsLine(newElement) && !usesCommas(self.parent)) return
         self.parent.addAfter(createComma(self.project), self)
     }
 
@@ -99,10 +96,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
             val added = obj.addAfter(newProperty.parent, obj.firstChild) as MamlMembers
             return added.keyValueList.single()
         }
-        val last = members.children.last { it is MamlKeyValue || it is MamlIncompleteKeyValue }
-        val added = members.addAfter(newProperty, last)
-        insertSeparator(members, last)
-        return added
+        return appendToList(members, members.children.last { it is MamlKeyValue || it is MamlIncompleteKeyValue }, newProperty)
     }
 
     /** Deletes [property] together with one adjacent comma and the whitespace that kept it apart. */
@@ -137,11 +131,11 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
                 }
                 list.deleteChildRange(element, next)
             }
-            prev.isComma() -> list.deleteChildRange(prev, element)
-            prev != null -> {
-                before.deleteAll()
-                element.delete()
+            prev.isComma() -> {
+                prev!!.delete()
+                deleteWithWhitespaceBefore(element)
             }
+            prev != null -> deleteWithWhitespaceBefore(element)
             next != null -> {
                 whitespaceAfter(element).deleteAll()
                 element.delete()
@@ -155,6 +149,61 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
     }
 
     /**
+     * Deletes [element] and the whitespace before it, unless that whitespace ends a line comment
+     * and nothing after [element] would: then the whitespace after it goes instead.
+     */
+    private fun deleteWithWhitespaceBefore(element: PsiElement) {
+        val before = whitespaceBefore(element)
+        val after = whitespaceAfter(element)
+        val endsComment = before.isNotEmpty() && PsiTreeUtil.prevLeaf(before.first()) is PsiComment
+        if (endsComment && !after.hasNewline()) after.deleteAll() else before.deleteAll()
+        element.delete()
+    }
+
+    /**
+     * Adds [newElement] after [last], the last element of [list]. A line comment after [last] stays
+     * with it: the new element goes on the next line, after the comment.
+     */
+    private fun appendToList(list: PsiElement, last: PsiElement, newElement: PsiElement): PsiElement {
+        val comment = if (startsLine(last)) sameLineCommentAfter(last) else null
+        if (comment == null) {
+            val added = list.addAfter(newElement, last)
+            insertSeparator(list, last)
+            return added
+        }
+        val project = list.project
+        if (usesCommas(list) && !PsiTreeUtil.skipWhitespacesAndCommentsForward(last).isComma()) {
+            list.addAfter(createComma(project), last)
+        }
+        val anchor = when {
+            comment.parent == list || PsiTreeUtil.isAncestor(last, comment, true) -> comment.parentsInside(list)
+            else -> {
+                // The comment follows the list inside the object or array; move it into the list.
+                // Removing first keeps the whitespace around the list from merging with the copies.
+                val gap = list.nextSibling.siblings().takeWhile { it != comment }.joinToString("") { it.text }
+                val copy = comment.copy()
+                list.parent.deleteChildRange(list.nextSibling, comment)
+                list.add(copy).also { if (gap.isNotEmpty()) list.addBefore(whitespace(project, gap), it) }
+            }
+        }
+        val added = list.addAfter(newElement, anchor)
+        list.addAfter(whitespace(project, "\n" + indentOf(last)), anchor)
+        return added
+    }
+
+    /** [this] or its ancestor that is a direct child of [list]. */
+    private fun PsiElement.parentsInside(list: PsiElement): PsiElement =
+        generateSequence(this) { it.parent }.first { it.parent == list }
+
+    private fun sameLineCommentAfter(element: PsiElement): PsiComment? {
+        var leaf = PsiTreeUtil.nextLeaf(element)
+        while (leaf is PsiWhiteSpace && !leaf.textContains('\n') || leaf.isComma()) leaf = PsiTreeUtil.nextLeaf(leaf!!)
+        return leaf as? PsiComment
+    }
+
+    private fun usesCommas(list: PsiElement): Boolean = list.node.findChildByType(MamlTypes.COMMA) != null
+
+    /**
      * Puts a separator between [first] and the list element that follows it: a newline indented
      * like [first] when [first] starts its line, otherwise a comma on the same line.
      */
@@ -166,7 +215,7 @@ object MamlJsonSyntaxAdapter : JsonLikeSyntaxAdapter {
             return
         }
         list.addAfter(whitespace(project, "\n" + indentOf(first)), first)
-        if (list.node.findChildByType(MamlTypes.COMMA) != null) list.addAfter(createComma(project), first)
+        if (usesCommas(list)) list.addAfter(createComma(project), first)
     }
 
     private fun indentOf(element: PsiElement): String =
