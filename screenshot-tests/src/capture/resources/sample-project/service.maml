@@ -1,0 +1,14 @@
+# Deployment of the orders service
+{
+  name: "orders-api"
+  image: "orders-api:2.4.1"
+  replicas: "three"
+  log-level: "info"
+  resources: {
+    cpu: "500m"
+    memory: "512Mi"
+  }
+  health-check: {
+    
+  }
+}

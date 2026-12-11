@@ -5,3 +5,6 @@
 .kotlin
 build
 *.java~
+
+# mpshots preview page; the slides themselves are committed
+docs/marketplace/out/index.html

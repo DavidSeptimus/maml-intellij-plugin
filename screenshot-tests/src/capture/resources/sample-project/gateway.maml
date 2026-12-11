@@ -1,0 +1,41 @@
+# Edge gateway for the storefront services
+{
+  name: "storefront-gateway"
+  version: 3
+  enabled: true
+  maintenance: null
+
+  banner: "Welcome to the store \u{1F6CD}\nOpen 24/7"
+  access-log: "$time \"$method $path\" $status\t$bytes"
+  motd: """
+Scheduled maintenance
+  Sunday 02:00-04:00 UTC
+"""
+
+  listen: {
+    host: "0.0.0.0"
+    port: 8443
+    tls: { enabled: true, min-version: "1.3" }
+  }
+
+  # Matched top to bottom; the first match wins
+  routes: [
+    {
+      path: "/api/orders"
+      upstream: "orders.internal:8080"
+      timeout: 30
+      rate-limit: 200
+    }
+    {
+      path: "/api/catalog"
+      upstream: "catalog.internal:8080"
+      timeout: 10
+      rate-limit: 1000
+    }
+  ]
+
+  upstream-defaults: {
+    timeout: 5
+    retries: 2
+  }
+}

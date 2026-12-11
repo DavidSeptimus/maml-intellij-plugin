@@ -152,6 +152,52 @@ intellijPlatform {
     }
 }
 
+// The sandbox that :screenshot-tests:captureMarketplaceShots drives through Remote Robot. It takes over the
+// screen, so it is only ever started by hand: nothing in check, build or CI depends on it.
+intellijPlatformTesting {
+    runIde {
+        register("runIdeForUiTests") {
+            version = providers.gradleProperty("uiTestIdeVersion")
+            task {
+                val robotPort = providers.gradleProperty("robotServerPort").orElse("8082")
+                jvmArgumentProviders += CommandLineArgumentProvider {
+                    listOf(
+                        "-Drobot-server.port=${robotPort.get()}",
+                        "-Dide.mac.message.dialogs.as.sheets=false",
+                        "-Djb.privacy.policy.text=<!--999.999-->",
+                        "-Djb.consents.confirmation.enabled=false",
+                        "-Didea.trust.all.projects=true",
+                        "-Dide.show.tips.on.startup.default.value=false",
+                    )
+                }
+
+                // The platform saves the built-in HTTP server's fallback port as a custom port. When another IDE
+                // holds it on a later run, a sticky "Cannot start built-in HTTP server" balloon sits in every
+                // capture. Move the saved port to a lane no other IDE uses before launch.
+                val configDir = sandboxConfigDirectory
+                doFirst {
+                    val optionsFile = configDir.get().file("options/other.xml").asFile
+                    if (optionsFile.exists()) {
+                        val text = optionsFile.readText()
+                        val patched = text.replace(
+                            Regex("""<component name="BuiltInServerOptions"[^>]*/>"""),
+                            """<component name="BuiltInServerOptions" builtInServerPort="63998" />""",
+                        )
+                        if (patched != text) optionsFile.writeText(patched)
+                    }
+                }
+            }
+            // Air adds its own editor tab and toolbar widget to every project, which has nothing to do with MAML.
+            prepareSandboxTask {
+                disabledPlugins.add("com.intellij.air")
+            }
+            plugins {
+                robotServerPlugin()
+            }
+        }
+    }
+}
+
 // Configure Gradle Changelog Plugin - read more: https://github.com/JetBrains/gradle-changelog-plugin
 changelog {
     groups.empty()

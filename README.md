@@ -22,7 +22,7 @@ A plugin for JetBrains IDEs providing comprehensive language support for MAML (M
 
 <!-- Plugin description end -->
 
-<img alt="maml-plugin-screenshot.png" src="docs/images/maml-plugin-screenshot.png" width="800"/>
+<img alt="A MAML file with coloured escapes, folding and the structure view" src="docs/marketplace/out/01-overview.png" width="800"/>
 
 ## Features
 

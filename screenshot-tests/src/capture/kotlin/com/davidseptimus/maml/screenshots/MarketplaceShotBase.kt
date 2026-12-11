@@ -1,0 +1,675 @@
+package com.davidseptimus.maml.screenshots
+
+import com.intellij.remoterobot.RemoteRobot
+import com.intellij.remoterobot.fixtures.CommonContainerFixture
+import com.intellij.remoterobot.fixtures.ComponentFixture
+import com.intellij.remoterobot.search.locators.byXpath
+import com.intellij.remoterobot.utils.keyboard
+import com.intellij.remoterobot.utils.waitFor
+import org.junit.After
+import org.junit.Before
+import java.awt.Rectangle
+import java.awt.Robot
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
+import java.awt.event.InputEvent
+import java.io.File
+import java.time.Duration
+import java.util.Base64
+import javax.imageio.ImageIO
+
+/**
+ * Remote Robot plumbing for the Marketplace captures, adapted from Mermaid Studio's `DocScreenshotBase`.
+ *
+ * Every capture is a 3840×2160 PNG: the IDE window is [FRAME_WIDTH]×[FRAME_HEIGHT] points on a Retina (2×) display, and
+ * `screencapture -R` grabs the 1920×1080-point rectangle [INSET] points inside it. The IDE is zoomed to [IDE_ZOOM], so it
+ * lays out as a 1280×720 window would, and mpshots gets `uiScale: 3` (2 × 1.5). The extra pixels let a slide use a
+ * tighter crop without upscaling. The inset keeps the window's rounded corners, and the desktop behind them, out of the
+ * picture. Popups are separate windows on macOS, and a rectangle capture includes them where a window capture would
+ * not.
+ *
+ * macOS only: it uses `screencapture` and `osascript`.
+ */
+abstract class MarketplaceShotBase {
+
+    protected lateinit var robot: RemoteRobot
+    protected lateinit var ideFrame: CommonContainerFixture
+
+    private val port = System.getProperty("robot.server.port", "8082")
+    protected val outputDir = File(System.getProperty("shots.output.dir") ?: error("shots.output.dir is not set")).also { it.mkdirs() }
+    private val projectDir = File(System.getProperty("shots.project.dir") ?: error("shots.project.dir is not set"))
+
+    @Before
+    fun setUp() {
+        robot = RemoteRobot("http://127.0.0.1:$port")
+        waitFor(Duration.ofMinutes(3), Duration.ofSeconds(2), "the robot server on port $port") {
+            runCatching { callJs<Boolean>("true") }.getOrDefault(false)
+        }
+        SampleProject.create(projectDir)
+        openSampleProject()
+        ideFrame = sampleProjectFrame()
+        waitForSmartMode()
+        useDarkTheme()
+        zoomIde()
+        placeFrame()
+        focusIdeWindow()
+        dismissNotifications()
+    }
+
+    @After
+    fun tearDown() {
+        runCatching { dismissPopups() }
+        runCatching { closeAllEditors() }
+    }
+
+    // =========================================================================
+    // Scripts in the IDE
+    // =========================================================================
+
+    /**
+     * Runs [script] in the IDE. With [runInEdt], it runs through `Application.invokeAndWait`, which holds the
+     * write-intent lock that document, caret and folding changes need. Remote Robot's own EDT option does not take
+     * that lock, and 2026.x refuses such changes without it.
+     */
+    protected fun runJs(script: String, runInEdt: Boolean = false) {
+        robot.runJs(if (runInEdt) onEdt(script) else script, runInEdt = false)
+    }
+
+    protected fun <T> callJs(script: String, runInEdt: Boolean = false): T =
+        robot.callJs(if (runInEdt) onEdt(script) + "\nresult;" else script, runInEdt = false)
+
+    private fun onEdt(script: String) = """
+        var result = null;
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeAndWait(new java.lang.Runnable({
+            run: function() { result = eval(${js(script)}); }
+        }), com.intellij.openapi.application.ModalityState.any());
+    """
+
+    // =========================================================================
+    // Sample project and IDE state
+    // =========================================================================
+
+    private fun openSampleProject() {
+        val path = js(projectDir.absolutePath)
+        runJs(
+            """
+            var path = java.nio.file.Paths.get($path);
+            var open = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects();
+            var found = false;
+            for (var i = 0; i < open.length; i++) {
+                if (open[i].getBasePath() != null && java.nio.file.Paths.get(open[i].getBasePath()).equals(path)) found = true;
+            }
+            if (!found) {
+                com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(new java.lang.Runnable({
+                    run: function() { com.intellij.ide.impl.ProjectUtil.openOrImport(path.toString(), null, true); }
+                }));
+            }
+            """,
+            runInEdt = false,
+        )
+        waitFor(Duration.ofMinutes(2), Duration.ofSeconds(1), "the sample project to open") {
+            callJs<Boolean>(
+                """
+                var ps = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects();
+                var ok = false;
+                for (var i = 0; i < ps.length; i++) if (ps[i].getBasePath() != null && java.nio.file.Paths.get(ps[i].getBasePath()).equals(java.nio.file.Paths.get($path))) ok = ps[i].isInitialized();
+                ok;
+                """,
+            )
+        }
+    }
+
+    /** The frame of the sample project; the welcome screen's frame is an IdeFrameImpl too. */
+    private fun sampleProjectFrame(): CommonContainerFixture {
+        var frame: CommonContainerFixture? = null
+        waitFor(Duration.ofMinutes(2), Duration.ofSeconds(1), "the sample project's frame") {
+            frame = robot.findAll<CommonContainerFixture>(byXpath("//div[@class='IdeFrameImpl']")).firstOrNull {
+                it.callJs("component.getProject() != null && component.getProject().getName() == \"$PROJECT_NAME\"", runInEdt = true)
+            }
+            frame != null
+        }
+        return frame!!
+    }
+
+    private fun waitForSmartMode() {
+        waitFor(Duration.ofMinutes(3), Duration.ofSeconds(1), "indexing to finish") {
+            callJs<Boolean>("!com.intellij.openapi.project.DumbService.isDumb($PROJECT)")
+        }
+    }
+
+    /** Islands Dark, the default dark theme, with its editor scheme. Falls back to Dark on IDEs without Islands. */
+    private fun useDarkTheme() {
+        val theme = callJs<String>(
+            """
+            var lm = com.intellij.ide.ui.LafManager.getInstance();
+            var it = lm.getInstalledThemes().iterator();
+            var islands = null, dark = null;
+            while (it.hasNext()) {
+                var t = it.next();
+                if (t.getName() == "Islands Dark") islands = t;
+                if (t.getName() == "Dark") dark = t;
+            }
+            var target = islands != null ? islands : dark;
+            var current = lm.getCurrentUIThemeLookAndFeel();
+            if (current == null || current.getName() != target.getName()) {
+                lm.setAutodetect(false);
+                lm.setCurrentLookAndFeel(target, false);
+                lm.updateUI();
+            }
+            lm.getCurrentUIThemeLookAndFeel().getName() + " / " +
+                com.intellij.openapi.editor.colors.EditorColorsManager.getInstance().getGlobalScheme().getName();
+            """,
+            runInEdt = true,
+        )
+        println("Theme: $theme")
+    }
+
+    /** View > Appearance > Zoom IDE, which scales the editor font too. */
+    private fun zoomIde() {
+        val scale = callJs<Any>(
+            """
+            var utils = com.intellij.ide.ui.UISettingsUtils.getInstance();
+            if (Math.abs(utils.getCurrentIdeScale() - $IDE_ZOOM) > 0.001) {
+                utils.setCurrentIdeScale($IDE_ZOOM);
+                com.intellij.ide.ui.LafManager.getInstance().updateUI();
+                com.intellij.ide.ui.UISettings.getInstance().fireUISettingsChanged();
+                com.intellij.openapi.editor.EditorFactory.getInstance().refreshAllEditors();
+            }
+            "" + utils.getCurrentIdeScale();
+            """,
+            runInEdt = true,
+        )
+        println("IDE zoom: $scale")
+        Thread.sleep(1500)
+    }
+
+    /** Puts the IDE window at a fixed size and place, so every capture has the same frame. */
+    private fun placeFrame() {
+        ideFrame.callJs<Boolean>(
+            """
+            var f = javax.swing.SwingUtilities.getWindowAncestor(component);
+            if (f == null) f = component;
+            if (f.getExtendedState() != java.awt.Frame.NORMAL) f.setExtendedState(java.awt.Frame.NORMAL);
+            f.setBounds($FRAME_X, $FRAME_Y, $FRAME_WIDTH, $FRAME_HEIGHT);
+            f.validate();
+            true;
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(800)
+    }
+
+    // =========================================================================
+    // Capture
+    // =========================================================================
+
+    /** The screen rectangle that [capture] saves, in points. */
+    protected fun captureRect(): Rectangle {
+        val b = ideFrame.callJs<String>(
+            """
+            var f = javax.swing.SwingUtilities.getWindowAncestor(component);
+            if (f == null) f = component;
+            var l = f.getLocationOnScreen();
+            l.x + "," + l.y + "," + f.getWidth() + "," + f.getHeight();
+            """,
+            runInEdt = true,
+        ).split(",").map { it.trim().toInt() }
+        check(b[2] == FRAME_WIDTH && b[3] == FRAME_HEIGHT) { "IDE window is ${b[2]}×${b[3]}, expected $FRAME_WIDTH×$FRAME_HEIGHT" }
+        return Rectangle(b[0] + INSET, b[1] + INSET, FRAME_WIDTH - 2 * INSET, FRAME_HEIGHT - 2 * INSET)
+    }
+
+    /** Saves the IDE window and whatever popups are over it as `<name>.png`, and checks it is 3840×2160. */
+    protected fun capture(name: String) {
+        parkMouseIfIdle()
+        val r = captureRect()
+        val file = File(outputDir, "$name.png")
+        val process = ProcessBuilder("screencapture", "-x", "-R", "${r.x},${r.y},${r.width},${r.height}", file.absolutePath)
+            .redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText()
+        check(process.waitFor() == 0 && file.exists()) { "screencapture failed: $output" }
+        val image = ImageIO.read(file)
+        check(image.width == 3840 && image.height == 2160) {
+            "${file.name} is ${image.width}×${image.height}; the capture needs a Retina (2×) main display"
+        }
+        println("Saved ${file.absolutePath}")
+    }
+
+    private var mouseParked = true
+
+    /** Moves the pointer off the window before a capture, unless a test put it somewhere on purpose. */
+    private fun parkMouseIfIdle() {
+        if (mouseParked) parkMouse()
+    }
+
+    protected fun parkMouse() {
+        val r = captureRect()
+        Robot().mouseMove(r.x + r.width + 40, r.y + r.height / 2)
+        mouseParked = true
+        Thread.sleep(200)
+    }
+
+    // =========================================================================
+    // Window, focus and popups
+    // =========================================================================
+
+    protected fun focusIdeWindow() {
+        val pid = callJs<Int>(
+            "java.lang.Integer.parseInt(java.lang.management.ManagementFactory.getRuntimeMXBean().getName().split(\"@\")[0])",
+        )
+        ProcessBuilder(
+            "osascript", "-e",
+            "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true",
+        ).redirectErrorStream(true).start().waitFor()
+        Thread.sleep(500)
+    }
+
+    protected fun dismissPopups() {
+        ideFrame.keyboard { escape(); escape() }
+        Thread.sleep(300)
+    }
+
+    /** Expires notifications and removes balloons, so nothing from startup sits in a corner of a capture. */
+    protected fun dismissNotifications() {
+        runJs(
+            """
+            try {
+                var manager = com.intellij.notification.impl.NotificationsManagerImpl.getNotificationsManagerImpl();
+                var Notification = com.intellij.notification.Notification;
+                var ps = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects();
+                for (var p = 0; p < ps.length; p++) {
+                    var arr = manager.getNotificationsOfType(Notification.class, ps[p]);
+                    for (var i = 0; i < arr.length; i++) arr[i].expire();
+                }
+                var appArr = manager.getNotificationsOfType(Notification.class, null);
+                for (var i = 0; i < appArr.length; i++) appArr[i].expire();
+            } catch (e) {}
+            try {
+                var windows = java.awt.Window.getWindows();
+                for (var i = 0; i < windows.length; i++) {
+                    var w = windows[i];
+                    if (!w.isShowing() || !(w instanceof javax.swing.JFrame)) continue;
+                    var lp = w.getLayeredPane();
+                    var comps = lp.getComponents();
+                    for (var j = 0; j < comps.length; j++) {
+                        if (comps[j].getClass().getName().indexOf("Balloon") >= 0) { comps[j].setVisible(false); lp.remove(comps[j]); }
+                    }
+                    lp.repaint();
+                }
+            } catch (e) {}
+            try { com.intellij.diagnostic.MessagePool.getInstance().clearErrors(); } catch (e) {}
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(300)
+    }
+
+    protected fun showOnlyToolWindow(id: String?, width: Int = 0) {
+        runJs(
+            """
+            var twm = com.intellij.openapi.wm.ToolWindowManager.getInstance($PROJECT);
+            var ids = twm.getToolWindowIds();
+            for (var i = 0; i < ids.length; i++) {
+                var tw = twm.getToolWindow(ids[i]);
+                if (tw != null && tw.isVisible() && ids[i] != ${js(id ?: "")}) tw.hide(null);
+            }
+            if (${js(id ?: "")} != "") {
+                var tw = twm.getToolWindow(${js(id ?: "")});
+                tw.show(null);
+            }
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(600)
+        if (id != null && width > 0) {
+            runJs(
+                """
+                var tw = com.intellij.openapi.wm.ToolWindowManager.getInstance($PROJECT).getToolWindow(${js(id)});
+                var delta = $width - tw.getComponent().getWidth();
+                if (delta != 0) tw.stretchWidth(delta);
+                """,
+                runInEdt = true,
+            )
+            Thread.sleep(400)
+        }
+    }
+
+    // =========================================================================
+    // Editor
+    // =========================================================================
+
+    protected fun openFile(relativePath: String) {
+        runJs(
+            """
+            var vf = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByPath(${js(File(projectDir, relativePath).absolutePath)});
+            com.intellij.openapi.fileEditor.FileEditorManager.getInstance($PROJECT).openFile(vf, true);
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(1200)
+        focusEditor()
+    }
+
+    /** Puts the file's text back to the sample's, after a test that typed into it. */
+    protected fun resetFile(relativePath: String) {
+        val text = Base64.getEncoder().encodeToString(SampleProject.text(relativePath).toByteArray())
+        runJs(
+            """
+            var vf = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByPath(${js(File(projectDir, relativePath).absolutePath)});
+            var doc = com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().getDocument(vf);
+            var text = new java.lang.String(java.util.Base64.getDecoder().decode("$text"), "UTF-8");
+            if (!doc.getText().equals(text)) {
+                com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction($PROJECT, new java.lang.Runnable({
+                    run: function() { doc.setText(text); }
+                }));
+                com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveDocument(doc);
+            }
+            """,
+            runInEdt = true,
+        )
+    }
+
+    protected fun closeAllEditors() {
+        runJs(
+            """
+            var fem = com.intellij.openapi.fileEditor.FileEditorManager.getInstance($PROJECT);
+            var files = fem.getOpenFiles();
+            for (var i = 0; i < files.length; i++) fem.closeFile(files[i]);
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(300)
+    }
+
+    protected fun focusEditor() {
+        runJs("$EDITOR.getContentComponent().requestFocusInWindow();", runInEdt = true)
+        Thread.sleep(200)
+    }
+
+    /** Moves the caret to [text]'s [occurrence]-th match (0-based), plus [offsetInMatch], and scrolls to it. */
+    protected fun moveCaretTo(text: String, offsetInMatch: Int = 0, occurrence: Int = 0) {
+        val ok = callJs<Boolean>(
+            """
+            var editor = $EDITOR;
+            var docText = editor.getDocument().getText();
+            var idx = -1;
+            for (var n = 0; n <= $occurrence; n++) {
+                idx = docText.indexOf(${js(text)}, idx + 1);
+                if (idx < 0) break;
+            }
+            if (idx >= 0) {
+                editor.getCaretModel().moveToOffset(idx + $offsetInMatch);
+                editor.getSelectionModel().removeSelection();
+                editor.getScrollingModel().scrollToCaret(com.intellij.openapi.editor.ScrollType.MAKE_VISIBLE);
+            }
+            idx >= 0;
+            """,
+            runInEdt = true,
+        )
+        check(ok) { "\"$text\" (occurrence $occurrence) is not in the editor" }
+        Thread.sleep(200)
+    }
+
+    /** Scrolls the editor to its first line. */
+    protected fun scrollToTop() {
+        runJs("$EDITOR.getScrollingModel().scrollVertically(0);", runInEdt = true)
+        Thread.sleep(200)
+    }
+
+    /** Scrolls the editor so that [line] (1-based) is the first one shown. */
+    protected fun scrollToLine(line: Int) {
+        runJs(
+            """
+            var editor = $EDITOR;
+            var y = editor.logicalPositionToXY(new com.intellij.openapi.editor.LogicalPosition(${line - 1}, 0)).y;
+            editor.getScrollingModel().disableAnimation();
+            editor.getScrollingModel().scrollVertically(y);
+            editor.getScrollingModel().enableAnimation();
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(200)
+    }
+
+    /** Folds the region that starts at [text]'s first match. */
+    protected fun collapseFoldAt(text: String) {
+        val ok = callJs<Boolean>(
+            """
+            var editor = $EDITOR;
+            var start = editor.getDocument().getText().indexOf(${js(text)});
+            var regions = editor.getFoldingModel().getAllFoldRegions();
+            var target = null;
+            for (var i = 0; i < regions.length; i++) {
+                var r = regions[i];
+                if (r.getStartOffset() >= start && r.getStartOffset() <= start + ${text.length} && (target == null || r.getStartOffset() < target.getStartOffset())) target = r;
+            }
+            if (target != null) {
+                editor.getFoldingModel().runBatchFoldingOperation(new java.lang.Runnable({ run: function() { target.setExpanded(false); } }));
+            }
+            target != null;
+            """,
+            runInEdt = true,
+        )
+        check(ok) { "no fold region at \"$text\"" }
+    }
+
+    /** Shows the folding outline all the time, not only while the pointer is over the gutter. */
+    protected fun showFoldingOutline(showIntentionBulb: Boolean = true) {
+        runJs(
+            """
+            var s = com.intellij.openapi.editor.ex.EditorSettingsExternalizable.getInstance();
+            s.setFoldingOutlineShown(true);
+            try { s.setFoldingOutlineShownOnlyOnHover(false); } catch (e) {}
+            s.setShowIntentionBulb($showIntentionBulb);
+            com.intellij.openapi.editor.EditorFactory.getInstance().refreshAllEditors();
+            """,
+            runInEdt = true,
+        )
+    }
+
+    /** Screen point, in points, of the middle of [text]'s match in the editor, or just after it with [after]. */
+    protected fun editorPointOf(text: String, occurrence: Int = 0, after: Boolean = false): Pair<Int, Int> {
+        val p = callJs<String>(
+            """
+            var editor = $EDITOR;
+            var docText = editor.getDocument().getText();
+            var idx = -1;
+            for (var n = 0; n <= $occurrence; n++) idx = docText.indexOf(${js(text)}, idx + 1);
+            var a = editor.offsetToXY(idx);
+            var b = editor.offsetToXY(idx + ${text.length});
+            var loc = editor.getContentComponent().getLocationOnScreen();
+            var x = $after ? b.x + 4 : (a.x + b.x) / 2;
+            java.lang.Math.round(loc.x + x) + "," + java.lang.Math.round(loc.y + a.y + editor.getLineHeight() / 2);
+            """,
+            runInEdt = true,
+        )
+        val (x, y) = p.split(",").map { it.trim().toInt() }
+        return x to y
+    }
+
+    /** Moves the pointer onto [text] and leaves it there, so its tooltip shows. */
+    protected fun hover(text: String, occurrence: Int = 0) {
+        val (x, y) = editorPointOf(text, occurrence)
+        val awt = Robot()
+        awt.mouseMove(x - 3, y)
+        Thread.sleep(100)
+        awt.mouseMove(x, y)
+        mouseParked = false
+    }
+
+    /** Right-clicks just after [text], so the menu opens beside it instead of over it. */
+    protected fun rightClickAfter(text: String, occurrence: Int = 0) {
+        val (x, y) = editorPointOf(text, occurrence, after = true)
+        val awt = Robot()
+        awt.mouseMove(x, y)
+        Thread.sleep(200)
+        awt.mousePress(InputEvent.BUTTON3_DOWN_MASK)
+        awt.mouseRelease(InputEvent.BUTTON3_DOWN_MASK)
+        mouseParked = false
+        Thread.sleep(800)
+    }
+
+    /** Runs the action with the editor's data context, as its shortcut would. */
+    protected fun runEditorAction(actionId: String) {
+        runJs(
+            """
+            var editor = $EDITOR;
+            var action = com.intellij.openapi.actionSystem.ActionManager.getInstance().getAction(${js(actionId)});
+            var ctx = com.intellij.ide.DataManager.getInstance().getDataContext(editor.getContentComponent());
+            com.intellij.openapi.actionSystem.ex.ActionUtil.invokeAction(action, ctx, "EditorPopup", null, null);
+            """,
+            runInEdt = true,
+        )
+    }
+
+    protected fun clipboardText(): String =
+        Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as String
+
+    /** The screen centre of the menu item labelled [text] in any open popup menu, or null. */
+    protected fun menuItemPoint(text: String): Pair<Int, Int>? {
+        val p = callJs<String>(
+            """
+            var windows = java.awt.Window.getWindows();
+            var result = "";
+            function scan(c) {
+                var n = c.getComponentCount();
+                for (var j = 0; j < n; j++) {
+                    var ch = c.getComponent(j);
+                    if (ch instanceof javax.swing.JMenuItem && ch.isShowing() && ${js(text)}.equals(ch.getText())) return ch;
+                    if (ch instanceof java.awt.Container) { var f = scan(ch); if (f != null) return f; }
+                }
+                return null;
+            }
+            for (var i = 0; i < windows.length && result == ""; i++) {
+                if (!windows[i].isShowing()) continue;
+                var m = scan(windows[i]);
+                if (m != null) {
+                    var l = m.getLocationOnScreen();
+                    result = java.lang.Math.round(l.x + m.getWidth() / 2) + "," + java.lang.Math.round(l.y + m.getHeight() / 2);
+                }
+            }
+            result;
+            """,
+            runInEdt = true,
+        )
+        if (p.isEmpty()) return null
+        val (x, y) = p.split(",").map { it.trim().toInt() }
+        return x to y
+    }
+
+    /** Clicks the first showing component, in any window, whose text is [text]. */
+    protected fun clickText(text: String) {
+        val p = callJs<String>(
+            """
+            function find(c) {
+                if (c.isShowing()) {
+                    // JLabel and buttons have getText; an editor tab (TabLabel) keeps its text in its TabInfo.
+                    try { if (${js(text)}.equals(String(c.getText()))) return c; } catch (e) {}
+                    try { if (${js(text)}.equals(String(c.getInfo().getText()))) return c; } catch (e) {}
+                }
+                if (c instanceof java.awt.Container) {
+                    var kids = c.getComponents();
+                    for (var k = 0; k < kids.length; k++) { var f = find(kids[k]); if (f != null) return f; }
+                }
+                return null;
+            }
+            var result = "";
+            var windows = java.awt.Window.getWindows();
+            for (var i = 0; i < windows.length && result == ""; i++) {
+                if (!windows[i].isShowing()) continue;
+                var m = find(windows[i]);
+                if (m != null) {
+                    var l = m.getLocationOnScreen();
+                    result = java.lang.Math.round(l.x + m.getWidth() / 2) + "," + java.lang.Math.round(l.y + m.getHeight() / 2);
+                }
+            }
+            result;
+            """,
+            runInEdt = true,
+        )
+        check(p.isNotEmpty()) { "nothing showing has the text \"$text\"" }
+        val (x, y) = p.split(",").map { it.trim().toInt() }
+        val awt = Robot()
+        awt.mouseMove(x, y)
+        awt.mousePress(InputEvent.BUTTON1_DOWN_MASK)
+        awt.mouseRelease(InputEvent.BUTTON1_DOWN_MASK)
+        Thread.sleep(800)
+        parkMouse()
+    }
+
+    protected fun hoverMenuItem(text: String) {
+        val (x, y) = menuItemPoint(text) ?: error("no menu item \"$text\" is showing")
+        Robot().mouseMove(x, y)
+        mouseParked = false
+        Thread.sleep(900)
+    }
+
+    protected fun waitForWindowContaining(className: String, timeout: Duration = Duration.ofSeconds(10)) {
+        waitFor(timeout, Duration.ofMillis(300), "a window with $className") { windowContaining(className) }
+    }
+
+    protected fun windowContaining(className: String): Boolean = callJs(
+        """
+        var windows = java.awt.Window.getWindows();
+        function has(c) {
+            var n = c.getComponentCount();
+            for (var j = 0; j < n; j++) {
+                var ch = c.getComponent(j);
+                if (ch.isShowing() && ch.getClass().getSimpleName().equals(${js(className)})) return true;
+                if (ch instanceof java.awt.Container && has(ch)) return true;
+            }
+            return false;
+        }
+        var found = false;
+        for (var i = 0; i < windows.length && !found; i++) if (windows[i].isShowing() && has(windows[i])) found = true;
+        found;
+        """,
+        runInEdt = true,
+    )
+
+    protected fun pressKey(keyCode: Int) {
+        ideFrame.keyboard { key(keyCode) }
+    }
+
+    protected fun type(text: String) {
+        ideFrame.keyboard { enterText(text) }
+    }
+
+    protected fun findComponent(xpath: String): ComponentFixture = robot.find(byXpath(xpath), Duration.ofSeconds(10))
+
+    companion object {
+        const val FRAME_X = 80
+        const val FRAME_Y = 80
+        const val INSET = 10
+        const val FRAME_WIDTH = 1920 + 2 * INSET
+        const val FRAME_HEIGHT = 1080 + 2 * INSET
+        const val IDE_ZOOM = 1.5
+
+        /** Name of the sample project's folder, and so of the project. */
+        const val PROJECT_NAME = "acme-gateway"
+
+        /**
+         * Rhino: the sample project. Not simply the first open project: from 2026.1 the welcome screen is a frame with
+         * a project of its own.
+         */
+        const val PROJECT = "(function() { var ps = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects(); " +
+            "for (var i = 0; i < ps.length; i++) if (ps[i].getName() == \"$PROJECT_NAME\") return ps[i]; return null; })()"
+
+        /** Rhino: the selected text editor. */
+        const val EDITOR = "com.intellij.openapi.fileEditor.FileEditorManager.getInstance($PROJECT).getSelectedTextEditor()"
+
+        /** [value] as a Rhino string literal. */
+        fun js(value: String): String = buildString {
+            append('"')
+            for (c in value) {
+                when {
+                    c == '"' -> append("\\\"")
+                    c == '\\' -> append("\\\\")
+                    c == '\n' -> append("\\n")
+                    c.code < 0x20 || c.code > 0x7e -> append("\\u%04x".format(c.code))
+                    else -> append(c)
+                }
+            }
+            append('"')
+        }
+    }
+}

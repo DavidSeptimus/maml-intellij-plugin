@@ -1,0 +1,8 @@
+# Alert routing for the gateway
+{
+  channel: "ops-alerts"
+  severity: "critical"
+  icon: 🚨
+  notify: ["on-call", "platform-team"]
+  repeat-minutes: 15
+}
