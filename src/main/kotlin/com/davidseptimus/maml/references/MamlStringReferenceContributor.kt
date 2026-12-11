@@ -6,6 +6,7 @@ import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.codeInsight.completion.CompletionUtilCore
 import com.intellij.openapi.paths.GlobalPathReferenceProvider
 import com.intellij.openapi.paths.WebReference
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.TextRange
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.psi.ElementManipulators
@@ -18,12 +19,13 @@ import com.intellij.psi.PsiReferenceRegistrar
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReferenceSet
 import com.intellij.util.ProcessingContext
+import org.jetbrains.annotations.TestOnly
 
 /**
  * References in string values, over their content ([MamlStringManipulator]): a web reference for a URL, and
  * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A slash-separated word with no file
- * extension and no `./`, `../`, `/` or drive in front (`text/html`) is a path only when its first part exists next to
- * the MAML file ([isExplicitPath]). A relative path starts at the file's directory, an absolute one at the root of the
+ * extension and no `./`, `../`, `/` or, on Windows, drive in front (`text/html`) is a path only when its first part
+ * exists next to the MAML file ([isExplicitPath]). A relative path starts at the file's directory, an absolute one at the root of the
  * file system, or on Windows, when it has no drive, at the root of the MAML file's drive ([absoluteRootPath]). Names
  * match with the case sensitivity of the MAML file's folder, for every part of the path.
  */
@@ -65,7 +67,7 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
                 return PsiReference.EMPTY_ARRAY
             }
             // A drive (C:/data, or /C:/data in a file: URL) is the root; the references start at the '/' after it.
-            val drive = DRIVE.find(path)?.groups?.get(1)
+            val drive = if (drivesAreRoots) DRIVE.find(path)?.groups?.get(1) else null
             val pathStart = drive?.range?.last?.plus(1) ?: 0
             return MamlFileReferenceSet(path.substring(pathStart), element, range.startOffset + schemeLength + pathStart, drive?.value.orEmpty())
                 .allReferences.toList().toTypedArray()
@@ -112,6 +114,13 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
         private const val FILE_SCHEME = "file://"
 
         private val DRIVE = Regex("""^/?([A-Za-z]:)/""")
+
+        /**
+         * Whether a letter and a colon at the start of a path (`C:/data`, or `/C:/data` in a `file:` URL) is a drive. It
+         * is only on Windows. Elsewhere `x:` is a folder name, so `/x:/data` is a folder at the root.
+         */
+        @set:TestOnly
+        internal var drivesAreRoots: Boolean = SystemInfo.isWindows
 
         private val FILE_EXTENSION = Regex("""\.[A-Za-z][A-Za-z0-9]*$""")
 
@@ -171,14 +180,16 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
 
         private val PATH_DRIVE = Regex("""^([A-Za-z]:)/""")
 
-        private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")
+        private val EXPLICIT_START = Regex("""^(\.{1,2}/|/)""")
 
         /**
-         * Whether path-like [text] is a path whatever exists on disk: it starts with `./`, `../`, `/` or a drive, or
-         * ends in a file extension. Other slash-separated words (`text/html`, `utf-8/strict`) are paths only when
-         * [firstSegmentExists].
+         * Whether path-like [text] is a path whatever exists on disk: it starts with `./`, `../`, `/` or, on Windows
+         * ([drivesAreRoots]), a drive, or it ends in a file extension. Other slash-separated words (`text/html`,
+         * `utf-8/strict`) are paths only when [firstSegmentExists].
          */
-        fun isExplicitPath(text: String): Boolean = EXPLICIT_START.containsMatchIn(text) || FILE_EXTENSION.containsMatchIn(text)
+        fun isExplicitPath(text: String): Boolean =
+            EXPLICIT_START.containsMatchIn(text) || drivesAreRoots && PATH_DRIVE.containsMatchIn(text) ||
+                FILE_EXTENSION.containsMatchIn(text)
 
         /** Whether the part of [text] before its first `/` names a file or folder next to the MAML file of [element]. */
         private fun firstSegmentExists(element: PsiElement, text: String): Boolean {
