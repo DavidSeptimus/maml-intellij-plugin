@@ -1,0 +1,101 @@
+package com.davidseptimus.maml.navigation
+
+import com.davidseptimus.maml.MamlBundle
+import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+
+/**
+ * Copy Reference and Copy mx Query format the same path ([MamlValuePath.steps]) on the same inputs, and the mx action
+ * is offered in MAML files only, enabled where there is a path.
+ */
+class MamlCopyMxQueryTest : BasePlatformTestCase() {
+
+    fun testNestedKeysAndArrays() = assertFormats("{ a: { list: [1, { c<caret>: 2 }] } }", "a.list[1].c", ".a.list[1].c")
+
+    fun testRootArray() = assertFormats("[{ i<caret>d: 1 }]", "\$[0].id", ".[0].id")
+
+    fun testNestedArrays() = assertFormats("{ m: [[0, [1, { k<caret>: 2 }]]] }", "m[0][1][1].k", ".m[0][1][1].k")
+
+    fun testDottedKey() = assertFormats("{ \"a.b\": { c<caret>: 1 } }", "\$[\"a.b\"].c", ".[\"a.b\"].c")
+
+    // A dash is fine in a MAML key, but not in an mx name.
+    fun testDashedKey() = assertFormats("{ my-key: { c<caret>: 1 } }", "my-key.c", ".[\"my-key\"].c")
+
+    fun testNumberAndKeywordKeys() =
+        assertFormats("{ 200: { true: { x<caret>: 1 } } }", "200.true.x", ".[\"200\"][\"true\"].x")
+
+    // Names are decoded, then quoted and escaped where the format needs it.
+    fun testQuotedAndEscapedKeys() = assertFormats(
+        "{ \"name\": { \"a\\u{62}\": { \"q\\\"x\": { \"x\\ny\": { l<caret>ast: 1 } } } } }",
+        "name.ab[\"q\\\"x\"][\"x\\ny\"].last",
+        ".name.ab[\"q\\\"x\"][\"x\\ny\"].last",
+    )
+
+    fun testArrayItemValue() = assertFormats("{ m: [1, <caret>2] }", "m[1]", ".m[1]")
+
+    // No path, so neither format gives one.
+    fun testKeyWhoseNameIsNotKnown() = assertFormats("{ \"a\\u{e9}\": { b<caret>: 1 } }", null, null)
+
+    fun testUnderAnInvalidKey() = assertFormats("{ 😂: { b<caret>: 1 } }", null, null)
+
+    fun testInAStrayObject() = assertFormats("{ x: 1, { y<caret>: 2 } }", null, null)
+
+    fun testRoot() = assertFormats("<caret>{ a: 1 }", null, null)
+
+    // The action is registered where the JSON plugin puts Copy JSON Pointer.
+    fun testRegisteredNextToCopyReference() {
+        val manager = ActionManager.getInstance()
+        assertInstanceOf(manager.getAction(ACTION_ID), MamlCopyMxQueryAction::class.java)
+        for (group in listOf("CutCopyPasteGroup", "EditorTabPopupMenu", "EditorPopupMenu")) {
+            val children = (manager.getAction(group) as DefaultActionGroup).childActionsOrStubs.map(manager::getId)
+            assertTrue("$group has $ACTION_ID", ACTION_ID in children)
+        }
+    }
+
+    fun testEnabledOnAKeyAndCopiesTheQuery() {
+        myFixture.configureByText("test.maml", "{ a: { list: [1, { c<caret>: 2 }] } }")
+        val presentation = myFixture.testAction(ActionManager.getInstance().getAction(ACTION_ID))
+        assertTrue(presentation.isEnabledAndVisible)
+        assertEquals(MamlBundle.message("action.MamlCopyMxQuery.text"), presentation.text)
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals(".a.list[1].c", clipboard())
+    }
+
+    // Where there is no query the action is shown but disabled, and copies nothing (not the file name and line).
+    fun testDisabledWhereThereIsNoQuery() {
+        myFixture.configureByText("test.maml", "{ \"a\\u{e9}\": { b<caret>: 1 } }")
+        val presentation = myFixture.testAction(ActionManager.getInstance().getAction(ACTION_ID))
+        assertTrue(presentation.isVisible)
+        assertFalse(presentation.isEnabled)
+        CopyPasteManager.getInstance().setContents(StringSelection("unchanged"))
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals("unchanged", clipboard())
+    }
+
+    fun testHiddenOutsideMamlFiles() {
+        myFixture.configureByText("test.txt", "a: { b<caret>: 1 }")
+        val presentation = myFixture.testAction(ActionManager.getInstance().getAction(ACTION_ID))
+        assertFalse(presentation.isVisible)
+        assertFalse(presentation.isEnabled)
+    }
+
+    /** Both formats of the path to the element at the caret: Copy Reference's, then mx's. */
+    private fun assertFormats(text: String, reference: String?, mxQuery: String?) {
+        myFixture.configureByText("test.maml", text)
+        val element = myFixture.file.findElementAt(myFixture.caretOffset)!!
+        val steps = MamlValuePath.steps(element)
+        assertEquals("Copy Reference", reference, MamlQualifiedNameProvider().getQualifiedName(element))
+        assertEquals("Copy mx Query", mxQuery, steps?.let(MamlValuePath::mxQuery))
+        assertEquals("both formats come from one path", reference == null, steps == null)
+    }
+
+    private fun clipboard(): String? = CopyPasteManager.getInstance().getContents<String>(DataFlavor.stringFlavor)
+
+    private companion object {
+        const val ACTION_ID = "MamlCopyMxQuery"
+    }
+}

@@ -200,4 +200,13 @@
         <!-- Key quoting, comma removal and comment spacing, inside the range being formatted -->
         <preFormatProcessor implementation="com.davidseptimus.maml.formatter.MamlPreFormatProcessor"/>
     </extensions>
+
+    <!-- Placed as the JSON plugin places its Copy JSON Pointer (intellij.json.backend.xml) -->
+    <actions resource-bundle="messages.MamlBundle">
+        <action id="MamlCopyMxQuery" class="com.davidseptimus.maml.navigation.MamlCopyMxQueryAction">
+            <add-to-group group-id="CutCopyPasteGroup" anchor="after" relative-to-action="CopyReference"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="after" relative-to-action="CopyReference"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Copy.Paste.Special"/>
+        </action>
+    </actions>
 </idea-plugin>

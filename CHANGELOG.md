@@ -8,7 +8,8 @@
 
 - Find Usages (Alt+F7) and usage highlighting for keys. They find the keys at the same path in the same file, with any array index, however each name is spelled (`id`, `"id"`, `"i\u{64}"`).
 - In-place rename of keys. Inside quotes, what you type is MAML text, so `\"` means a quote. A key written with escapes opens the rename dialog instead.
-- Copy Reference copies a key's path, such as `server.ports[0].name`. A name that MAML would need to quote is written in brackets as a quoted string, so `{ "a.b": { c: 1 } }` gives `$["a.b"].c`, not `a.b.c`.
+- Copy Reference copies a key's path in the JSON plugin's format, such as `server.ports[0].name`, or `$[0].id` in a file whose root is an array. A name that MAML would need to quote is written in brackets as a quoted string, so `{ "a.b": { c: 1 } }` gives `$["a.b"].c`, not `a.b.c`.
+- Copy mx Query, in the Edit menu and the editor's context menus, copies the same path as a query for the [mx](https://www.npmjs.com/package/mx) command line tool: `.server.ports[0].name`, or `.[0].id` for a root array. A name that is not a plain identifier (letters, digits and `_`, not starting with a digit), or is `true`, `false` or `null`, is written jq-style: `.["a.b"].c`.
 - Strings that look like file paths (`"config/app.json"`, `"settings.json"`) link to the file: Ctrl+click opens it, and completion inside the string offers files. URLs in strings open in the browser.
 - The duplicate-key inspection offers "Navigate to duplicates".
 
