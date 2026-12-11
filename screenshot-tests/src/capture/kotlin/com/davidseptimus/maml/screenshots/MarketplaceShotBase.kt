@@ -54,12 +54,32 @@ abstract class MarketplaceShotBase {
         placeFrame()
         focusIdeWindow()
         dismissNotifications()
+        parkMouse()
     }
 
     @After
     fun tearDown() {
         runCatching { dismissPopups() }
+        // A test that failed with Settings open would leave a dialog that blocks the next test's document writes.
+        runCatching { closeDialogs() }
         runCatching { closeAllEditors() }
+    }
+
+    /** Closes every showing dialog, such as Settings, as its close button would. */
+    protected fun closeDialogs() {
+        runJs(
+            """
+            var windows = java.awt.Window.getWindows();
+            for (var i = 0; i < windows.length; i++) {
+                var w = windows[i];
+                if (w.isShowing() && (w instanceof javax.swing.JDialog)) {
+                    w.dispatchEvent(new java.awt.event.WindowEvent(w, java.awt.event.WindowEvent.WINDOW_CLOSING));
+                }
+            }
+            """,
+            runInEdt = true,
+        )
+        Thread.sleep(500)
     }
 
     // =========================================================================
@@ -236,7 +256,6 @@ abstract class MarketplaceShotBase {
     /** Saves the IDE window and whatever popups are over it as `<name>.png`, and checks it is 3840×2160. */
     protected fun capture(name: String) {
         expireNotifications()
-        parkMouseIfIdle()
         val r = captureRect()
         val file = File(outputDir, "$name.png")
         file.delete() // so a capture that writes nothing cannot pass with an earlier run's file
@@ -251,20 +270,16 @@ abstract class MarketplaceShotBase {
         println("Saved ${file.absolutePath}")
     }
 
-    private var mouseParked = true
-
-    /** Moves the pointer where it shows nothing before a capture, unless a test put it somewhere on purpose. */
-    private fun parkMouseIfIdle() {
-        if (mouseParked) parkMouse()
-    }
-
+    /**
+     * Moves the pointer where it shows nothing. [setUp] parks it, and a test parks it again after hovering, before it
+     * opens a popup: moving the pointer while a tooltip is open can close it, so [capture] never moves it.
+     */
     protected fun parkMouse() {
         val r = captureRect()
         // Inside the window, over the empty bottom-right of the editor (or of the Settings preview), where nothing reacts
         // to hover. screencapture leaves the pointer out. Outside the window it could reach a screen edge and bring up
         // the Dock or a hot corner.
         Robot().mouseMove(r.x + r.width - 200, r.y + r.height - 160)
-        mouseParked = true
         Thread.sleep(200)
     }
 
@@ -373,6 +388,7 @@ abstract class MarketplaceShotBase {
             }
             if (${js(id ?: "")} != "") {
                 var tw = twm.getToolWindow(${js(id ?: "")});
+                if (tw == null) throw "no tool window " + ${js(id ?: "")};
                 tw.show(null);
             }
             """,
@@ -579,7 +595,6 @@ abstract class MarketplaceShotBase {
         awt.mouseMove(x - 3, y)
         Thread.sleep(100)
         awt.mouseMove(x, y)
-        mouseParked = false
     }
 
     /** Right-clicks just after [text], so the menu opens beside it instead of over it. */
@@ -590,7 +605,6 @@ abstract class MarketplaceShotBase {
         Thread.sleep(200)
         awt.mousePress(InputEvent.BUTTON3_DOWN_MASK)
         awt.mouseRelease(InputEvent.BUTTON3_DOWN_MASK)
-        mouseParked = false
         Thread.sleep(800)
     }
 
@@ -621,7 +635,8 @@ abstract class MarketplaceShotBase {
             check(text != sentinel) { "$actionId copied nothing" }
             return text
         } finally {
-            if (saved != null) clipboard.setContents(saved, null)
+            // A failure to restore must not hide the copy check's own failure.
+            if (saved != null) runCatching { clipboard.setContents(saved, null) }
         }
     }
 
@@ -751,7 +766,6 @@ abstract class MarketplaceShotBase {
     protected fun hoverMenuItem(text: String) {
         val (x, y) = menuItemPoint(text) ?: error("no menu item \"$text\" is showing")
         Robot().mouseMove(x, y)
-        mouseParked = false
         Thread.sleep(900)
     }
 

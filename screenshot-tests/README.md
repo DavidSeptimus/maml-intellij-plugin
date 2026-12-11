@@ -24,7 +24,8 @@ Nothing here runs in `./gradlew check` or in CI. The capture code is in the `cap
 #    and the Remote Robot server on port 8082 (-ProbotServerPort=<port> to change it).
 ./gradlew runIdeForUiTests
 
-# 2. When it is up, capture. This takes over the screen, mouse and keyboard for a minute or two.
+# 2. When it is up, capture. This takes over the screen, mouse and keyboard for a minute or two. If step 1 used
+#    -ProbotServerPort, pass the same value here.
 ./gradlew :screenshot-tests:captureMarketplaceShots
 
 # One capture only: the test name in MarketplaceShots.kt

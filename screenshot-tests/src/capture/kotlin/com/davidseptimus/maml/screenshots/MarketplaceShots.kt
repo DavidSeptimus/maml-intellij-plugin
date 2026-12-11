@@ -116,11 +116,20 @@ class MarketplaceShots : MarketplaceShotBase() {
         focusIdeWindow()
         focusEditor()
         runEditorAction("RenameElement")
-        Thread.sleep(1200)
+        waitFor(Duration.ofSeconds(10), Duration.ofMillis(300), "the in-place rename to start") {
+            callJs(
+                "com.intellij.codeInsight.template.impl.TemplateManagerImpl.getTemplateState($EDITOR) != null",
+                runInEdt = true,
+            )
+        }
         // The rename selects the whole name; go to its end and add to it.
         pressKey(KeyEvent.VK_RIGHT)
         type("-seconds")
-        Thread.sleep(1000)
+        // Both array items are renamed as you type; the key under upstream-defaults is not.
+        waitFor(Duration.ofSeconds(10), Duration.ofMillis(300), "both array items to be renamed") {
+            callJs<Int>("$EDITOR.getDocument().getText().split(\"timeout-seconds:\").length - 1", runInEdt = true) == 2
+        }
+        Thread.sleep(500)
         capture("rename")
         dismissPopups()
         resetFile("gateway.maml")
@@ -196,7 +205,7 @@ class MarketplaceShots : MarketplaceShotBase() {
         check(split == "1") { "expected one settings splitter, found $split" }
         Thread.sleep(1500)
         capture("code-style")
-        closeSettings()
+        closeDialogs()
     }
 
     /** Fits the Settings dialog inside the capture; false while it is not showing yet. */
@@ -218,19 +227,5 @@ class MarketplaceShots : MarketplaceShotBase() {
             """,
             runInEdt = true,
         )
-    }
-
-    private fun closeSettings() {
-        runJs(
-            """
-            var windows = java.awt.Window.getWindows();
-            for (var i = 0; i < windows.length; i++) {
-                var w = windows[i];
-                if (w.isShowing() && (w instanceof javax.swing.JDialog)) w.dispatchEvent(new java.awt.event.WindowEvent(w, java.awt.event.WindowEvent.WINDOW_CLOSING));
-            }
-            """,
-            runInEdt = true,
-        )
-        Thread.sleep(500)
     }
 }
