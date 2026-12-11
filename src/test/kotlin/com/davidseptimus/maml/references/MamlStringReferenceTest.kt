@@ -191,6 +191,13 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
             ElementManipulators.handleContentChange(value(), TextRange(old, old + 3), "new")
         }
         myFixture.checkResult("{ p: \"\"\"\nsub/new.txt\"\"\" }")
+        // A raw string without that line break does not get one for a line break elsewhere in its value.
+        configure("{ p: \"\"\"sub/old.txt\n\"\"\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            val old = value().text.indexOf("old")
+            ElementManipulators.handleContentChange(value(), TextRange(old, old + 3), "new")
+        }
+        myFixture.checkResult("{ p: \"\"\"sub/new.txt\n\"\"\" }")
     }
 
     // Names match as the MAML file's folder does: ignoring case where the file system ignores it.
@@ -216,6 +223,16 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("C:/", MamlStringReferenceContributor.absoluteRootPath("", "C:/proj/a.maml"))
         assertEquals("/", MamlStringReferenceContributor.absoluteRootPath("", "/home/me/a.maml"))
         assertEquals("D:/", MamlStringReferenceContributor.absoluteRootPath("D:", "C:/proj/a.maml"))
+        // Only a drive at the very start counts: on Linux /x:/proj is a folder named x:.
+        assertEquals("/", MamlStringReferenceContributor.absoluteRootPath("", "/x:/proj/a.maml"))
+    }
+
+    // A drive-less path stays drive-less when its file moves on the MAML file's drive.
+    fun testReboundPathKeepsADrivelessPathDriveless() {
+        assertEquals("/data/sub/x.txt", MamlStringReferenceContributor.reboundPath("", "C:/data/sub/x.txt", "C:/proj/a.maml"))
+        assertEquals("D:/data/x.txt", MamlStringReferenceContributor.reboundPath("", "D:/data/x.txt", "C:/proj/a.maml"))
+        assertEquals("C:/data/x.txt", MamlStringReferenceContributor.reboundPath("C:", "C:/data/x.txt", "C:/proj/a.maml"))
+        assertEquals("/home/me/x.txt", MamlStringReferenceContributor.reboundPath("", "/home/me/x.txt", "/home/me/a.maml"))
     }
 
     fun testManipulatorRangeOfARawString() {

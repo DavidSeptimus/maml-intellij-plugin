@@ -24,7 +24,8 @@ import com.intellij.util.ProcessingContext
  * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A slash-separated word with no file
  * extension and no `./`, `../`, `/` or drive in front (`text/html`) is a path only when its first part exists next to
  * the MAML file ([isExplicitPath]). A relative path starts at the file's directory, an absolute one at the root of the
- * file system.
+ * file system, or on Windows, when it has no drive, at the root of the MAML file's drive ([absoluteRootPath]). Names
+ * match with the case sensitivity of the MAML file's folder, for every part of the path.
  */
 class MamlStringReferenceContributor : PsiReferenceContributor() {
 
@@ -91,7 +92,8 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
                     val file = (element as? PsiFileSystemItem)?.virtualFile
                     if (!absolute || file == null) return super.bindToElement(element, absolute)
                     val pathRange = TextRange(fileReferenceSet.startInElement - drive.length, rangeInElement.endOffset)
-                    return ElementManipulators.handleContentChange(getElement(), pathRange, file.path)
+                    val containingPath = getElement().containingFile.originalFile.virtualFile?.path.orEmpty()
+                    return ElementManipulators.handleContentChange(getElement(), pathRange, reboundPath(drive, file.path, containingPath))
                 }
             }
     }
@@ -140,9 +142,25 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
          */
         fun absoluteRootPath(drive: String, containingFilePath: String): String {
             if (drive.isNotEmpty()) return "$drive/"
-            val fileDrive = DRIVE.find(containingFilePath)?.groups?.get(1)?.value ?: return "/"
+            val fileDrive = driveOf(containingFilePath) ?: return "/"
             return "$fileDrive/"
         }
+
+        /**
+         * The path an absolute reference is rewritten to when its file moves to [targetPath]: the full path, but without
+         * the drive when the reference had none ([drive] is empty) and the file stays on the MAML file's drive, so a
+         * drive-less path stays drive-less.
+         */
+        fun reboundPath(drive: String, targetPath: String, containingFilePath: String): String {
+            if (drive.isNotEmpty()) return targetPath
+            val targetDrive = driveOf(targetPath) ?: return targetPath
+            return if (targetDrive.equals(driveOf(containingFilePath), ignoreCase = true)) targetPath.substring(targetDrive.length) else targetPath
+        }
+
+        /** The drive a file system path starts with (`C:` in `C:/proj`), or null. */
+        private fun driveOf(path: String): String? = PATH_DRIVE.find(path)?.groups?.get(1)?.value
+
+        private val PATH_DRIVE = Regex("""^([A-Za-z]:)/""")
 
         private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")
 

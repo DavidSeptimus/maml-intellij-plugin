@@ -45,10 +45,12 @@ class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
                 val valueRange = getRangeInElement(element)
                 val value = text.substring(valueRange.startOffset, maxOf(valueRange.startOffset, range.startOffset)) +
                     newContent + text.substring(minOf(valueRange.endOffset, range.endOffset), valueRange.endOffset)
-                val raw = MamlStringUtil.toRawString(value)?.let { raw ->
-                    val hadLineBreak = valueRange.startOffset > RAW_DELIMITER.length
-                    if (hadLineBreak && !raw.startsWith(RAW_DELIMITER + "\n")) RAW_DELIMITER + "\n" + value + RAW_DELIMITER else raw
-                }
+                // As written: with the line break after the opening quotes if it had one, else without it unless the value
+                // needs it (one that starts with a line break or a quote, or is empty).
+                val hadLineBreak = valueRange.startOffset > RAW_DELIMITER.length
+                val spellings = if (hadLineBreak) listOf("\n") else listOf("", "\n")
+                val raw = spellings.map { RAW_DELIMITER + it + value + RAW_DELIMITER }
+                    .firstOrNull { MamlStringUtil.rawStringValue(it) == value }
                 if (raw != null) MamlTypes.MULTILINE_STRING to raw else MamlTypes.STRING to MamlStringUtil.toQuotedString(value)
             }
             else -> throw IncorrectOperationException("Not a string value: $text")
