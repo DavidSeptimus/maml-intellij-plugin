@@ -71,7 +71,8 @@ object MamlPsiUtil {
      * The decoded names of the keys from the root down to [key], [key] included, with every array index
      * as null: in `[{ a: { b: 1 } }]` the path of `b` is `[null, "a", "b"]`. Null for a key inside a value
      * that only recovery placed (a stray object in `{ x: 1, { x: 2 } }`), and when [key] or a key above it
-     * has no known name ([MamlKey.isNameKnown]), or an invalid key is above it (`{ 😂: { x: 1 } }`).
+     * is no property ([propertyKey]: an invalid key, as in `{ 😂: { x: 1 } }`, or a key without its colon) or has no
+     * known name ([MamlKey.isNameKnown]).
      */
     fun structuralPath(key: MamlKey): List<String?>? {
         val steps = ArrayList<String?>()
@@ -80,7 +81,7 @@ object MamlPsiUtil {
             val parent = current.parent ?: break
             when {
                 current is MamlKeyValue -> {
-                    val step = current.key?.takeIf { it.isNameKnown } ?: return null
+                    val step = propertyKey(current)?.takeIf { it.isNameKnown } ?: return null
                     steps.add(step.name)
                 }
                 current is MamlValue && parent is MamlArray -> steps.add(null)

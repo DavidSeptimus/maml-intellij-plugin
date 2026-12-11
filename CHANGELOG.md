@@ -6,10 +6,10 @@
 
 ### Added
 
-- Find Usages (Alt+F7) and usage highlighting for keys. They find the keys at the same path in the same file, with any array index, however each name is spelled (`id`, `"id"`, `"i\u{64}"`).
+- Find Usages (Alt+F7) and usage highlighting for keys. They find the keys at the same path in the same file, with any array index, however each name is spelled (`id`, `"id"`, `"i\u{64}"`). Keys in or under a key typed without its colon are left out, as they are from rename.
 - In-place rename of keys. Inside quotes, what you type is MAML text, so `\"` means a quote. A key written with escapes opens the rename dialog instead.
-- Copy Reference copies a key's path in the JSON plugin's format, such as `server.ports[0].name`, or `$[0].id` in a file whose root is an array. A name that MAML would need to quote is written in brackets as a quoted string, so `{ "a.b": { c: 1 } }` gives `$["a.b"].c`, not `a.b.c`.
-- Copy mx Query, in the Edit menu and the editor's context menus, copies the same path as a query for the [mx](https://www.npmjs.com/package/mx) command line tool: `.server.ports[0].name`, or `.[0].id` for a root array. A name that is not a plain identifier (letters, digits and `_`, not starting with a digit), or is `true`, `false` or `null`, is written jq-style: `.["a.b"].c`.
+- Copy Reference copies a key's path in the JSON plugin's format, such as `server.ports[0].name`, or `$[0].id` in a file whose root is an array. A name that MAML would need to quote is written in brackets as a quoted string, so `{ "a.b": { c: 1 } }` gives `$["a.b"].c`, not `a.b.c`. A key without its colon, a key whose name is not known and the keys under them have no path.
+- Copy mx Query, in the Edit menu and the editor's context menus, copies the same path as a query for the [mx](https://www.npmjs.com/package/mx) command line tool: `.server.ports[0].name`, or `.[0].id` for a root array. A name that is not a plain identifier (letters, digits and `_`, not starting with a digit), or is `true`, `false` or `null`, is written jq-style: `.["a.b"].c`. Where there is no path, it copies the file name and line, as Copy JSON Pointer does.
 - Strings that look like file paths (`"config/app.json"`, `"settings.json"`) link to the file: Ctrl+click opens it, and completion inside the string offers files. URLs in strings open in the browser.
 - The duplicate-key inspection offers "Navigate to duplicates".
 
@@ -75,11 +75,6 @@
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
 - Changing a MAML option on the Code Folding page no longer unfolds every region you folded by hand in open MAML files.
 - The preview of the array item count hint in Settings shows hints instead of marker text.
-- Copy Reference and Copy mx Query give no path for a key typed without its colon, for its value or for the keys under it, as for a key whose name is not known. Before, `b` in `{ a: { b } }` gave `a.b`.
-- Where there is no path, Copy mx Query copies the file name and line, as Copy JSON Pointer does, also right after typing. Before, it was disabled there, and a click right after typing copied nothing and showed no message.
-- Off Windows, a path whose first folder is named like a drive (`/x:/data`, `x:/data`) is read as folders. Before, `x:` was taken for a drive, so the path linked to nothing.
-- Known-key completion ignores keys whose name is not known when it leaves out the keys an object already has and the key being typed, as it does when it collects the known keys. Before, `"a\u{e9}"`, whose escape is invalid, hid the known key `"a\\u{e9}"`.
-- The folding preview of a raw string with no closing `"""` keeps the quotes at the end of its text: `"""second""` folds to `"""second""...`. Before, they were dropped.
 
 ## [0.7.4] - 2026-06-30
 

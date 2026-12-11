@@ -12,7 +12,7 @@ import java.awt.datatransfer.StringSelection
 
 /**
  * Copy Reference and Copy mx Query format the same path ([MamlValuePath.steps]) on the same inputs, and the mx action
- * is offered in MAML files only, enabled where there is a path.
+ * is offered in MAML files only. Where there is no path it copies the file name and line, as Copy JSON Pointer does.
  */
 class MamlCopyMxQueryTest : BasePlatformTestCase() {
 
