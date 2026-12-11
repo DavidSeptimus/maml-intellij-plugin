@@ -15,11 +15,12 @@ Cases the plugin does not pass yet are listed in the test's `KNOWN_BROKEN` map, 
 
 ## Approved differences
 
-Some error cases report their first error somewhere other than upstream does, on purpose. The test's `APPROVED_DIFFERENCES` map lists each one with the position the plugin reports instead and the reason. Such a case passes when the first error is at that position, so it does not count as broken. If the plugin moves the error, to upstream's position or anywhere else, the case fails.
+Some error cases report their first error somewhere other than upstream does, or report none, on purpose. The test's `APPROVED_DIFFERENCES` map lists each one with the position the plugin reports instead, or no position when the plugin reports no error, and the reason. Such a case passes when the first error is at that position, or when there is no error, so it does not count as broken. If the plugin moves the error, to upstream's position or anywhere else, or reports one where it should report none, the case fails.
 
 | Case | Upstream | Plugin | Reason |
 |---|---|---|---|
 | `raw string without closing` | The end of input, on line 2 | The opening `"""`, on line 1 | The raw string runs to the end of the file. The opening quotes show where the unclosed string starts, which the end of the file does not. |
+| `whitespace only` | The end of input, on line 1 | No error | The plugin's owner ruled that an empty or whitespace-only file shows no error, so a new or emptied file is not marked. A file of only comments still reports "Value expected". |
 
 ## Check divergences against every implementation
 

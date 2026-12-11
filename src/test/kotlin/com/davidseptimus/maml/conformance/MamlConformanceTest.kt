@@ -73,6 +73,10 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
 
     private fun checkErrorCase(): CaseResult {
         val approved = APPROVED_DIFFERENCES[case.id]
+        if (approved != null && approved.location == null) {
+            val first = errorProblems().firstOrNull()
+            return CaseResult(case, first?.layer, first?.let { "${it.layer.label} error at ${upstreamPosition(it.start)}: ${it.message}; approved to report none" })
+        }
         val expected = approved?.location ?: ConformanceCorpus.upstreamLocation(case)
         val expectedText = (if (expected.caretColumn == null) "line ${expected.lineNumber}" else "${expected.lineNumber}:${expected.caretColumn}") +
             if (approved == null) " (upstream)" else " (approved difference)"
@@ -144,7 +148,7 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
 
     private data class Broken(val cause: Cause, val reason: String)
 
-    private data class ApprovedDifference(val location: ErrorLocation, val reason: String)
+    private data class ApprovedDifference(val location: ErrorLocation?, val reason: String)
 
     companion object {
 
@@ -155,6 +159,11 @@ class MamlConformanceTest(private val case: ConformanceCase) : MamlCodeInsightTe
                 ErrorLocation(lineNumber = 1, caretColumn = 0),
                 "Upstream reports the end of input on line 2; the plugin marks the opening quotes. The raw string runs to " +
                     "the end of the file, and the opening quotes show where the unclosed string starts.",
+            ),
+            "error: whitespace only" to ApprovedDifference(
+                null,
+                "The plugin's owner ruled that an empty or whitespace-only file shows no error in the IDE, so a new or " +
+                    "emptied file is not marked. A file of only comments still reports \"Value expected\".",
             ),
         )
 

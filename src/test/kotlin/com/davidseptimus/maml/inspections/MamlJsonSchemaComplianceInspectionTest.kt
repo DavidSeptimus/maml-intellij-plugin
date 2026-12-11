@@ -3,6 +3,7 @@ package com.davidseptimus.maml.inspections
 import com.davidseptimus.maml.testing.MamlJsonSchemaTestCase
 import com.intellij.codeInspection.LocalInspectionEP
 import com.intellij.json.JsonBundle
+import com.intellij.lang.annotation.HighlightSeverity
 
 class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
 
@@ -39,6 +40,13 @@ class MamlJsonSchemaComplianceInspectionTest : MamlJsonSchemaTestCase() {
     fun testNoSchemaNoProblems() {
         configure("{ name: \"x\", extra: 2 }")
         assertEmpty(schemaProblems())
+    }
+
+    fun testBlankFileWithASchemaHasNoProblems() {
+        bindSchema(TEST_SCHEMA)
+        configure(" \n\t\n")
+        assertEmpty(myFixture.doHighlighting(HighlightSeverity.WARNING))
+        assertEmpty(batchProblems(MamlJsonSchemaComplianceInspection()))
     }
 
     fun testViolationsReported() {
