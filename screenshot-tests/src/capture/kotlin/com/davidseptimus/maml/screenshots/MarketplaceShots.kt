@@ -13,14 +13,22 @@ import java.awt.event.KeyEvent
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class MarketplaceShots : MarketplaceShotBase() {
 
+    /**
+     * Opens gateway.maml as every capture of it expects, whatever an earlier test or run left: the sample text, the
+     * folding outline always shown, `listen` folded, and the intention bulb as [showIntentionBulb] says.
+     */
+    private fun openGateway(showIntentionBulb: Boolean = true) {
+        showFoldingOutline(showIntentionBulb)
+        resetFile("gateway.maml")
+        openFile("gateway.maml")
+        collapseFoldAt("listen: {")
+    }
+
     /** Slide 1: highlighting with coloured escapes, folding and the structure view. */
     @Test
     fun overview() {
-        resetFile("gateway.maml")
-        openFile("gateway.maml")
+        openGateway(showIntentionBulb = false)
         showOnlyToolWindow("Structure", width = 330)
-        showFoldingOutline(showIntentionBulb = false)
-        collapseFoldAt("listen: {")
         moveCaretTo("\$method", offsetInMatch = 3)
         scrollToTop()
         focusEditor()
@@ -31,7 +39,7 @@ class MarketplaceShots : MarketplaceShotBase() {
     /** Slide 2: an invalid value, its message, and the Alt+Enter fixes. */
     @Test
     fun invalidValue() {
-        showFoldingOutline(showIntentionBulb = true)
+        showFoldingOutline()
         resetFile("alerts.maml")
         openFile("alerts.maml")
         showOnlyToolWindow(null)
@@ -51,6 +59,7 @@ class MarketplaceShots : MarketplaceShotBase() {
     /** Slide 3: schema completion, and a schema warning with the schema's documentation. */
     @Test
     fun schema() {
+        showFoldingOutline()
         resetFile("service.maml")
         openFile("service.maml")
         showOnlyToolWindow(null)
@@ -62,6 +71,8 @@ class MarketplaceShots : MarketplaceShotBase() {
 
         parkMouse()
         dismissPopups()
+        // The sample has no trailing spaces, which an editor or a save could strip: indent the empty line here.
+        insertAfter("health-check: {\n", "    ")
         moveCaretTo("health-check: {\n    ", offsetInMatch = "health-check: {\n    ".length)
         focusEditor()
         runEditorAction("CodeCompletion")
@@ -74,8 +85,7 @@ class MarketplaceShots : MarketplaceShotBase() {
     /** Slide 4: in-place rename of a key in an array of objects. */
     @Test
     fun rename() {
-        resetFile("gateway.maml")
-        openFile("gateway.maml")
+        openGateway()
         showOnlyToolWindow(null)
         moveCaretTo("timeout", offsetInMatch = 2)
         scrollToLine(20)
@@ -95,8 +105,7 @@ class MarketplaceShots : MarketplaceShotBase() {
     /** Slide 5: Copy Reference and Copy mx Query on the same key, and what each copies. */
     @Test
     fun copyPaths() {
-        resetFile("gateway.maml")
-        openFile("gateway.maml")
+        openGateway()
         showOnlyToolWindow(null)
         moveCaretTo("rate-limit", offsetInMatch = 2, occurrence = 1)
         scrollToLine(20)
@@ -124,8 +133,7 @@ class MarketplaceShots : MarketplaceShotBase() {
     /** Slide 6: the MAML code style page and its preview. */
     @Test
     fun codeStyle() {
-        resetFile("gateway.maml")
-        openFile("gateway.maml")
+        openGateway()
         showOnlyToolWindow(null)
         // Indent detection is on by default, and the page then opens with a notice about it that has nothing to do
         // with MAML.

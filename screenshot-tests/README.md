@@ -9,7 +9,7 @@ Nothing here runs in `./gradlew check` or in CI. The capture code is in the `cap
 
 ## Requirements
 
-- macOS with a Retina (2×) main display at least 1960×1120 points. Each capture is a 1920×1080-point rectangle, which
+- macOS with a Retina (2×) main display at least 1960×1140 points. Each capture is a 1920×1080-point rectangle, which
   is 3840×2160 pixels at 2×, with the IDE zoomed to 150%: it lays out like a 1280×720 window, and mpshots gets
   `uiScale: 3`. The task fails if a capture comes out another size.
 - The terminal that runs Gradle needs Screen Recording and Accessibility permission (System Settings > Privacy &

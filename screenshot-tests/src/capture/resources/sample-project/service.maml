@@ -9,6 +9,6 @@
     memory: "512Mi"
   }
   health-check: {
-    
+
   }
 }

@@ -150,6 +150,7 @@ abstract class MarketplaceShotBase {
                 if (t.getName() == "Dark") dark = t;
             }
             var target = islands != null ? islands : dark;
+            if (target == null) throw "neither Islands Dark nor Dark is installed";
             var current = lm.getCurrentUIThemeLookAndFeel();
             if (current == null || current.getName() != target.getName()) {
                 lm.setAutodetect(false);
@@ -223,6 +224,7 @@ abstract class MarketplaceShotBase {
         parkMouseIfIdle()
         val r = captureRect()
         val file = File(outputDir, "$name.png")
+        file.delete() // so a capture that writes nothing cannot pass with an earlier run's file
         val process = ProcessBuilder("screencapture", "-x", "-R", "${r.x},${r.y},${r.width},${r.height}", file.absolutePath)
             .redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
@@ -256,10 +258,15 @@ abstract class MarketplaceShotBase {
         val pid = callJs<Int>(
             "java.lang.Integer.parseInt(java.lang.management.ManagementFactory.getRuntimeMXBean().getName().split(\"@\")[0])",
         )
-        ProcessBuilder(
+        val process = ProcessBuilder(
             "osascript", "-e",
             "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true",
-        ).redirectErrorStream(true).start().waitFor()
+        ).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText()
+        // Without focus, keystrokes and clicks go to whatever app is in front.
+        check(process.waitFor() == 0) {
+            "could not bring the IDE to the front (does the terminal have Accessibility permission?): $output"
+        }
         Thread.sleep(500)
     }
 
@@ -270,19 +277,22 @@ abstract class MarketplaceShotBase {
 
     /** Expires notifications and removes balloons, so nothing from startup sits in a corner of a capture. */
     protected fun dismissNotifications() {
-        runJs(
+        val errors = callJs<String>(
             """
+            var errors = [];
             try {
                 var manager = com.intellij.notification.impl.NotificationsManagerImpl.getNotificationsManagerImpl();
-                var Notification = com.intellij.notification.Notification;
+                // Rhino has no `.class` on Java classes; load the Class object by name.
+                var Notification = java.lang.Class.forName(
+                    "com.intellij.notification.Notification", false, manager.getClass().getClassLoader());
                 var ps = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects();
                 for (var p = 0; p < ps.length; p++) {
-                    var arr = manager.getNotificationsOfType(Notification.class, ps[p]);
+                    var arr = manager.getNotificationsOfType(Notification, ps[p]);
                     for (var i = 0; i < arr.length; i++) arr[i].expire();
                 }
-                var appArr = manager.getNotificationsOfType(Notification.class, null);
+                var appArr = manager.getNotificationsOfType(Notification, null);
                 for (var i = 0; i < appArr.length; i++) appArr[i].expire();
-            } catch (e) {}
+            } catch (e) { errors.push("notifications: " + e); }
             try {
                 var windows = java.awt.Window.getWindows();
                 for (var i = 0; i < windows.length; i++) {
@@ -295,11 +305,13 @@ abstract class MarketplaceShotBase {
                     }
                     lp.repaint();
                 }
-            } catch (e) {}
-            try { com.intellij.diagnostic.MessagePool.getInstance().clearErrors(); } catch (e) {}
+            } catch (e) { errors.push("balloons: " + e); }
+            try { com.intellij.diagnostic.MessagePool.getInstance().clearErrors(); } catch (e) { errors.push("message pool: " + e); }
+            errors.join("; ");
             """,
             runInEdt = true,
         )
+        check(errors.isEmpty()) { "could not clear notifications: $errors" }
         Thread.sleep(300)
     }
 
@@ -361,7 +373,6 @@ abstract class MarketplaceShotBase {
                 com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction($PROJECT, new java.lang.Runnable({
                     run: function() { doc.setText(text); }
                 }));
-                com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveDocument(doc);
             }
             """,
             runInEdt = true,
@@ -415,6 +426,25 @@ abstract class MarketplaceShotBase {
         Thread.sleep(200)
     }
 
+    /** Inserts [insert] right after [text]'s first match, as an edit nobody saves; [resetFile] undoes it. */
+    protected fun insertAfter(text: String, insert: String) {
+        val ok = callJs<Boolean>(
+            """
+            var editor = $EDITOR;
+            var doc = editor.getDocument();
+            var idx = doc.getText().indexOf(${js(text)});
+            if (idx >= 0) {
+                com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction($PROJECT, new java.lang.Runnable({
+                    run: function() { doc.insertString(idx + ${text.length}, ${js(insert)}); }
+                }));
+            }
+            idx >= 0;
+            """,
+            runInEdt = true,
+        )
+        check(ok) { "\"$text\" is not in the editor" }
+    }
+
     /** Scrolls the editor so that [line] (1-based) is the first one shown. */
     protected fun scrollToLine(line: Int) {
         runJs(
@@ -436,7 +466,7 @@ abstract class MarketplaceShotBase {
             """
             var editor = $EDITOR;
             var start = editor.getDocument().getText().indexOf(${js(text)});
-            var regions = editor.getFoldingModel().getAllFoldRegions();
+            var regions = start < 0 ? [] : editor.getFoldingModel().getAllFoldRegions();
             var target = null;
             for (var i = 0; i < regions.length; i++) {
                 var r = regions[i];
@@ -470,18 +500,25 @@ abstract class MarketplaceShotBase {
     protected fun editorPointOf(text: String, occurrence: Int = 0, after: Boolean = false): Pair<Int, Int> {
         val p = callJs<String>(
             """
+            (function() {
             var editor = $EDITOR;
             var docText = editor.getDocument().getText();
             var idx = -1;
-            for (var n = 0; n <= $occurrence; n++) idx = docText.indexOf(${js(text)}, idx + 1);
+            for (var n = 0; n <= $occurrence; n++) {
+                idx = docText.indexOf(${js(text)}, idx + 1);
+                if (idx < 0) break;
+            }
+            if (idx < 0) return "";
             var a = editor.offsetToXY(idx);
             var b = editor.offsetToXY(idx + ${text.length});
             var loc = editor.getContentComponent().getLocationOnScreen();
             var x = $after ? b.x + 4 : (a.x + b.x) / 2;
-            java.lang.Math.round(loc.x + x) + "," + java.lang.Math.round(loc.y + a.y + editor.getLineHeight() / 2);
+            return java.lang.Math.round(loc.x + x) + "," + java.lang.Math.round(loc.y + a.y + editor.getLineHeight() / 2);
+            })();
             """,
             runInEdt = true,
         )
+        check(p.isNotEmpty()) { "\"$text\" (occurrence $occurrence) is not in the editor" }
         val (x, y) = p.split(",").map { it.trim().toInt() }
         return x to y
     }
@@ -637,8 +674,9 @@ abstract class MarketplaceShotBase {
     protected fun findComponent(xpath: String): ComponentFixture = robot.find(byXpath(xpath), Duration.ofSeconds(10))
 
     companion object {
-        const val FRAME_X = 80
-        const val FRAME_Y = 80
+        // The window ends at 1960×1140 points, inside any Retina display that is at least that large.
+        const val FRAME_X = 20
+        const val FRAME_Y = 40
         const val INSET = 10
         const val FRAME_WIDTH = 1920 + 2 * INSET
         const val FRAME_HEIGHT = 1080 + 2 * INSET
