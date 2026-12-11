@@ -46,9 +46,12 @@ tasks.register<Test>("captureMarketplaceShots") {
 
     // Remote Robot's Gson reads Throwable fields reflectively.
     jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED")
+    // The worker uses AWT (Robot, the clipboard). Without this, macOS gives it a Dock icon and it can take focus
+    // from the IDE in the middle of a capture.
+    systemProperty("apple.awt.UIElement", "true")
 
-    // A capture changes nothing Gradle can see; always run it when asked.
-    outputs.upToDateWhen { false }
+    // A capture's result is on the screen, not in anything Gradle tracks: never skip it or take it from the cache.
+    doNotTrackState("Captures the screen of a running IDE")
     testLogging {
         events("passed", "skipped", "failed")
         showStandardStreams = true

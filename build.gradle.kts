@@ -192,7 +192,8 @@ intellijPlatformTesting {
                 disabledPlugins.add("com.intellij.air")
             }
             plugins {
-                robotServerPlugin()
+                // The same version as the Remote Robot client in screenshot-tests, so the protocol matches.
+                robotServerPlugin(libs.versions.remoteRobot)
             }
         }
     }

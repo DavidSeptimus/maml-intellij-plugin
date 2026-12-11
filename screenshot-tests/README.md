@@ -68,5 +68,5 @@ run `npx --yes github:jreznot/mpshots#v0.1.0 grid screenshots/<name>.png`.
 - **Keystrokes go to another app.** The IDE window has to be in front. The capture brings it forward with `osascript`,
   which needs Accessibility permission for the terminal.
 - **A component is not found.** Open `http://127.0.0.1:8082` while the sandbox runs to see the live component tree.
-- **A balloon or prompt is in a capture.** Notifications are expired before each capture, but a macOS dialog is not:
-  close it and capture again.
+- **A balloon or prompt is in a capture.** IDE notifications are expired before each capture, but a macOS dialog is
+  not: close it and capture again.

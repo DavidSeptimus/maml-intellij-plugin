@@ -2,7 +2,6 @@ package com.davidseptimus.maml.screenshots
 
 import com.intellij.remoterobot.RemoteRobot
 import com.intellij.remoterobot.fixtures.CommonContainerFixture
-import com.intellij.remoterobot.fixtures.ComponentFixture
 import com.intellij.remoterobot.search.locators.byXpath
 import com.intellij.remoterobot.utils.keyboard
 import com.intellij.remoterobot.utils.waitFor
@@ -12,6 +11,7 @@ import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
 import java.awt.event.InputEvent
 import java.io.File
 import java.time.Duration
@@ -221,6 +221,7 @@ abstract class MarketplaceShotBase {
 
     /** Saves the IDE window and whatever popups are over it as `<name>.png`, and checks it is 3840×2160. */
     protected fun capture(name: String) {
+        expireNotifications()
         parkMouseIfIdle()
         val r = captureRect()
         val file = File(outputDir, "$name.png")
@@ -229,7 +230,7 @@ abstract class MarketplaceShotBase {
             .redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
         check(process.waitFor() == 0 && file.exists()) { "screencapture failed: $output" }
-        val image = ImageIO.read(file)
+        val image = ImageIO.read(file) ?: error("${file.name} is not a readable PNG: $output")
         check(image.width == 3840 && image.height == 2160) {
             "${file.name} is ${image.width}×${image.height}; the capture needs a Retina (2×) main display"
         }
@@ -273,6 +274,33 @@ abstract class MarketplaceShotBase {
     protected fun dismissPopups() {
         ideFrame.keyboard { escape(); escape() }
         Thread.sleep(300)
+    }
+
+    /**
+     * Expires notifications raised since [setUp], which hides their balloons, right before a capture. Unlike
+     * [dismissNotifications] it leaves other popups alone, so the tooltip or menu being captured stays open.
+     */
+    private fun expireNotifications() {
+        val errors = callJs<String>(
+            """
+            var errors = [];
+            try {
+                var manager = com.intellij.notification.impl.NotificationsManagerImpl.getNotificationsManagerImpl();
+                var Notification = java.lang.Class.forName(
+                    "com.intellij.notification.Notification", false, manager.getClass().getClassLoader());
+                var ps = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects();
+                for (var p = 0; p < ps.length; p++) {
+                    var arr = manager.getNotificationsOfType(Notification, ps[p]);
+                    for (var i = 0; i < arr.length; i++) arr[i].expire();
+                }
+                var appArr = manager.getNotificationsOfType(Notification, null);
+                for (var i = 0; i < appArr.length; i++) appArr[i].expire();
+            } catch (e) { errors.push("" + e); }
+            errors.join("; ");
+            """,
+            runInEdt = true,
+        )
+        check(errors.isEmpty()) { "could not expire notifications: $errors" }
     }
 
     /** Expires notifications and removes balloons, so nothing from startup sits in a corner of a capture. */
@@ -558,8 +586,17 @@ abstract class MarketplaceShotBase {
         )
     }
 
-    protected fun clipboardText(): String =
-        Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as String
+    /** Runs the editor action [actionId] and returns what it put on the clipboard; fails if it put nothing there. */
+    protected fun copiedBy(actionId: String): String {
+        val clipboard = Toolkit.getDefaultToolkit().systemClipboard
+        val sentinel = "nothing copied by $actionId"
+        clipboard.setContents(StringSelection(sentinel), null)
+        runEditorAction(actionId)
+        Thread.sleep(500)
+        val text = clipboard.getData(DataFlavor.stringFlavor) as String
+        check(text != sentinel) { "$actionId copied nothing" }
+        return text
+    }
 
     /** The screen centre of the menu item labelled [text] in any open popup menu, or null. */
     protected fun menuItemPoint(text: String): Pair<Int, Int>? {
@@ -640,29 +677,6 @@ abstract class MarketplaceShotBase {
         Thread.sleep(900)
     }
 
-    protected fun waitForWindowContaining(className: String, timeout: Duration = Duration.ofSeconds(10)) {
-        waitFor(timeout, Duration.ofMillis(300), "a window with $className") { windowContaining(className) }
-    }
-
-    protected fun windowContaining(className: String): Boolean = callJs(
-        """
-        var windows = java.awt.Window.getWindows();
-        function has(c) {
-            var n = c.getComponentCount();
-            for (var j = 0; j < n; j++) {
-                var ch = c.getComponent(j);
-                if (ch.isShowing() && ch.getClass().getSimpleName().equals(${js(className)})) return true;
-                if (ch instanceof java.awt.Container && has(ch)) return true;
-            }
-            return false;
-        }
-        var found = false;
-        for (var i = 0; i < windows.length && !found; i++) if (windows[i].isShowing() && has(windows[i])) found = true;
-        found;
-        """,
-        runInEdt = true,
-    )
-
     protected fun pressKey(keyCode: Int) {
         ideFrame.keyboard { key(keyCode) }
     }
@@ -671,7 +685,6 @@ abstract class MarketplaceShotBase {
         ideFrame.keyboard { enterText(text) }
     }
 
-    protected fun findComponent(xpath: String): ComponentFixture = robot.find(byXpath(xpath), Duration.ofSeconds(10))
 
     companion object {
         // The window ends at 1960×1140 points, inside any Retina display that is at least that large.

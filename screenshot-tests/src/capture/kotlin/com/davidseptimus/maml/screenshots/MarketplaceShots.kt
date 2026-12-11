@@ -111,12 +111,8 @@ class MarketplaceShots : MarketplaceShotBase() {
         scrollToLine(20)
         focusEditor()
 
-        runEditorAction("CopyReference")
-        Thread.sleep(500)
-        val reference = clipboardText()
-        runEditorAction("MamlCopyMxQuery")
-        Thread.sleep(500)
-        val mxQuery = clipboardText()
+        val reference = copiedBy("CopyReference")
+        val mxQuery = copiedBy("MamlCopyMxQuery")
         println("Copy Reference: $reference")
         println("Copy mx Query:  $mxQuery")
         // docs/marketplace/shots.yaml quotes both; change it with them.
