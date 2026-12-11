@@ -10,6 +10,7 @@ import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupElementDecorator
 import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiElement
+import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.elementType
 import com.intellij.util.ThreeState
 import com.jetbrains.jsonSchema.ide.JsonSchemaService
@@ -24,6 +25,7 @@ import com.jetbrains.jsonSchema.impl.tree.JsonSchemaNodeExpansionRequest
  *
  * - The platform builds string values from decoded text and inserts names and values verbatim
  *   inside a quoted string. MAML escapes them (not in a raw string, which has no escapes).
+ * - Inside a quoted or raw string, a value replaces all the text typed before the caret.
  * - Keyword and known-key suggestions still mix in, except one the schema already offers (such as
  *   `true` for a boolean). At a key, a known key that no schema resolved for the object allows is
  *   dropped too.
@@ -38,14 +40,27 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
         val checkable = MamlJsonPsiWalker.findElementToCheck(position)
         val atKey = checkable != null && MamlJsonPsiWalker.isName(checkable) == ThreeState.YES
         val inQuotedString = position.elementType == MamlTypes.STRING || position.elementType == MamlTypes.UNTERMINATED_STRING
+        val inRawString = position.elementType in RAW_STRINGS
         val escape: (String) -> String = when {
             inQuotedString -> MamlStringUtil::escape
-            atKey -> { name -> name }
+            atKey || inRawString -> { name -> name }
             else -> ::escapeQuotedValue
         }
-        val offered = variants.map { MamlLookupElement(it, escape) }
-        // Inside quotes a value replaces all the text before the caret, which may hold '/' or spaces.
-        val schemaResult = if (inQuotedString) result.withPrefixMatcher(quotedTextBeforeCaret(parameters)) else result
+        // A raw string has no escapes, so a value it cannot hold (one with three quotes in a row, or ending in a quote)
+        // is not offered there. Nor is an empty value, or one starting with a quote or a line break, on the line of the
+        // opening quotes: only the line break after them would let a raw string hold it as it is.
+        val onOpeningLine = inRawString && !position.text.startsWith(RAW_QUOTE + "\n")
+        val offered = variants.map { MamlLookupElement(it, escape) }.filter {
+            val value = it.lookupString
+            val needsLineBreak = value.isEmpty() || value.startsWith('"') || value.startsWith('\n')
+            !inRawString || MamlStringUtil.toRawString(value) != null && !(onOpeningLine && needsLineBreak)
+        }
+        // Inside a string a value replaces all the text before the caret, which may hold '/' or spaces.
+        val schemaResult = when {
+            inQuotedString -> result.withPrefixMatcher(quotedTextBeforeCaret(parameters))
+            inRawString -> result.withPrefixMatcher(rawTextBeforeCaret(parameters))
+            else -> result
+        }
         schemaResult.addAllElements(offered)
         if (!atKey && offered.isEmpty()) return
 
@@ -61,6 +76,13 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
     private fun quotedTextBeforeCaret(parameters: CompletionParameters): String {
         val position = parameters.position
         return position.text.substring(1, parameters.offset - position.textRange.startOffset)
+    }
+
+    /** A raw string's text before the caret, without its opening quotes and the line break that may follow them. */
+    private fun rawTextBeforeCaret(parameters: CompletionParameters): String {
+        val position = parameters.position
+        val caret = parameters.offset - position.textRange.startOffset
+        return position.text.substring(minOf(RAW_QUOTE.length, caret), caret).removePrefix("\n")
     }
 
     private fun objectSchemas(root: JsonSchemaObject, key: PsiElement, position: PsiElement): Collection<JsonSchemaObject> {
@@ -80,6 +102,9 @@ class MamlJsonSchemaCompletionContributor : CompletionContributor() {
             text
         }
 }
+
+private const val RAW_QUOTE = "\"\"\""
+private val RAW_STRINGS = TokenSet.create(MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_MULTILINE_STRING)
 
 /**
  * A platform lookup with MAML lookup strings. When picking a property, the platform inserts its

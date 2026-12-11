@@ -8,16 +8,19 @@
 
 - Find Usages (Alt+F7) and usage highlighting for keys. They find the keys at the same path in the same file, with any array index, however each name is spelled (`id`, `"id"`, `"i\u{64}"`).
 - In-place rename of keys. Inside quotes, what you type is MAML text, so `\"` means a quote. A key written with escapes opens the rename dialog instead.
-- Copy Reference copies a key's path, such as `server.ports[0].name`.
+- Copy Reference copies a key's path in the JSON plugin's format, such as `server.ports[0].name`, or `$[0].id` in a file whose root is an array. A name that MAML would need to quote is written in brackets as a quoted string, so `{ "a.b": { c: 1 } }` gives `$["a.b"].c`, not `a.b.c`.
+- Copy mx Query, in the Edit menu and the editor's context menus, copies the same path as a query for the [mx](https://www.npmjs.com/package/mx) command line tool: `.server.ports[0].name`, or `.[0].id` for a root array. A name that is not a plain identifier (letters, digits and `_`, not starting with a digit), or is `true`, `false` or `null`, is written jq-style: `.["a.b"].c`.
 - Strings that look like file paths (`"config/app.json"`, `"settings.json"`) link to the file: Ctrl+click opens it, and completion inside the string offers files. URLs in strings open in the browser.
 - The duplicate-key inspection offers "Navigate to duplicates".
 
 ### Changed
 
+- Requires IntelliJ-based IDEs 2025.3 (build 253) or later. On 2025.1 and 2025.2, 0.7.4 stays installed and gets no further updates.
+- **Breaking:** raw strings (`"""..."""`) have no escapes, as the MAML spec says. `\"""` inside a raw string used to stand for three quotes. It now ends the raw string, and the rest of that value reports errors. To put three quotes in a value, use a quoted string: `"say \"\"\"hi\"\"\""`.
+- JSON Schema problems are now warnings instead of errors. To see them as errors again, change the severity of Settings > Editor > Inspections > MAML > JSON schema compliance.
 - Renaming a key renames only the keys at the same path in the same file, with any array index. Renaming `id` in one item of `[{ id: 1 }, { id: 2 }]` renames both; a `name` key under a different parent keeps its name. Before, every key with that name in the file was renamed.
-- Only strings that look like paths link to files: ones with a `/`, ones that end in a file extension, and `file://` URLs. A bare name such as `"Dockerfile"` no longer links. A relative path is looked up only next to the MAML file, no longer also in its parent folder.
+- Only strings that look like paths link to files: ones that start with `./`, `../`, `/` or a drive, ones that end in a file extension, and `file://` URLs. A slash-separated word such as `"text/html"` links only when its first part (`text`) exists next to the MAML file. A bare name such as `"Dockerfile"` no longer links. A relative path is looked up only next to the MAML file, no longer also in its parent folder. File names match ignoring case where the file system does (macOS, Windows), and on Windows a path that starts with `/` starts at the MAML file's drive.
 - The duplicate-key "Rename key" fix renames only the duplicate it was invoked on. It gives the key a free name (`name2`) and lets you edit it. Before, it renamed the first occurrence too and never cleared the error.
-
 - Keys made only of digits (`200: "OK"`) and the keys `true`, `false` and `null` now parse, as the MAML spec allows. Before, everything after such a key dropped out of the structure view, folding and schema validation. "Remove quotes" in the key quoting style now unquotes them, and rename leaves them unquoted.
 - The "Unquoted key that is not an identifier" inspection (formerly "Invalid identifier key names", which could never fire) reports number keys with `.` or `+`, such as `1.5` or `1e+5`, and offers to quote them.
 - Unquoted keys are now highlighted as keys. The colour settings page has two entries, "Key" for unquoted keys and "Key (quoted)" for quoted keys; quoted keys keep their colour.
@@ -28,7 +31,7 @@
 - JSON Schema completion is the platform's own: nested properties, deprecated-property strikeout and default values on insert now work as in JSON and YAML. Keyword and known-key suggestions still appear next to schema suggestions; a known key the schema already offers, or does not allow, is left out.
 - JSON Schema quick fixes are the platform's: "Add missing properties" adds every missing property at once, and "Adjust spelling", "Replace with allowed value" and "Remove duplicated items" are now offered. The MAML-specific "Add required property" and "Remove disallowed property" fixes are gone. Like the platform's fix in JSON and YAML, "Add missing properties" reformats the whole file before it adds them.
 - Quick documentation from a JSON Schema works on values as well as keys.
-- Escape sequences in strings are coloured by the syntax highlighter, so they are coloured in diffs, VCS history and the colour settings preview too, and no longer appear a moment after the rest of the file. Invalid escapes keep their error messages.
+- Escape sequences in strings are coloured by the syntax highlighter, so they are coloured in diffs, VCS history and the colour settings preview too, and no longer appear a moment after the rest of the file. Invalid escapes keep their error messages. Escapes in a string that has no closing quote yet are coloured and checked too.
 - The folding preview lengths for comments and raw strings moved to Settings > Editor > General > Code Folding, next to the other MAML folding options. The MAML page under Languages & Frameworks is gone. Values you set before are kept.
 - Reformat Code on a selection, and reformatting changed lines on save, change nothing outside the selection. Before, key quoting, comma removal, trailing-comma removal and comment spacing rewrote the whole object or array around it.
 - "Keep blank lines" now applies between entries written without commas; before, blank lines between them were always kept. Its default is now 2 instead of 0, so blank lines between entries survive a reformat whether or not the entries have commas.
@@ -36,14 +39,25 @@
 - The "Unquoted key that is not an identifier" fix shows a preview.
 - "Remove quotes when safe" leaves a key without its colon quoted.
 - Every tab of the MAML code style has a preview that shows its options. In `.editorconfig`, `ij_maml_space_after_comment_hash` is now written as `any`, `at_least_one` or `exactly_one` instead of a number; a number from an older file is still read.
-- A file without a value is now an error ("Value expected"), as the MAML spec and the other MAML parsers require. That includes an empty file, a file of blank lines, and a file of comments only. The error is a small mark at the end of the last comment, or on the first line when there is no comment. It goes away when you type a value.
-- Hex digits in a `\u{...}` escape must be uppercase: `\u{263A}` is valid and `\u{263a}` is now an error, as in the other MAML parsers. The "Use uppercase hex digits" fix rewrites the escape. JSON Schema validation reads it as written instead of decoding it, and "Convert to multiline string" is not offered on a string that has one.
+- **Breaking:** a file without a value is now an error ("Value expected"), as the MAML spec and the other MAML parsers require. That includes an empty file, a file of blank lines, and a file of comments only. The error is a small mark at the end of the last comment, or on the first line when there is no comment. It goes away when you type a value.
+- **Breaking:** hex digits in a `\u{...}` escape must be uppercase: `\u{263A}` is valid and `\u{263a}` is now an error, as in the other MAML parsers. The "Use uppercase hex digits" fix rewrites the escape. JSON Schema validation reads it as written instead of decoding it, and "Convert to multiline string" is not offered on a string that has one.
 - Folding of `\u{...}` escapes stops at an invalid escape, which stays visible. Before, a fold over `\u{1F600}\u{GG}` showed only the valid character and hid the invalid escape.
 - A quoted key with an invalid escape sequence has no name. Renaming it is refused, and renaming another key leaves it and the keys under it alone. Find Usages, duplicate-key checks and known-key completion skip it. Before, rename turned the escape into a literal backslash, and `"\u{GG}"` counted as the same key as `"\\u{GG}"`.
 - In-place rename of a quoted key refuses a new name with an invalid escape sequence, such as `\u{263a}`. Before, the escape became a literal backslash.
+- **Breaking:** a DEL character (U+007F) written as itself inside a quoted string is now an error, as in the other MAML parsers. Like a control character such as a tab, which was already an error, it is reported once, over the character, and the string around it stays a string. "Replace with escape sequence" writes it as `\u{7F}` (or `\t` for a tab). Completion and quick fixes write such characters as escapes.
+
+### Removed
+
+- The `\"""` escape in raw strings (see Changed).
+- The MAML page under Settings > Languages & Frameworks. Its options moved to Editor > General > Code Folding.
+- The "Punctuation" colour entry.
+- The MAML-specific "Add required property" and "Remove disallowed property" schema fixes, replaced by the platform's fixes.
 
 ### Fixed
 
+- Completing a known key in a quoted key with no closing quote yet (`"na`) closes the quote and keeps the rest of the line. Before, it deleted everything after the caret on that line, closing braces included.
+- A folded raw string that starts with a line break shows its first words, as other raw strings do, instead of `"""..."""`.
+- A URL that contains an escape sequence opens its decoded address: `"https://example.org/a\u{20}b"` opens `https://example.org/a%20b`. A string with a space or line break in its text is not a link, even when it starts with a URL.
 - A character that MAML does not allow outside quotes, such as an emoji, `§` or the `+` in `+1`, is now marked across the whole word it is part of: "Invalid value '😂'" or "Invalid key 'a😂'". A value that starts with a number or keyword (`1.2.3`) still reports the missing separator at the stray character. Before, the error sat on the space before it, or for an emoji on nothing visible, with only the mark in the scrollbar. The member around an invalid key still parses, and the key gets no name: rename, Find Usages, duplicate-key checks, schema validation and the structure view skip it. "Wrap in quotes" and "Quote key" fix them.
 - "Expand contents" with "Remove commas" on, and the "Remove commas" intention, keep a comma next to an incomplete entry; without it, a value could join the entry before it. With "Remove commas" on, "Expand contents" also keeps trailing commas when "Keep trailing commas" is on, as Reformat Code does. "Remove commas" is not offered when no comma can go.
 - "Keep blank lines" applies at the top level of the file, between comments and the root value.
@@ -56,7 +70,7 @@
 - Unquoted keys now match a JSON Schema `propertyNames` enum.
 - The colour settings preview is valid MAML and colours every key and escape sequence.
 - Renaming a file that a MAML string refers to updates the string. Before, the rename failed with an error.
-- Completion inside a quoted value (`color: "r"`) offers the JSON Schema's values. Before, it offered nothing.
+- Completion inside a quoted or raw string value (`color: "r"`) offers the JSON Schema's values. Before, it offered nothing.
 - Renaming a key keeps the spacing around the other keys it renames.
 - Plugin text, including colour settings names, completion type labels, the array item count hint and rename conflicts, can now be translated.
 - Changing a MAML option on the Code Folding page no longer unfolds every region you folded by hand in open MAML files.

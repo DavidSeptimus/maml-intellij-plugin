@@ -32,4 +32,10 @@ class MamlFindUsagesTest : BasePlatformTestCase() {
         val highlighted = myFixture.editor.markupModel.allHighlighters.map { it.startOffset }
         assertSameElements(highlighted, 3, 13)
     }
+
+    // The name in the Find Usages tool window stays on one line.
+    fun testDescriptiveNameIsEscaped() {
+        myFixture.configureByText("test.maml", "{ \"x\\n<caret>y\": 1 }")
+        assertEquals("x\\ny", MamlFindUsagesProvider().getDescriptiveName(myFixture.elementAtCaret))
+    }
 }

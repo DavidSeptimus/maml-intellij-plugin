@@ -1,6 +1,6 @@
 <fold text='{...}' expand='true'>{
   short: """one line"""
-  long: <fold text='"""..."""' expand='true'>"""
+  long: <fold text='"""first line of a longer raw string..."""' expand='true'>"""
 first line of a longer raw string
 second line
 """</fold>

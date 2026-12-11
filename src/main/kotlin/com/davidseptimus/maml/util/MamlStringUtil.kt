@@ -16,7 +16,7 @@ object MamlStringUtil {
 
     /**
      * The value of a quoted string token, quotes included, or null when it uses an escape the spec reserves
-     * (such as `\b`) or a `\u{X}` that is not a Unicode scalar value.
+     * (such as `\b`), a `\u{X}` that is not a Unicode scalar value, or a control character ([isControlCharacter]).
      */
     fun quotedStringValue(token: String): String? {
         if (token.length < 2 || !token.startsWith('"') || !token.endsWith('"')) return null
@@ -24,12 +24,13 @@ object MamlStringUtil {
     }
 
     private fun decode(content: String, strict: Boolean): String? {
-        if ('\\' !in content) return content
+        if ('\\' !in content && !(strict && content.any(::isControlCharacter))) return content
         val result = StringBuilder(content.length)
         var i = 0
         while (i < content.length) {
             val c = content[i]
             if (c != '\\') {
+                if (strict && isControlCharacter(c)) return null
                 result.append(c)
                 i++
                 continue
@@ -78,7 +79,7 @@ object MamlStringUtil {
                 c == '\n' -> result.append("\\n")
                 c == '\r' -> result.append("\\r")
                 c == '\t' -> result.append("\\t")
-                c < ' ' -> result.append("\\u{").append(Integer.toHexString(c.code).uppercase()).append('}')
+                isControlCharacter(c) -> result.append("\\u{").append(Integer.toHexString(c.code).uppercase()).append('}')
                 else -> result.append(c)
             }
         }
@@ -123,6 +124,12 @@ object MamlStringUtil {
         }
         return true
     }
+
+    /**
+     * Whether [c] may not appear as itself in a quoted string: a control character (U+0000 to U+001F) or DEL
+     * (U+007F). It must be written as an escape, as every MAML parser requires.
+     */
+    fun isControlCharacter(c: Char): Boolean = c < ' ' || c == '\u007F'
 
     fun isEscapeHexDigit(c: Char): Boolean = c in '0'..'9' || c in 'A'..'F'
 

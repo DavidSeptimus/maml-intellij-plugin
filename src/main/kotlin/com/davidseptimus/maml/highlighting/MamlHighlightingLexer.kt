@@ -13,12 +13,14 @@ import com.intellij.psi.tree.IElementType
 /**
  * The MAML lexer with quoted strings split into text and escape sequences, so that escapes are coloured
  * wherever the syntax highlighter runs: the editor, the colour settings preview, diffs and VCS history.
- * Raw strings have no escapes. [com.davidseptimus.maml.annotators.MamlStringEscapeAnnotator] gives the
- * error messages for the invalid ones.
+ * A quoted string with no closing quote is split the same way. Raw strings have no escapes.
+ * [com.davidseptimus.maml.annotators.MamlStringEscapeAnnotator] gives the error messages for the invalid ones.
  */
 class MamlHighlightingLexer : LayeredLexer(MamlLexerAdapter()) {
     init {
-        registerSelfStoppingLayer(MamlStringLiteralLexer(), arrayOf(MamlTypes.STRING), IElementType.EMPTY_ARRAY)
+        for (string in listOf(MamlTypes.STRING, MamlTypes.UNTERMINATED_STRING)) {
+            registerSelfStoppingLayer(MamlStringLiteralLexer(string), arrayOf(string), IElementType.EMPTY_ARRAY)
+        }
     }
 
     companion object {
@@ -49,7 +51,8 @@ class MamlHighlightingLexer : LayeredLexer(MamlLexerAdapter()) {
     }
 }
 
-private class MamlStringLiteralLexer : StringLiteralLexer('"', MamlTypes.STRING, false, null, false, false) {
+/** Splits a token of type [string], a closed or an unclosed quoted string; the text between escapes keeps that type. */
+private class MamlStringLiteralLexer(string: IElementType) : StringLiteralLexer('"', string, false, null, false, false) {
 
     override fun getTokenType(): IElementType? {
         val type = super.getTokenType()
@@ -82,7 +85,7 @@ private class MamlStringLiteralLexer : StringLiteralLexer('"', MamlTypes.STRING,
         while (end < myBufferEnd) {
             val c = myBuffer[end]
             if (c == '}') return end + 1
-            if (c.isWhitespace() || c == '"' || c == '\'' || c == '\\') return end
+            if (c.isWhitespace() || c == '"' || c == '\\' || MamlStringUtil.isControlCharacter(c)) return end
             end++
         }
         return end

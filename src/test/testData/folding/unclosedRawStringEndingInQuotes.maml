@@ -1,0 +1,3 @@
+<fold text='{...}' expand='true'>{
+  notes: <fold text='"""second...' expand='true'>"""
+second""</fold></fold>

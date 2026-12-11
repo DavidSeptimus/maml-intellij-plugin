@@ -138,4 +138,16 @@ class MamlStructureViewTest : MamlCodeInsightTestCase() {
         assertEquals("a: {b: 1,  }", editorElementText("{a: {b: 1, <caret> }}"))
     }
 
+    // A key typed without its colon has no node, so the property around it is selected.
+    fun testCaretInKeyWithoutColonSelectsTheEnclosingProperty() {
+        assertEquals("a: { b\n c: 1 }", editorElementText("{ a: { b<caret>\n c: 1 } }"))
+    }
+
+    // Nor does a property in a stray object or under an invalid key.
+    fun testCaretInAStrayObjectSelectsTheEnclosingProperty() {
+        assertEquals("a: { x: 1, { y: 2 } }", editorElementText("{ a: { x: 1, { y<caret>: 2 } } }"))
+        // Nothing below the file has a node here; the model reports the file as no element.
+        assertNull(editorElementText("{ a: 1, 😂: { y<caret>: 2 } }"))
+    }
+
 }

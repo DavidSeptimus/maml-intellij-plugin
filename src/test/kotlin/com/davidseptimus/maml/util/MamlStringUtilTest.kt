@@ -22,6 +22,14 @@ class MamlStringUtilTest {
         }
     }
 
+    // Every MAML parser rejects a control character or DEL written as itself in a quoted string.
+    @Test
+    fun quotedStringValueRejectsControlCharactersAndDel() {
+        for (c in listOf('\u0000', '\u0001', '\t', '\u001F', '\u007F')) {
+            assertNull("U+%04X".format(c.code), MamlStringUtil.quotedStringValue("\"a${c}b\""))
+        }
+    }
+
     @Test
     fun rawStringValueDropsOnlyTheNewlineAfterTheOpeningDelimiter() {
         assertEquals("hello", MamlStringUtil.rawStringValue("\"\"\"hello\"\"\""))

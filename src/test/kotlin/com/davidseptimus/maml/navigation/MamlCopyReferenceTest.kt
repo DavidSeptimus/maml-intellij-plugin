@@ -33,6 +33,28 @@ class MamlCopyReferenceTest : BasePlatformTestCase() {
         assertNull(QualifiedNameProviderUtil.getQualifiedName(myFixture.elementAtCaret))
     }
 
+    // A name with a '.' is quoted, so the path differs from the one through nested keys.
+    fun testNameWithADotIsQuoted() {
+        assertEquals("\$[\"a.b\"].c", copyReference("{ \"a.b\": { c<caret>: 1 } }"))
+        assertEquals("a.b.c", copyReference("{ a: { b: { c<caret>: 1 } } }"))
+    }
+
+    // Any name that MAML would quote is quoted, with MAML's escapes.
+    fun testOtherNamesThatNeedQuotes() {
+        configure("{ x: { \"a[0]\": { \"my \\\"key\\\"\": [1, <caret>2] } } }")
+        assertEquals(
+            "x[\"a[0]\"][\"my \\\"key\\\"\"][1]",
+            QualifiedNameProviderUtil.getQualifiedName(myFixture.file.findElementAt(myFixture.caretOffset)!!),
+        )
+        assertEquals("\$[\"1.5\"].true.200", copyReference("{ \"1.5\": { true: { 2<caret>00: 1 } } }"))
+    }
+
+    // A key whose name is not known (lowercase hex) has no path, so the keys under it have none either.
+    fun testKeyUnderAKeyWhoseNameIsNotKnownHasNoPath() {
+        configure("{ \"a\\u{e9}\": { b<caret>: 1 } }")
+        assertNull(QualifiedNameProviderUtil.getQualifiedName(myFixture.elementAtCaret))
+    }
+
     private fun configure(text: String) = myFixture.configureByText("test.maml", text)
 
     private fun copyReference(text: String): String {

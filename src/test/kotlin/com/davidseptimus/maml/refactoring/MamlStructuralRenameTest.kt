@@ -63,6 +63,13 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         }
     }
 
+    // "\u{263a}" (lowercase hex) has no known name, so it does not collide with a key named \u{263a}.
+    fun testKeyWhoseNameIsNotKnownIsNoConflict() = doTest(
+        """{ a<caret>: 1, "\u{263a}": 2 }""",
+        """\u{263a}""",
+        """{ "\\u{263a}": 1, "\u{263a}": 2 }""",
+    )
+
     fun testInplaceRenameDecodesWhatIsTypedInsideQuotes() {
         myFixture.configureByText("test.maml", """[{ "i<caret>d": 1 }, { id: 2 }]""")
         CodeInsightTestUtil.doInlineRename(inplaceHandler(), """a\"b""", myFixture)
@@ -121,6 +128,16 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         myFixture.configureByText("test.maml", before)
         val error = runCatching { myFixture.renameElementAtCaret("x") }.exceptionOrNull()
         assertInstanceOf(error?.cause, IncorrectOperationException::class.java)
+        assertResult(before.replace("<caret>", ""))
+    }
+
+    // A control character written as itself makes the name unknown too, and the refusal says so.
+    fun testRenamingAKeyWithAControlCharacterSaysWhy() {
+        val before = "{ \"a<caret>\tb\": 1 }"
+        myFixture.configureByText("test.maml", before)
+        val error = runCatching { myFixture.renameElementAtCaret("x") }.exceptionOrNull()
+        assertInstanceOf(error?.cause, IncorrectOperationException::class.java)
+        assertTrue(error!!.cause!!.message!!, "control character" in error.cause!!.message!!)
         assertResult(before.replace("<caret>", ""))
     }
 

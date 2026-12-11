@@ -23,9 +23,9 @@ class MamlStringEscapeTest {
 
     @Test
     fun escapeRoundTrips() {
-        val text = "quote \" backslash \\ newline \n tab \t cr \r control \u0001 star ★"
+        val text = "quote \" backslash \\ newline \n tab \t cr \r control \u0001 del \u007F star ★"
         val escaped = MamlStringUtil.escape(text)
-        assertEquals("quote \\\" backslash \\\\ newline \\n tab \\t cr \\r control \\u{1} star ★", escaped)
+        assertEquals("quote \\\" backslash \\\\ newline \\n tab \\t cr \\r control \\u{1} del \\u{7F} star ★", escaped)
         assertEquals(text, MamlStringUtil.unescape(escaped))
     }
 }

@@ -17,7 +17,8 @@ class MamlBreadcrumbsProvider : BreadcrumbsProvider {
         element is MamlKeyValue || MamlPsiUtil.isArrayItem(element)
 
     override fun getElementInfo(element: PsiElement): String = when (element) {
-        is MamlKeyValue -> element.key?.name ?: element.invalidKey?.text.orEmpty()
+        // Escaped, as in the structure view, so that a name with a line break stays on one line.
+        is MamlKeyValue -> element.key?.let(MamlPsiUtil::displayName) ?: element.invalidKey?.text.orEmpty()
         else -> (element.parent as MamlArray).valueList.indexOf(element).toString()
     }
 }

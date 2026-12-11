@@ -50,6 +50,35 @@ class MamlJsonSchemaCompletionTest : MamlJsonSchemaTestCase() {
         assertEquals("{ type: \"my value\" }", myFixture.editor.document.text)
     }
 
+    // A raw string too: its whole text before the caret, after the opening quotes and their line break, is the prefix.
+    fun testValueWithSlashCompletesInsideRawString() {
+        bindSchema("""{ "properties": { "path": { "enum": ["/usr/local", "my value"] } } }""")
+        configure("{ path: \"\"\"/usr/lo<caret>\"\"\" }")
+        myFixture.completeBasic()
+        assertEquals("{ path: \"\"\"/usr/local\"\"\" }", myFixture.editor.document.text)
+        configure("{ path: \"\"\"\nmy v<caret>\"\"\" }")
+        myFixture.completeBasic()
+        assertEquals("{ path: \"\"\"\nmy value\"\"\" }", myFixture.editor.document.text)
+    }
+
+    // A raw string has no escapes, so a value that would close it early is not offered there.
+    fun testValueARawStringCannotHoldIsNotOfferedInOne() {
+        bindSchema("""{ "properties": { "v": { "enum": ["say \"hi\"", "say \"\"\"hi\"\"\" ok", "say hello"] } } }""")
+        configure("{ v: \"\"\"say<caret>\"\"\" }")
+        // The only value left completes on its own.
+        myFixture.completeBasic()
+        assertEquals("{ v: \"\"\"say hello\"\"\" }", myFixture.editor.document.text)
+    }
+
+    // On the line of the opening quotes a raw string cannot start with a quote or be empty; after its line break it can.
+    fun testValueStartingWithAQuoteNeedsTheRawStringsLineBreak() {
+        bindSchema("""{ "properties": { "v": { "enum": ["\"quoted\" word", "", "\nindented", "plain"] } } }""")
+        configure("{ v: \"\"\"<caret>\"\"\" }")
+        assertEquals(listOf("plain"), completionVariants())
+        configure("{ v: \"\"\"\n<caret>\"\"\" }")
+        assertContainsElements(completionVariants(), "\"quoted\" word", "plain")
+    }
+
     fun testBooleanValuesAreOfferedOnce() {
         bindSchema("""{ "properties": { "flag": { "type": "boolean" } } }""")
         configure("{ flag: <caret> }")

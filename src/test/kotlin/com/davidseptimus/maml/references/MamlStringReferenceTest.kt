@@ -5,7 +5,9 @@ import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.paths.WebReference
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.newvfs.impl.VirtualDirectoryImpl
 import com.intellij.psi.ElementManipulators
+import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.util.PsiTreeUtil
 
@@ -77,12 +79,30 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
     }
 
     fun testOnlyPathLikeStringsHaveFileReferences() {
+        myFixture.addFileToProject("sub/x.txt", "")
         for (text in listOf("config.json", "sub/dir", "./a", "../a/b.txt")) {
             assertTrue(text, fileReferences(text).isNotEmpty())
         }
         for (text in listOf("red", "two words", "1.5", "line\\nbreak", "C:\\\\temp\\\\a.txt", "")) {
             assertEmpty(text, fileReferences(text))
         }
+    }
+
+    // A slash-separated word with no extension and no ./, ../, / or drive in front is not a path unless its first part
+    // exists next to the MAML file.
+    fun testMimeTypesAndSimilarWordsHaveNoFileReferences() {
+        for (text in listOf("text/html", "application/json", "utf-8/strict", "a/b")) {
+            assertEmpty(text, fileReferences(text))
+        }
+        for (text in listOf("./text/html", "/text/html", "C:/text/html", "text/page.html")) {
+            assertTrue(text, fileReferences(text).isNotEmpty())
+        }
+    }
+
+    fun testSlashWordNamingAnExistingFileIsAPath() {
+        val target = myFixture.addFileToProject("text/html", "")
+        configure("{ p: \"text/ht<caret>ml\" }")
+        assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
     }
 
     fun testFileReferencesAreSoftAndInsideTheQuotes() {
@@ -98,6 +118,61 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         val reference = value().references.single()
         assertInstanceOf(reference, WebReference::class.java)
         assertEquals("https://example.org/x", reference.rangeInElement.substring(value().text))
+    }
+
+    // The reference covers the text as written, but opens the decoded value.
+    fun testUrlWithAnEscapeOpensItsValue() {
+        configure("{ site: \"https://example.org/a\\u{41}b\" }")
+        val reference = value().references.single() as WebReference
+        assertEquals("https://example.org/a\\u{41}b", reference.rangeInElement.substring(value().text))
+        assertEquals("https://example.org/aAb", reference.url)
+    }
+
+    // A raw string on its own lines ends in a line break, which is not part of the URL.
+    fun testUrlInARawStringOnItsOwnLines() {
+        configure("{ site: \"\"\"\nhttps://example.org/docs\n\"\"\" }")
+        val reference = value().references.single() as WebReference
+        assertEquals("https://example.org/docs", reference.url)
+    }
+
+    // Prose that starts with a URL is not a URL.
+    fun testProseStartingWithAUrlIsNotALink() {
+        configure("{ d: \"\"\"\nhttps://example.org is our site.\nSee the docs.\n\"\"\" }")
+        assertEmpty(value().references.filterIsInstance<WebReference>())
+        configure("{ d: \"https://example.org is our site\" }")
+        assertEmpty(value().references.filterIsInstance<WebReference>())
+    }
+
+    // Other spaces, C1 controls and a '%' that starts no escape are encoded too; a real escape is kept.
+    fun testUrlEncodingOfOtherCharacters() {
+        assertEquals(
+            "https://example.org/a%C2%A0b%C2%85/100%25?x=%41",
+            MamlStringReferenceContributor.encodeForUrl("https://example.org/a b\u0085/100%?x=%41"),
+        )
+    }
+
+    // A decoded space or quote cannot appear in a URL as it is, so it is percent-encoded.
+    fun testDecodedUrlIsPercentEncoded() {
+        configure("{ site: \"https://example.org/a\\u{20}b?q=\\\"x\\\"&r=é\" }")
+        val reference = value().references.single() as WebReference
+        assertEquals("https://example.org/a%20b?q=%22x%22&r=é", reference.url)
+    }
+
+    // With the caret inside the first part of a slash path, completion's placeholder and its space are not part of the
+    // name looked up, so the path keeps its references.
+    fun testFileCompletionInTheFirstPartOfASlashPath() {
+        myFixture.addFileToProject("sub/x", "")
+        myFixture.addFileToProject("subway.txt", "")
+        configure("{ p: \"su<caret>/x\" }")
+        assertContainsElements(completionVariants(), "sub", "subway.txt")
+        // Outside completion the same text, naming no existing folder, is no path.
+        assertEmpty(fileReferences("su/x"))
+    }
+
+    // A drive-less file: URL that gains a drive keeps a '/' before it.
+    fun testReboundFileUrlKeepsItsSlash() {
+        assertEquals("/D:/x/a.txt", MamlStringReferenceContributor.reboundPath("", "D:/x/a.txt", "C:/proj/a.maml", inFileUrl = true))
+        assertEquals("/x/a.txt", MamlStringReferenceContributor.reboundPath("", "C:/x/a.txt", "C:/proj/a.maml", inFileUrl = true))
     }
 
     fun testFileCompletionInsideAPath() {
@@ -117,6 +192,64 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
             ElementManipulators.handleContentChange(value, TextRange(old, old + 3), "n\"w")
         }
         myFixture.checkResult("{ p: \"a\\u{62}/n\\\"w.txt\" }")
+    }
+
+    // A raw string with no line break after its opening quotes gets one when the new value starts with one, so the
+    // value keeps it; one that had a line break keeps it.
+    fun testManipulatorKeepsLeadingLineBreaksOfARawString() {
+        configure("{ p: \"\"\"x\"\"\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            ElementManipulators.handleContentChange(value(), ElementManipulators.getValueTextRange(value()), "\nabc")
+        }
+        assertEquals("\nabc", value().stringValue)
+        configure("{ p: \"\"\"\nsub/old.txt\"\"\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            val old = value().text.indexOf("old")
+            ElementManipulators.handleContentChange(value(), TextRange(old, old + 3), "new")
+        }
+        myFixture.checkResult("{ p: \"\"\"\nsub/new.txt\"\"\" }")
+        // A raw string without that line break does not get one for a line break elsewhere in its value.
+        configure("{ p: \"\"\"sub/old.txt\n\"\"\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            val old = value().text.indexOf("old")
+            ElementManipulators.handleContentChange(value(), TextRange(old, old + 3), "new")
+        }
+        myFixture.checkResult("{ p: \"\"\"sub/new.txt\n\"\"\" }")
+    }
+
+    // Names match as the MAML file's folder does: ignoring case where the file system ignores it.
+    fun testFileReferencesFollowTheFolderCaseSensitivity() {
+        val target = myFixture.addFileToProject("config.json", "{}")
+        configure("{ p: \"./Con<caret>fig.json\" }")
+        val folder = myFixture.file.virtualFile.parent as VirtualDirectoryImpl
+        val wasCaseSensitive = folder.isCaseSensitive
+        try {
+            folder.setCaseSensitivityFlag(true)
+            assertNull(myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
+            folder.setCaseSensitivityFlag(false)
+            // A folder's case sensitivity does not change in a running IDE, so resolve results are cached past it.
+            PsiManager.getInstance(project).dropResolveCaches()
+            assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
+        } finally {
+            folder.setCaseSensitivityFlag(wasCaseSensitive)
+        }
+    }
+
+    // An absolute path with no drive starts at the drive of the MAML file, on Windows; elsewhere at '/'.
+    fun testRootOfADrivelessAbsolutePath() {
+        assertEquals("C:/", MamlStringReferenceContributor.absoluteRootPath("", "C:/proj/a.maml"))
+        assertEquals("/", MamlStringReferenceContributor.absoluteRootPath("", "/home/me/a.maml"))
+        assertEquals("D:/", MamlStringReferenceContributor.absoluteRootPath("D:", "C:/proj/a.maml"))
+        // Only a drive at the very start counts: on Linux /x:/proj is a folder named x:.
+        assertEquals("/", MamlStringReferenceContributor.absoluteRootPath("", "/x:/proj/a.maml"))
+    }
+
+    // A drive-less path stays drive-less when its file moves on the MAML file's drive.
+    fun testReboundPathKeepsADrivelessPathDriveless() {
+        assertEquals("/data/sub/x.txt", MamlStringReferenceContributor.reboundPath("", "C:/data/sub/x.txt", "C:/proj/a.maml"))
+        assertEquals("D:/data/x.txt", MamlStringReferenceContributor.reboundPath("", "D:/data/x.txt", "C:/proj/a.maml"))
+        assertEquals("C:/data/x.txt", MamlStringReferenceContributor.reboundPath("C:", "C:/data/x.txt", "C:/proj/a.maml"))
+        assertEquals("/home/me/x.txt", MamlStringReferenceContributor.reboundPath("", "/home/me/x.txt", "/home/me/a.maml"))
     }
 
     fun testManipulatorRangeOfARawString() {

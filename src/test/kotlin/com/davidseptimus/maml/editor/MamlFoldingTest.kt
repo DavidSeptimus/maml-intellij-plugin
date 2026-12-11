@@ -20,4 +20,10 @@ class MamlFoldingTest : MamlCodeInsightTestCase() {
     fun testUnicodeEscapes() = doTest()
 
     fun testCommentFoldStopsAtCode() = doTest()
+
+    // The raw string runs to the end of the file, so its fold does too, and shows no closing quotes.
+    fun testUnclosedRawString() = doTest()
+
+    // The one or two quotes an unclosed raw string ends with are not part of its preview.
+    fun testUnclosedRawStringEndingInQuotes() = doTest()
 }

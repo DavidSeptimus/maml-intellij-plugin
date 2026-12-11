@@ -29,6 +29,21 @@ class MamlBreadcrumbsTest : BasePlatformTestCase() {
         assertEquals(listOf("a", "b"), crumbs("{ a: { b<caret> } }"))
     }
 
+    // Escaped, as in the structure view, so that a crumb stays on one line.
+    fun testNameWithALineBreakIsEscaped() {
+        assertEquals(listOf("x\\ny", "b"), crumbs("{ \"x\\ny\": { b<caret>: 1 } }"))
+    }
+
+    // A key whose name is not known shows its text as written, not with its backslash doubled.
+    fun testKeyWhoseNameIsNotKnownShowsItsText() {
+        assertEquals(listOf("a\\u{e9}", "b"), crumbs("{ \"a\\u{e9}\": { b<caret>: 1 } }"))
+    }
+
+    // Nor does a control character that makes the name unknown show as itself.
+    fun testControlCharacterInAKeyIsEscaped() {
+        assertEquals(listOf("a\\u{C}b", "c"), crumbs("{ \"a\u000Cb\": { c<caret>: 1 } }"))
+    }
+
     private fun crumbs(text: String): List<String> {
         myFixture.configureByText("test.maml", text)
         return myFixture.breadcrumbsAtCaret.map { it.text }

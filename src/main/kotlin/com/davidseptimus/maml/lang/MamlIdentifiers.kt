@@ -42,13 +42,18 @@ object MamlIdentifiers {
      * or null if it must stay quoted there. Unquoted, it must stay its own token next to the text around
      * it (`1"200"` would lex as `1200`, `1."5x"` as `1.5` and `x`). A NUMBER, TRUE, FALSE or NULL key
      * also parses only where the grammar takes one: not in a key without a colon, and only where
-     * [startsMember] holds.
+     * [startsMember] holds. [hasColon] is whether the key has its colon; completion, which adds the colon,
+     * passes true.
      */
-    fun unquotedKeyTokenType(text: CharSequence, key: PsiElement): IElementType? {
+    fun unquotedKeyTokenType(
+        text: CharSequence,
+        key: PsiElement,
+        hasColon: Boolean = (key.parent as? MamlKeyValue)?.let(MamlPsiUtil::hasColon) == true,
+    ): IElementType? {
         val type = unquotedKeyTokenType(text) ?: return null
         if (!staysOwnToken(text, type, key)) return null
         if (type == MamlTypes.IDENTIFIER) return type
-        if ((key.parent as? MamlKeyValue)?.let(MamlPsiUtil::hasColon) != true) return null
+        if (!hasColon) return null
         return if (startsMember(key)) type else null
     }
 

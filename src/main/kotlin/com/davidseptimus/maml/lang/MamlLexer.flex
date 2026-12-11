@@ -25,10 +25,14 @@ import static com.davidseptimus.maml.lang.psi.MamlTypes.*;
 // One token per run of blanks and line breaks, so a gap is a single WHITE_SPACE leaf
 WS=[ \t\r\n]+
 
-// String characters - excluding backslash and quote
-STRING_CHAR=[^\\\"\u0000-\u001F]
-// Accept any escape sequence (validation happens in annotator/inspection)
-ESCAPE_SEQ=\\.
+// String characters - excluding backslash, quote, control characters and DEL
+STRING_CHAR=[^\\\"\u0000-\u001F\u007F]
+// A control character other than a line break, or DEL, is not allowed in a string either, but it stays
+// inside the string token so that the string keeps its closing quote. MamlStringEscapeAnnotator reports it.
+STRING_CONTROL_CHAR=[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]
+// Accept any escape sequence (validation happens in annotator/inspection). Any character but a line break may
+// follow the backslash: JFlex's '.' also leaves out U+000B, U+000C, U+0085, U+2028 and U+2029.
+ESCAPE_SEQ=\\[^\r\n]
 
 // Raw string content: anything but three quotes in a row. Raw strings have no escapes.
 ML_CHAR=[^\"]|\"[^\"]|\"\"[^\"]
@@ -75,10 +79,10 @@ COMMENT=#[^\r\n]*
   \"\"\"({ML_CHAR})*\"{0,2} { return UNTERMINATED_MULTILINE_STRING; }
 
   // Regular string
-  \"({STRING_CHAR}|{ESCAPE_SEQ})*\" { return STRING; }
+  \"({STRING_CHAR}|{STRING_CONTROL_CHAR}|{ESCAPE_SEQ})*\" { return STRING; }
 
   // Unterminated string (stops at newline or EOF instead of consuming rest of file)
-  \"({STRING_CHAR}|{ESCAPE_SEQ})* { return UNTERMINATED_STRING; }
+  \"({STRING_CHAR}|{STRING_CONTROL_CHAR}|{ESCAPE_SEQ})* { return UNTERMINATED_STRING; }
 
   // Number
   {NUMBER}                 { return NUMBER; }

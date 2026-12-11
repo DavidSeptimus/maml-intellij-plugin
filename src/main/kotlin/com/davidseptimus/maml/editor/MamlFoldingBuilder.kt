@@ -22,10 +22,11 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
     ): Array<FoldingDescriptor> {
         val descriptors = mutableListOf<FoldingDescriptor>()
         val inCommentBlock = HashSet<ASTNode>()
-        // One walk over the tree: objects, arrays and raw strings that span lines, and blocks of comments.
+        // One walk over the tree: objects, arrays and raw strings that span lines, and blocks of comments. A raw string
+        // with no closing quotes folds too, up to the end of the file.
         for (node in SyntaxTraverser.astTraverser(root.node)) {
             when (node.elementType) {
-                MamlTypes.OBJECT, MamlTypes.ARRAY, MamlTypes.MULTILINE_STRING ->
+                MamlTypes.OBJECT, MamlTypes.ARRAY, MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_MULTILINE_STRING ->
                     if (isMultiLine(node.textRange, document)) descriptors.add(FoldingDescriptor(node, node.textRange))
 
                 MamlTypes.COMMENT -> foldCommentBlock(node, document, inCommentBlock)?.let(descriptors::add)
@@ -74,7 +75,7 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
         return when (node.elementType) {
             MamlTypes.OBJECT -> "{...}"
             MamlTypes.ARRAY -> "[...]"
-            MamlTypes.MULTILINE_STRING -> getMultilineStringPlaceholder(node)
+            MamlTypes.MULTILINE_STRING, MamlTypes.UNTERMINATED_MULTILINE_STRING -> getMultilineStringPlaceholder(node)
             MamlTypes.COMMENT -> getCommentPlaceholder(node)
             else -> "..."
         }
@@ -82,16 +83,20 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
     private fun getMultilineStringPlaceholder(node: ASTNode): String {
         val settings = MamlSettings.getInstance()
-        val text = node.text
+        // A raw string with no closing quotes shows none
+        val closing = if (node.elementType == MamlTypes.MULTILINE_STRING) "\"\"\"" else ""
 
-        // Remove the triple quotes
-        val content = text.removePrefix("\"\"\"").removeSuffix("\"\"\"")
+        // Remove the triple quotes; an unclosed raw string may end in one or two quotes of its own. An unclosed one runs
+        // to the end of the file, so its lines are read lazily, up to the first with text.
+        val content = node.chars.removePrefix("\"\"\"").let {
+            if (closing.isEmpty()) it.removeSuffix("\"\"").removeSuffix("\"") else it.removeSuffix(closing)
+        }
 
-        // Get the first line
-        val firstLine = content.lines().firstOrNull()?.trim() ?: ""
+        // The first line with text, so a raw string that starts with a line break shows its first words too
+        val firstLine = content.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.toString() ?: ""
 
         if (firstLine.isEmpty()) {
-            return "\"\"\"...\"\"\""
+            return "\"\"\"...$closing"
         }
 
         // Take first N words
@@ -99,7 +104,7 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
             .take(settings.multilineStringPreviewWords.coerceIn(PREVIEW_WORDS_RANGE))
             .joinToString(" ")
 
-        return "\"\"\"$preview...\"\"\""
+        return "\"\"\"$preview...$closing"
     }
 
     private fun getCommentPlaceholder(node: ASTNode): String {

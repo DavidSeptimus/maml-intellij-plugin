@@ -1,5 +1,6 @@
 package com.davidseptimus.maml.structure
 
+import com.davidseptimus.maml.lang.psi.MamlArray
 import com.davidseptimus.maml.lang.psi.MamlContainer
 import com.davidseptimus.maml.lang.psi.MamlFile
 import com.davidseptimus.maml.lang.psi.MamlKeyValue
@@ -21,9 +22,27 @@ class MamlStructureViewModel(psiFile: PsiFile, editor: Editor?) :
     StructureViewModel.ElementInfoProvider {
 
     /** Only elements that have a node in the tree, so autoscroll from source selects the nearest shown one. */
-    override fun isSuitable(element: PsiElement?): Boolean = when (element) {
-        is MamlFile, is MamlKeyValue -> true
-        is MamlContainer -> MamlPsiUtil.isArrayItem(element) && isShownArrayItem(element)
+    override fun isSuitable(element: PsiElement?): Boolean = element != null && hasNode(element)
+
+    /**
+     * Whether [element] has a node: the file, a property (a key with its colon), or an object or array in an array
+     * that [isShownArrayItem] shows, each inside a container whose items are shown.
+     */
+    private fun hasNode(element: PsiElement): Boolean = when (element) {
+        is MamlFile -> true
+        is MamlKeyValue -> MamlPsiUtil.propertyKey(element) != null && itemsShown(element.parent)
+        is MamlContainer -> MamlPsiUtil.isArrayItem(element) && isShownArrayItem(element) && itemsShown(element.parent)
+        else -> false
+    }
+
+    /**
+     * Whether the properties or items of [container] get nodes: those of the root value, of a property's value and of a
+     * shown array item. Not those of a value that only recovery placed, such as a stray object.
+     */
+    private fun itemsShown(container: PsiElement?): Boolean = when (val parent = container?.parent) {
+        is MamlFile -> true
+        is MamlKeyValue -> hasNode(parent)
+        is MamlArray -> hasNode(container)
         else -> false
     }
 

@@ -2,7 +2,6 @@ package com.davidseptimus.maml.structure
 
 import com.davidseptimus.maml.MamlBundle
 import com.davidseptimus.maml.lang.psi.*
-import com.davidseptimus.maml.util.MamlStringUtil
 import com.intellij.icons.AllIcons
 import com.intellij.ide.projectView.PresentationData
 import com.intellij.ide.structureView.StructureViewTreeElement
@@ -12,6 +11,9 @@ import com.intellij.navigation.ItemPresentation
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.NavigatablePsiElement
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
+import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
 import java.util.Locale
 import javax.swing.Icon
@@ -46,7 +48,7 @@ class MamlStructureViewElement(
     override fun getAlphaSortKey(): String = when {
         // Zero-padded so that alphabetical sorting keeps array order (2 before 10).
         arrayIndex >= 0 -> String.format(Locale.ROOT, "%010d", arrayIndex)
-        element is MamlKeyValue -> MamlStringUtil.escape(element.key?.name.orEmpty())
+        element is MamlKeyValue -> element.key?.let(MamlPsiUtil::displayName).orEmpty()
         else -> navigatable?.name ?: ""
     }
 
@@ -86,13 +88,17 @@ class MamlStructureViewElement(
  */
 internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
     is MamlObject -> MamlPsiUtil.properties(container).isNotEmpty()
-    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any { MamlPsiUtil.propertyKey(it) != null }
+    // Cached: autoscroll from source asks for every array around the caret, and the answer scans the whole array.
+    is MamlArray -> CachedValuesManager.getCachedValue(container) {
+        val shown = PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any { MamlPsiUtil.propertyKey(it) != null }
+        CachedValueProvider.Result.create(shown, PsiModificationTracker.MODIFICATION_COUNT)
+    }
     else -> false
 }
 
 private class KeyValuePresentation(private val keyValue: MamlKeyValue) : ItemPresentation {
     // Escaped so that keys with \n or \t stay on one row.
-    override fun getPresentableText(): String = MamlStringUtil.escape(keyValue.key?.name.orEmpty())
+    override fun getPresentableText(): String = keyValue.key?.let(MamlPsiUtil::displayName).orEmpty()
 
     override fun getLocationString(): String? {
         val value = keyValue.value ?: return null
