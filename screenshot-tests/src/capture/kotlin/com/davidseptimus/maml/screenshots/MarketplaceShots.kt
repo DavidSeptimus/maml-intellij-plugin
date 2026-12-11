@@ -31,29 +31,53 @@ class MarketplaceShots : MarketplaceShotBase() {
     fun overview() {
         openGateway(showIntentionBulb = false)
         showOnlyToolWindow("Structure", width = 330)
-        moveCaretTo("\$method", offsetInMatch = 3)
+        hideStructureRoot()
+        // At the end of the line, not inside a word.
+        moveCaretTo("\$bytes\"", offsetInMatch = "\$bytes\"".length)
         scrollToTop()
         focusEditor()
         Thread.sleep(1500)
         capture("overview")
     }
 
-    /** Slide 2: an invalid value, its message, and the Alt+Enter fixes. */
+    /** Slide 2: an invalid value, underlined, with its message and fix. */
     @Test
     fun invalidValue() {
-        showFoldingOutline()
+        // The bulb would sit on the line above the error, since the error line's indent leaves it no room.
+        showFoldingOutline(showIntentionBulb = false)
         resetFile("alerts.maml")
         openFile("alerts.maml")
         showOnlyToolWindow(null)
         moveCaretTo("🚨")
         waitForHighlight("ERROR")
         expectPopup("the error description") { runEditorAction("ShowErrorDescription") }
-        capture("invalid-value-message")
+        capture("invalid-value")
+    }
 
-        dismissPopups()
-        focusEditor()
-        expectPopup("the Alt+Enter popup") { runEditorAction("ShowIntentionActions") }
-        capture("invalid-value-fix")
+    /**
+     * Hides the structure view's root row, the file, whose location is the sample project's folder. The keys are
+     * still all there, one level up.
+     */
+    private fun hideStructureRoot() {
+        val hidden = callJs<Boolean>(
+            """
+            var tw = com.intellij.openapi.wm.ToolWindowManager.getInstance($PROJECT).getToolWindow("Structure");
+            function find(c) {
+                if (c instanceof javax.swing.JTree && c.isShowing()) return c;
+                if (c instanceof java.awt.Container) {
+                    var kids = c.getComponents();
+                    for (var k = 0; k < kids.length; k++) { var f = find(kids[k]); if (f != null) return f; }
+                }
+                return null;
+            }
+            var tree = find(tw.getComponent());
+            if (tree != null) { tree.setRootVisible(false); tree.setShowsRootHandles(true); }
+            tree != null;
+            """,
+            runInEdt = true,
+        )
+        check(hidden) { "the structure view has no tree showing" }
+        Thread.sleep(500)
     }
 
     /** Slide 3: schema completion, and a schema warning with the schema's documentation. */

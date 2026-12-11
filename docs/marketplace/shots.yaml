@@ -31,16 +31,10 @@ slides:
   - id: errors
     layout: text-left
     headline: Errors and quick fixes
-    body: Invalid values are marked with an error message. Alt+Enter lists the fixes.
+    body: Invalid values are underlined, with the error message and a quick fix.
     screenshot:
-      src: screenshots/invalid-value-fix.png
-      crop: [104, 112, 1900, 2000]
-    overlay:
-      src: screenshots/invalid-value-message.png
-      crop: [514, 557, 976, 182]
-      x: 1080
-      y: 660
-      width: 620
+      src: screenshots/invalid-value.png
+      crop: [104, 112, 1600, 1633]
 
   - id: json-schema
     layout: text-left
@@ -67,7 +61,9 @@ slides:
   - id: copy-paths
     layout: text-left
     headline: Copy key paths
-    body: Copy the path of the key at the caret, as a reference or as a query for the mx command line tool.
+    body:
+      - Copy the path of the key at the caret, as a reference or as a query for the mx command line tool.
+      - "For rate-limit in the second route: routes[1].rate-limit and .routes[1][\"rate-limit\"]"
     screenshot:
       src: screenshots/copy-menu.png
       crop: [320, 224, 1950, 1936]

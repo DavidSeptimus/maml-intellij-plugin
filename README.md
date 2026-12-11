@@ -22,7 +22,17 @@ A plugin for JetBrains IDEs providing comprehensive language support for MAML (M
 
 <!-- Plugin description end -->
 
-<img alt="A MAML file with coloured escapes, folding and the structure view" src="docs/marketplace/out/01-overview.png" width="800"/>
+<img alt="Syntax highlighting, folding and the structure view" src="docs/marketplace/out/01-overview.png" width="800"/>
+
+<img alt="An invalid value with its error message and quick fix" src="docs/marketplace/out/02-errors.png" width="800"/>
+
+<img alt="JSON Schema completion and a schema warning" src="docs/marketplace/out/03-json-schema.png" width="800"/>
+
+<img alt="Renaming a key in each array item" src="docs/marketplace/out/04-rename.png" width="800"/>
+
+<img alt="Copy Reference and Copy mx Query in the editor menu" src="docs/marketplace/out/05-copy-paths.png" width="800"/>
+
+<img alt="MAML code style settings" src="docs/marketplace/out/06-formatting.png" width="800"/>
 
 ## Features
 
