@@ -70,19 +70,22 @@ abstract class MarketplaceShotBase {
      * Runs [script] in the IDE. With [runInEdt], it runs through `Application.invokeAndWait`, which holds the
      * write-intent lock that document, caret and folding changes need. Remote Robot's own EDT option does not take
      * that lock, and 2026.x refuses such changes without it.
+     *
+     * A script that changes a document passes [writes]: it then runs in the non-modal state, which the platform
+     * requires for writes. Other scripts run in any modality, so they also run while a popup or dialog is open.
      */
-    protected fun runJs(script: String, runInEdt: Boolean = false) {
-        robot.runJs(if (runInEdt) onEdt(script) else script, runInEdt = false)
+    protected fun runJs(script: String, runInEdt: Boolean = false, writes: Boolean = false) {
+        robot.runJs(if (runInEdt) onEdt(script, writes) else script, runInEdt = false)
     }
 
-    protected fun <T> callJs(script: String, runInEdt: Boolean = false): T =
-        robot.callJs(if (runInEdt) onEdt(script) + "\nresult;" else script, runInEdt = false)
+    protected fun <T> callJs(script: String, runInEdt: Boolean = false, writes: Boolean = false): T =
+        robot.callJs(if (runInEdt) onEdt(script, writes) + "\nresult;" else script, runInEdt = false)
 
-    private fun onEdt(script: String) = """
+    private fun onEdt(script: String, writes: Boolean) = """
         var result = null;
         com.intellij.openapi.application.ApplicationManager.getApplication().invokeAndWait(new java.lang.Runnable({
             run: function() { result = eval(${js(script)}); }
-        }), com.intellij.openapi.application.ModalityState.any());
+        }), com.intellij.openapi.application.ModalityState.${if (writes) "nonModal" else "any"}());
     """
 
     // =========================================================================
@@ -184,19 +187,30 @@ abstract class MarketplaceShotBase {
         Thread.sleep(1500)
     }
 
-    /** Puts the IDE window at a fixed size and place, so every capture has the same frame. */
+    /**
+     * Puts the IDE window at a fixed size, [FRAME_MARGIN] points inside the part of the main screen that the menu bar
+     * and the Dock leave free, so every capture has the same frame and nothing of the desktop overlaps it.
+     */
     private fun placeFrame() {
-        ideFrame.callJs<Boolean>(
+        val problem = ideFrame.callJs<String>(
             """
-            var f = javax.swing.SwingUtilities.getWindowAncestor(component);
-            if (f == null) f = component;
-            if (f.getExtendedState() != java.awt.Frame.NORMAL) f.setExtendedState(java.awt.Frame.NORMAL);
-            f.setBounds($FRAME_X, $FRAME_Y, $FRAME_WIDTH, $FRAME_HEIGHT);
-            f.validate();
-            true;
+            var free = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            var x = free.x + $FRAME_MARGIN, y = free.y + $FRAME_MARGIN;
+            if (x + $FRAME_WIDTH > free.x + free.width || y + $FRAME_HEIGHT > free.y + free.height) {
+                "the screen has " + free.width + "×" + free.height + " points free of the menu bar and Dock; " +
+                    "the capture needs ${FRAME_WIDTH + FRAME_MARGIN}×${FRAME_HEIGHT + FRAME_MARGIN}";
+            } else {
+                var f = javax.swing.SwingUtilities.getWindowAncestor(component);
+                if (f == null) f = component;
+                if (f.getExtendedState() != java.awt.Frame.NORMAL) f.setExtendedState(java.awt.Frame.NORMAL);
+                f.setBounds(x, y, $FRAME_WIDTH, $FRAME_HEIGHT);
+                f.validate();
+                "";
+            }
             """,
             runInEdt = true,
         )
+        check(problem.isEmpty()) { problem }
         Thread.sleep(800)
     }
 
@@ -239,14 +253,17 @@ abstract class MarketplaceShotBase {
 
     private var mouseParked = true
 
-    /** Moves the pointer off the window before a capture, unless a test put it somewhere on purpose. */
+    /** Moves the pointer where it shows nothing before a capture, unless a test put it somewhere on purpose. */
     private fun parkMouseIfIdle() {
         if (mouseParked) parkMouse()
     }
 
     protected fun parkMouse() {
         val r = captureRect()
-        Robot().mouseMove(r.x + r.width + 40, r.y + r.height / 2)
+        // Inside the window, over the empty bottom-right of the editor (or of the Settings preview), where nothing reacts
+        // to hover. screencapture leaves the pointer out. Outside the window it could reach a screen edge and bring up
+        // the Dock or a hot corner.
+        Robot().mouseMove(r.x + r.width - 200, r.y + r.height - 160)
         mouseParked = true
         Thread.sleep(200)
     }
@@ -266,7 +283,7 @@ abstract class MarketplaceShotBase {
         val output = process.inputStream.bufferedReader().readText()
         // Without focus, keystrokes and clicks go to whatever app is in front.
         check(process.waitFor() == 0) {
-            "could not bring the IDE to the front (does the terminal have Accessibility permission?): $output"
+            "could not bring the IDE to the front (does the terminal have Automation permission for System Events?): $output"
         }
         Thread.sleep(500)
     }
@@ -285,7 +302,7 @@ abstract class MarketplaceShotBase {
             """
             var errors = [];
             try {
-                var manager = com.intellij.notification.impl.NotificationsManagerImpl.getNotificationsManagerImpl();
+                var manager = com.intellij.notification.NotificationsManager.getNotificationsManager();
                 var Notification = java.lang.Class.forName(
                     "com.intellij.notification.Notification", false, manager.getClass().getClassLoader());
                 var ps = com.intellij.openapi.project.ProjectManager.getInstance().getOpenProjects();
@@ -296,6 +313,8 @@ abstract class MarketplaceShotBase {
                 var appArr = manager.getNotificationsOfType(Notification, null);
                 for (var i = 0; i < appArr.length; i++) appArr[i].expire();
             } catch (e) { errors.push("" + e); }
+            // An internal error logged during the test would leave the red IDE-error indicator in the status bar.
+            try { com.intellij.diagnostic.MessagePool.getInstance().clearErrors(); } catch (e) { errors.push("message pool: " + e); }
             errors.join("; ");
             """,
             runInEdt = true,
@@ -309,7 +328,7 @@ abstract class MarketplaceShotBase {
             """
             var errors = [];
             try {
-                var manager = com.intellij.notification.impl.NotificationsManagerImpl.getNotificationsManagerImpl();
+                var manager = com.intellij.notification.NotificationsManager.getNotificationsManager();
                 // Rhino has no `.class` on Java classes; load the Class object by name.
                 var Notification = java.lang.Class.forName(
                     "com.intellij.notification.Notification", false, manager.getClass().getClassLoader());
@@ -404,6 +423,7 @@ abstract class MarketplaceShotBase {
             }
             """,
             runInEdt = true,
+            writes = true,
         )
     }
 
@@ -469,6 +489,7 @@ abstract class MarketplaceShotBase {
             idx >= 0;
             """,
             runInEdt = true,
+            writes = true,
         )
         check(ok) { "\"$text\" is not in the editor" }
     }
@@ -589,14 +610,71 @@ abstract class MarketplaceShotBase {
     /** Runs the editor action [actionId] and returns what it put on the clipboard; fails if it put nothing there. */
     protected fun copiedBy(actionId: String): String {
         val clipboard = Toolkit.getDefaultToolkit().systemClipboard
+        val saved = clipboard.getContents(null)
         val sentinel = "nothing copied by $actionId"
-        clipboard.setContents(StringSelection(sentinel), null)
-        runEditorAction(actionId)
-        Thread.sleep(500)
-        val text = clipboard.getData(DataFlavor.stringFlavor) as String
-        check(text != sentinel) { "$actionId copied nothing" }
-        return text
+        try {
+            clipboard.setContents(StringSelection(sentinel), null)
+            runEditorAction(actionId)
+            Thread.sleep(500)
+            check(clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor)) { "$actionId copied no text" }
+            val text = clipboard.getData(DataFlavor.stringFlavor) as String
+            check(text != sentinel) { "$actionId copied nothing" }
+            return text
+        } finally {
+            if (saved != null) clipboard.setContents(saved, null)
+        }
     }
+
+    /** Waits until the daemon has marked a problem of [severity] (`ERROR`, `WARNING`) in the selected editor. */
+    protected fun waitForHighlight(severity: String) {
+        waitFor(Duration.ofSeconds(30), Duration.ofMillis(500), "a $severity highlight") {
+            callJs(
+                """
+                var doc = $EDITOR.getDocument();
+                !com.intellij.codeInsight.daemon.impl.DaemonCodeAnalyzerImpl.getHighlights(
+                    doc, com.intellij.lang.annotation.HighlightSeverity.$severity, $PROJECT).isEmpty();
+                """,
+                runInEdt = true,
+            )
+        }
+    }
+
+    /**
+     * Runs [show], then waits until a popup, tooltip or menu that was not there before is showing: a window besides the
+     * IDE frame, or a component on the frame's popup layer. Fails if none appears, so a capture never saves a plain
+     * editor in place of the popup it is meant to show. It compares identities, not counts, because opening one popup
+     * can close another (Show Error Description hides the light bulb).
+     */
+    protected fun expectPopup(what: String, show: () -> Unit) {
+        val before = popupIds()
+        show()
+        waitFor(Duration.ofSeconds(10), Duration.ofMillis(300), what) { (popupIds() - before).isNotEmpty() }
+        Thread.sleep(600) // let it finish painting
+    }
+
+    private fun popupIds(): Set<String> = callJs<String>(
+        """
+        var ids = [];
+        var windows = java.awt.Window.getWindows();
+        for (var i = 0; i < windows.length; i++) {
+            var w = windows[i];
+            if (!w.isShowing()) continue;
+            if (w.getClass().getSimpleName() == "IdeFrameImpl") {
+                var lp = w.getLayeredPane();
+                var comps = lp.getComponents();
+                for (var j = 0; j < comps.length; j++) {
+                    if (comps[j].isShowing() && lp.getLayer(comps[j]) >= javax.swing.JLayeredPane.POPUP_LAYER) {
+                        ids.push(java.lang.System.identityHashCode(comps[j]));
+                    }
+                }
+            } else {
+                ids.push(java.lang.System.identityHashCode(w));
+            }
+        }
+        ids.join(",");
+        """,
+        runInEdt = true,
+    ).split(",").filter { it.isNotEmpty() }.toSet()
 
     /** The screen centre of the menu item labelled [text] in any open popup menu, or null. */
     protected fun menuItemPoint(text: String): Pair<Int, Int>? {
@@ -687,9 +765,8 @@ abstract class MarketplaceShotBase {
 
 
     companion object {
-        // The window ends at 1960×1140 points, inside any Retina display that is at least that large.
-        const val FRAME_X = 20
-        const val FRAME_Y = 40
+        /** Gap between the window and the edge of the screen area the menu bar and Dock leave free. */
+        const val FRAME_MARGIN = 20
         const val INSET = 10
         const val FRAME_WIDTH = 1920 + 2 * INSET
         const val FRAME_HEIGHT = 1080 + 2 * INSET

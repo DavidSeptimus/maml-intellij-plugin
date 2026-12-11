@@ -171,21 +171,6 @@ intellijPlatformTesting {
                     )
                 }
 
-                // The platform saves the built-in HTTP server's fallback port as a custom port. When another IDE
-                // holds it on a later run, a sticky "Cannot start built-in HTTP server" balloon sits in every
-                // capture. Move the saved port to a lane no other IDE uses before launch.
-                val configDir = sandboxConfigDirectory
-                doFirst {
-                    val optionsFile = configDir.get().file("options/other.xml").asFile
-                    if (optionsFile.exists()) {
-                        val text = optionsFile.readText()
-                        val patched = text.replace(
-                            Regex("""<component name="BuiltInServerOptions"[^>]*/>"""),
-                            """<component name="BuiltInServerOptions" builtInServerPort="63998" />""",
-                        )
-                        if (patched != text) optionsFile.writeText(patched)
-                    }
-                }
             }
             // Air adds its own editor tab and toolbar widget to every project, which has nothing to do with MAML.
             prepareSandboxTask {

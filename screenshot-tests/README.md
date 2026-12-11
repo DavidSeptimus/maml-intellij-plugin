@@ -9,11 +9,12 @@ Nothing here runs in `./gradlew check` or in CI. The capture code is in the `cap
 
 ## Requirements
 
-- macOS with a Retina (2×) main display at least 1960×1140 points. Each capture is a 1920×1080-point rectangle, which
+- macOS with a Retina (2×) main display with at least 1960×1120 points free of the menu bar and Dock; the task says so
+  and stops if there is less. Each capture is a 1920×1080-point rectangle, which
   is 3840×2160 pixels at 2×, with the IDE zoomed to 150%: it lays out like a 1280×720 window, and mpshots gets
   `uiScale: 3`. The task fails if a capture comes out another size.
-- The terminal that runs Gradle needs Screen Recording and Accessibility permission (System Settings > Privacy &
-  Security). macOS asks the first time.
+- The terminal that runs Gradle needs Screen Recording and Accessibility permission, and Automation permission for
+  System Events (System Settings > Privacy & Security). macOS asks the first time.
 - Node.js 18.17 or later, for mpshots.
 
 ## Capture
@@ -66,7 +67,9 @@ run `npx --yes github:jreznot/mpshots#v0.1.0 grid screenshots/<name>.png`.
 ## Troubleshooting
 
 - **Keystrokes go to another app.** The IDE window has to be in front. The capture brings it forward with `osascript`,
-  which needs Accessibility permission for the terminal.
+  which needs Automation permission for System Events.
 - **A component is not found.** Open `http://127.0.0.1:8082` while the sandbox runs to see the live component tree.
 - **A balloon or prompt is in a capture.** IDE notifications are expired before each capture, but a macOS dialog is
   not: close it and capture again.
+- **A capture fails waiting for a popup.** Each popup capture checks that the popup opened, so a slow daemon or a lost
+  focus fails the test instead of saving a plain editor. Run that capture again.

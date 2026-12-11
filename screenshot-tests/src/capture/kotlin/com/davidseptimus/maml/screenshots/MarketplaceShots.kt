@@ -3,8 +3,10 @@ package com.davidseptimus.maml.screenshots
 import org.junit.Assert.assertEquals
 import org.junit.FixMethodOrder
 import org.junit.Test
+import com.intellij.remoterobot.utils.waitFor
 import org.junit.runners.MethodSorters
 import java.awt.event.KeyEvent
+import java.time.Duration
 
 /**
  * One test per raw capture in docs/marketplace/screenshots/. docs/marketplace/shots.yaml composes them into slides.
@@ -44,15 +46,13 @@ class MarketplaceShots : MarketplaceShotBase() {
         openFile("alerts.maml")
         showOnlyToolWindow(null)
         moveCaretTo("🚨")
-        Thread.sleep(2500) // let the daemon mark the error
-        runEditorAction("ShowErrorDescription")
-        Thread.sleep(1500)
+        waitForHighlight("ERROR")
+        expectPopup("the error description") { runEditorAction("ShowErrorDescription") }
         capture("invalid-value-message")
 
         dismissPopups()
         focusEditor()
-        runEditorAction("ShowIntentionActions")
-        Thread.sleep(1500)
+        expectPopup("the Alt+Enter popup") { runEditorAction("ShowIntentionActions") }
         capture("invalid-value-fix")
     }
 
@@ -63,10 +63,10 @@ class MarketplaceShots : MarketplaceShotBase() {
         resetFile("service.maml")
         openFile("service.maml")
         showOnlyToolWindow(null)
-        Thread.sleep(3000) // let the schema inspection run
+        waitForHighlight("WARNING")
 
-        hover("\"three\"")
-        Thread.sleep(2500)
+        expectPopup("the schema warning tooltip") { hover("\"three\"") }
+        Thread.sleep(1000)
         capture("schema-warning")
 
         parkMouse()
@@ -75,8 +75,8 @@ class MarketplaceShots : MarketplaceShotBase() {
         insertAfter("health-check: {\n", "    ")
         moveCaretTo("health-check: {\n    ", offsetInMatch = "health-check: {\n    ".length)
         focusEditor()
-        runEditorAction("CodeCompletion")
-        Thread.sleep(2000)
+        expectPopup("the completion list") { runEditorAction("CodeCompletion") }
+        Thread.sleep(1000)
         capture("schema-completion")
         dismissPopups()
         resetFile("service.maml")
@@ -120,8 +120,8 @@ class MarketplaceShots : MarketplaceShotBase() {
         assertEquals(".routes[1][\"rate-limit\"]", mxQuery)
 
         focusIdeWindow()
-        rightClickAfter("rate-limit:", occurrence = 1)
-        hoverMenuItem("Copy / Paste Special")
+        expectPopup("the editor context menu") { rightClickAfter("rate-limit:", occurrence = 1) }
+        expectPopup("the Copy / Paste Special submenu") { hoverMenuItem("Copy / Paste Special") }
         capture("copy-menu")
         dismissPopups()
     }
@@ -144,8 +144,8 @@ class MarketplaceShots : MarketplaceShotBase() {
             }));
             """,
         )
-        Thread.sleep(3000)
-        fitSettingsWindow()
+        waitFor(Duration.ofSeconds(30), Duration.ofMillis(500), "the Settings dialog") { fitSettingsWindow() }
+        Thread.sleep(1000)
         clickText("Wrapping and Braces")
         // The preview gets the width the options table leaves. Narrow the settings tree so the page is wider; Settings
         // remembers the proportion, so it is set every time.
@@ -175,18 +175,22 @@ class MarketplaceShots : MarketplaceShotBase() {
         closeSettings()
     }
 
-    private fun fitSettingsWindow() {
+    /** Fits the Settings dialog inside the capture; false while it is not showing yet. */
+    private fun fitSettingsWindow(): Boolean {
         val r = captureRect()
-        runJs(
+        return callJs(
             """
+            var fitted = false;
             var windows = java.awt.Window.getWindows();
             for (var i = 0; i < windows.length; i++) {
                 var w = windows[i];
                 if (w.isShowing() && (w instanceof javax.swing.JDialog)) {
                     w.setBounds(${r.x + 40}, ${r.y + 30}, ${r.width - 80}, ${r.height - 50});
                     w.validate();
+                    fitted = true;
                 }
             }
+            fitted;
             """,
             runInEdt = true,
         )

@@ -23,12 +23,15 @@ object SampleProject {
         return stream.use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
-    /** Writes every sample file into [dir], leaving files that already match alone. */
+    /**
+     * Writes every sample file into [dir], leaving files that already match alone. A `.idea` file is written only when
+     * it is missing: the IDE rewrites its own config files, and changing one under an open project makes it reload.
+     */
     fun create(dir: File) {
         for ((resource, path) in FILES) {
             val target = File(dir, path)
             val content = text(resource)
-            if (target.exists() && target.readText() == content) continue
+            if (target.exists() && (path.startsWith(".idea/") || target.readText() == content)) continue
             target.parentFile.mkdirs()
             target.writeText(content)
         }
