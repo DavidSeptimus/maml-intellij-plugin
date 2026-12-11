@@ -77,6 +77,29 @@ class MamlCopyMxQueryTest : BasePlatformTestCase() {
         assertEquals(".m[1]", clipboard())
     }
 
+    // With the caret right after a value, on the space, comma or bracket after it, that value's path is copied.
+    fun testCaretRightAfterAValue() {
+        for ((text, query) in listOf(
+            "{ a: { b: 1<caret> } }" to ".a.b",
+            "{ m: [1, 2<caret>] }" to ".m[1]",
+            "{ a: 1<caret>, b: 2 }" to ".a",
+            "{ a: [1]<caret> }" to ".a",
+            "[[1]<caret>]" to ".[0]",
+        )) {
+            myFixture.configureByText("test.maml", text)
+            myFixture.performEditorAction(ACTION_ID)
+            assertEquals(text, query, clipboard())
+        }
+    }
+
+    // The tree is brought up to date with what was just typed before the path is read.
+    fun testCopiesRightAfterTyping() {
+        myFixture.configureByText("test.maml", "{ a: { b: 1<caret> } }")
+        myFixture.type(", zz: 22")
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals(".a.zz", clipboard())
+    }
+
     // A MAML scratch file is not of the MAML file type, but its PSI is MAML.
     fun testShownInAMamlScratchFile() {
         val scratch = ScratchRootType.getInstance().createScratchFile(project, "s.txt", MamlLanguage, "{ a: { b: 1 } }")!!

@@ -282,10 +282,10 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     // A backslash before a control character becomes that character's escape: `\<TAB>` is `\t`.
     fun testControlCharacterAfterABackslashQuickFix() {
         myFixture.configureByText("test.maml", "{ a: \"x<caret>\\\ty\\\u007Fz\" }")
-        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX))
+        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX_WITH_BACKSLASH))
         myFixture.checkResult("{ a: \"x\\ty\\\u007Fz\" }")
         myFixture.editor.caretModel.moveToOffset(myFixture.editor.document.text.indexOf('\u007F') - 1)
-        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX))
+        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX_WITH_BACKSLASH))
         myFixture.checkResult("{ a: \"x\\ty\\u{7F}z\" }")
     }
 
@@ -483,6 +483,7 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
     private companion object {
         val FIX = MamlBundle.message("annotator.invalid.escape.unicode.lowercase.hex.quickfix")
         val CONTROL_FIX = MamlBundle.message("annotator.control.character.quickfix")
+        val CONTROL_FIX_WITH_BACKSLASH = MamlBundle.message("annotator.control.character.quickfix.with.backslash")
 
         fun control(code: String) = MamlBundle.message("annotator.control.character", code)
 

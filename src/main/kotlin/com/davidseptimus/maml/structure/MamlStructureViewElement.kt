@@ -11,6 +11,9 @@ import com.intellij.navigation.ItemPresentation
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.NavigatablePsiElement
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
+import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
 import java.util.Locale
 import javax.swing.Icon
@@ -85,7 +88,11 @@ class MamlStructureViewElement(
  */
 internal fun isShownArrayItem(container: PsiElement): Boolean = when (container) {
     is MamlObject -> MamlPsiUtil.properties(container).isNotEmpty()
-    is MamlArray -> PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any { MamlPsiUtil.propertyKey(it) != null }
+    // Cached: autoscroll from source asks for every array around the caret, and the answer scans the whole array.
+    is MamlArray -> CachedValuesManager.getCachedValue(container) {
+        val shown = PsiTreeUtil.findChildrenOfType(container, MamlKeyValue::class.java).any { MamlPsiUtil.propertyKey(it) != null }
+        CachedValueProvider.Result.create(shown, PsiModificationTracker.MODIFICATION_COUNT)
+    }
     else -> false
 }
 

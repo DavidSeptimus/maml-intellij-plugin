@@ -22,7 +22,9 @@ class MamlEscapeControlCharacterQuickFix(
 
     override fun getFamilyName(): String = MamlBundle.message("annotator.control.character.quickfix")
 
-    override fun getPresentation(context: ActionContext, element: PsiElement): Presentation = Presentation.of(familyName)
+    /** With the backslash, the text says it goes too, since the user may have meant it as a character. */
+    override fun getPresentation(context: ActionContext, element: PsiElement): Presentation =
+        Presentation.of(if (withBackslash) MamlBundle.message("annotator.control.character.quickfix.with.backslash") else familyName)
 
     override fun invoke(context: ActionContext, element: PsiElement, updater: ModPsiUpdater) {
         val text = element.text
