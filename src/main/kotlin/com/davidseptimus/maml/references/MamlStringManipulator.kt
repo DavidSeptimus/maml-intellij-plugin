@@ -32,7 +32,9 @@ class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
 
     /**
      * Replaces [range] with [newContent], a decoded value. In a quoted string it is escaped, and the text
-     * around it keeps its spelling. A raw string that cannot hold the result becomes a quoted string.
+     * around it keeps its spelling. A raw string keeps the line break after its opening quotes if it had one, and
+     * gets one when the new value needs it, such as a value that starts with a line break. A raw string that cannot
+     * hold the result becomes a quoted string.
      */
     override fun handleContentChange(element: MamlValue, range: TextRange, newContent: String): MamlValue {
         val token = element.firstChild
@@ -40,12 +42,14 @@ class MamlStringManipulator : AbstractElementManipulator<MamlValue>() {
         val (type, newText) = when (element) {
             is MamlStringLiteral -> MamlTypes.STRING to range.replace(text, MamlStringUtil.escape(newContent))
             is MamlRawStringLiteral -> {
-                val raw = range.replace(text, newContent)
-                if (MamlStringUtil.rawStringValue(raw) != null) {
-                    MamlTypes.MULTILINE_STRING to raw
-                } else {
-                    MamlTypes.STRING to MamlStringUtil.toQuotedString(raw.substring(3, raw.length - 3).removePrefix("\n"))
+                val valueRange = getRangeInElement(element)
+                val value = text.substring(valueRange.startOffset, maxOf(valueRange.startOffset, range.startOffset)) +
+                    newContent + text.substring(minOf(valueRange.endOffset, range.endOffset), valueRange.endOffset)
+                val raw = MamlStringUtil.toRawString(value)?.let { raw ->
+                    val hadLineBreak = valueRange.startOffset > RAW_DELIMITER.length
+                    if (hadLineBreak && !raw.startsWith(RAW_DELIMITER + "\n")) RAW_DELIMITER + "\n" + value + RAW_DELIMITER else raw
                 }
+                if (raw != null) MamlTypes.MULTILINE_STRING to raw else MamlTypes.STRING to MamlStringUtil.toQuotedString(value)
             }
             else -> throw IncorrectOperationException("Not a string value: $text")
         }

@@ -5,7 +5,9 @@ import com.davidseptimus.maml.testing.MamlCodeInsightTestCase
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.paths.WebReference
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.newvfs.impl.VirtualDirectoryImpl
 import com.intellij.psi.ElementManipulators
+import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.util.PsiTreeUtil
 
@@ -173,6 +175,47 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
             ElementManipulators.handleContentChange(value, TextRange(old, old + 3), "n\"w")
         }
         myFixture.checkResult("{ p: \"a\\u{62}/n\\\"w.txt\" }")
+    }
+
+    // A raw string with no line break after its opening quotes gets one when the new value starts with one, so the
+    // value keeps it; one that had a line break keeps it.
+    fun testManipulatorKeepsLeadingLineBreaksOfARawString() {
+        configure("{ p: \"\"\"x\"\"\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            ElementManipulators.handleContentChange(value(), ElementManipulators.getValueTextRange(value()), "\nabc")
+        }
+        assertEquals("\nabc", value().stringValue)
+        configure("{ p: \"\"\"\nsub/old.txt\"\"\" }")
+        WriteCommandAction.runWriteCommandAction(project) {
+            val old = value().text.indexOf("old")
+            ElementManipulators.handleContentChange(value(), TextRange(old, old + 3), "new")
+        }
+        myFixture.checkResult("{ p: \"\"\"\nsub/new.txt\"\"\" }")
+    }
+
+    // Names match as the MAML file's folder does: ignoring case where the file system ignores it.
+    fun testFileReferencesFollowTheFolderCaseSensitivity() {
+        val target = myFixture.addFileToProject("config.json", "{}")
+        configure("{ p: \"./Con<caret>fig.json\" }")
+        val folder = myFixture.file.virtualFile.parent as VirtualDirectoryImpl
+        val wasCaseSensitive = folder.isCaseSensitive
+        try {
+            folder.setCaseSensitivityFlag(true)
+            assertNull(myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
+            folder.setCaseSensitivityFlag(false)
+            // A folder's case sensitivity does not change in a running IDE, so resolve results are cached past it.
+            PsiManager.getInstance(project).dropResolveCaches()
+            assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
+        } finally {
+            folder.setCaseSensitivityFlag(wasCaseSensitive)
+        }
+    }
+
+    // An absolute path with no drive starts at the drive of the MAML file, on Windows; elsewhere at '/'.
+    fun testRootOfADrivelessAbsolutePath() {
+        assertEquals("C:/", MamlStringReferenceContributor.absoluteRootPath("", "C:/proj/a.maml"))
+        assertEquals("/", MamlStringReferenceContributor.absoluteRootPath("", "/home/me/a.maml"))
+        assertEquals("D:/", MamlStringReferenceContributor.absoluteRootPath("D:", "C:/proj/a.maml"))
     }
 
     fun testManipulatorRangeOfARawString() {

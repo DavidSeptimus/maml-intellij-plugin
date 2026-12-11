@@ -72,9 +72,14 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
 
         override fun isSoft(): Boolean = true
 
+        /** Names match as the file system of the MAML file's folder does: ignoring case on macOS and Windows. */
+        override fun isCaseSensitive(): Boolean =
+            element.containingFile.originalFile.virtualFile?.parent?.isCaseSensitive ?: super.isCaseSensitive()
+
         override fun computeDefaultContexts(): Collection<PsiFileSystemItem> {
             if (!isAbsolutePathReference) return super.computeDefaultContexts()
-            val root = element.containingFile.originalFile.virtualFile?.fileSystem?.findFileByPath("$drive/") ?: return emptyList()
+            val file = element.containingFile.originalFile.virtualFile ?: return emptyList()
+            val root = file.fileSystem.findFileByPath(absoluteRootPath(drive, file.path)) ?: return emptyList()
             return listOfNotNull(element.manager.findDirectory(root))
         }
 
@@ -127,6 +132,16 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
 
         private fun isHex(text: String, index: Int): Boolean = index < text.length && text[index].let {
             it in '0'..'9' || it in 'A'..'F' || it in 'a'..'f'
+        }
+
+        /**
+         * The root an absolute path starts at: its own [drive], else the drive of the MAML file at [containingFilePath]
+         * (on Windows, `/data` next to `C:/proj/a.maml` is `C:/data`), else `/`.
+         */
+        fun absoluteRootPath(drive: String, containingFilePath: String): String {
+            if (drive.isNotEmpty()) return "$drive/"
+            val fileDrive = DRIVE.find(containingFilePath)?.groups?.get(1)?.value ?: return "/"
+            return "$fileDrive/"
         }
 
         private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")
