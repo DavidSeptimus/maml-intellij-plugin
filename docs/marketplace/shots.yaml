@@ -22,18 +22,16 @@ defaults:
 slides:
   - id: overview
     layout: hero
-    headline: MAML support for JetBrains IDEs
-    body: Highlighting with coloured escapes, code folding and a structure view of every key.
+    headline: MAML language support
+    body: Syntax highlighting, including escape sequences, code folding and the structure view.
     screenshot:
       src: screenshots/overview.png
       crop: [0, 104, 2930, 1282]
 
   - id: errors
     layout: text-left
-    headline: Errors you can act on
-    body:
-      - A character that MAML does not allow is marked across the whole word, with a message that names it.
-      - Alt+Enter offers the fix, such as Wrap in quotes, with a preview of the result.
+    headline: Errors and quick fixes
+    body: Invalid values are marked with an error message. Alt+Enter lists the fixes.
     screenshot:
       src: screenshots/invalid-value-fix.png
       crop: [104, 112, 1900, 2000]
@@ -46,10 +44,8 @@ slides:
 
   - id: json-schema
     layout: text-left
-    headline: JSON Schema, as in JSON and YAML
-    body:
-      - Map a JSON Schema to MAML files to get the platform's schema completion, quick documentation and validation.
-      - Schema problems show as warnings.
+    headline: JSON Schema
+    body: Completion, documentation and validation from a JSON Schema mapped to MAML files.
     screenshot:
       src: screenshots/schema-completion.png
       crop: [104, 112, 2200, 2000]
@@ -62,30 +58,26 @@ slides:
 
   - id: rename
     layout: text-left
-    headline: Rename that follows the path
-    body:
-      - Renaming a key renames the keys at the same path in every item of an array. A key with the same name under another parent keeps its name.
-      - Find Usages (Alt+F7) finds the same keys.
+    headline: Rename and Find Usages
+    body: Renaming a key renames the keys at the same path in each array item. Find Usages finds the same keys.
     screenshot:
       src: screenshots/rename.png
       crop: [104, 112, 1900, 2000]
 
   - id: copy-paths
     layout: text-left
-    headline: Copy a key's path, two ways
+    headline: Copy Reference and Copy mx Query
     body:
-      - "Copy Reference, in the JSON plugin's format:"
-      - routes[1].rate-limit
-      - "Copy mx Query, a query for the mx command line tool:"
-      - .routes[1]["rate-limit"]
+      - "Copy Reference: routes[1].rate-limit"
+      - "Copy mx Query: .routes[1][\"rate-limit\"]"
     screenshot:
       src: screenshots/copy-menu.png
       crop: [320, 224, 1950, 1936]
 
   - id: formatting
     layout: hero
-    headline: Formatting your way
-    body: MAML code style settings with a preview, down to commas and key quotes.
+    headline: Code style settings
+    body: Indentation, spacing, blank lines, wrapping, commas and key quoting, with a preview.
     screenshot:
       src: screenshots/code-style.png
       crop: [685, 417, 3070, 1343]
