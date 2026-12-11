@@ -14,8 +14,9 @@ class MamlBundleTest : BasePlatformTestCase() {
         assertEquals("known key", MamlBundle.messagePointer("completion.type.known.key").get())
     }
 
-    // The platform runs MessageFormat only on a message that has a placeholder and gets params.
-    // Any other message reaches the screen as written, so an escaped '' would show doubled.
+    // The platform runs MessageFormat only when the caller passes params and the message contains '{'.
+    // MAML code passes params exactly to the messages with a {N} placeholder, so every other message
+    // reaches the screen as written, and an escaped '' would show doubled.
     fun testEveryMessageRendersWithoutEscapedQuotes() {
         val failures = bundleMessages().mapNotNull { (key, pattern) ->
             val params = placeholderParams(pattern)
