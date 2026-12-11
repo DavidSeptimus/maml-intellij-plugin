@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
 ### Fixed
 
 - The MAML code style settings showed each quote twice in three option names. `After ''#'' in comments` on the Wrapping and Braces tab now reads `After '#' in comments`, and `Before '':''` and `After '':''` on the Spaces tab now read `Before ':'` and `After ':'`.
@@ -251,7 +253,8 @@
 - Inlay hints showing array item counts
 - Support for escaped triple quotes in multiline strings
 
-[Unreleased]: https://github.com/DavidSeptimus/maml-intellij-plugin/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/DavidSeptimus/maml-intellij-plugin/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/DavidSeptimus/maml-intellij-plugin/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/DavidSeptimus/maml-intellij-plugin/compare/v0.7.4...v1.0.0
 [0.7.4]: https://github.com/DavidSeptimus/maml-intellij-plugin/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/DavidSeptimus/maml-intellij-plugin/compare/v0.7.2...v0.7.3
