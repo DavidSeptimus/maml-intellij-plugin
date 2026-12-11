@@ -85,13 +85,12 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
                 CachedValueProvider.Result.create(occurrences, PsiModificationTracker.MODIFICATION_COUNT)
             }
 
-            // Get existing keys in the current object
             val currentObject = position.parentOfType<MamlObject>()
-            val existingKeys = MamlPsiUtil.propertyKeys(currentObject).map { it.name }.toSet()
+            val existingKeys = MamlPsiUtil.propertyKeys(currentObject).filter { it.isNameKnown }.map { it.name }.toSet()
 
             // Get the current key being edited
             val currentKey = position.parentOfType<MamlKey>()
-            val currentKeyName = currentKey?.name?.replace("${fakeString}\\s*$".toRegex(), "")
+            val currentKeyName = currentKey?.takeIf { it.isNameKnown }?.name?.replace("${fakeString}\\s*$".toRegex(), "")
 
             // Determine which keys to exclude from suggestions
             val keysToExclude = mutableSetOf<String>()

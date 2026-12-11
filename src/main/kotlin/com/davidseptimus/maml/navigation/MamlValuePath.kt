@@ -27,8 +27,9 @@ object MamlValuePath {
 
     /**
      * The steps from the root down to [element], outermost first, or null when it has none: outside a MAML file, at the
-     * root itself, in a stray value that only recovery placed, or under an invalid key or a key whose name is not known
-     * ([com.davidseptimus.maml.lang.psi.MamlNamedElement.isNameKnown]), as in [MamlPsiUtil.structuralPath].
+     * root itself, in a stray value that only recovery placed, or in or under a key that is no property
+     * ([MamlPsiUtil.propertyKey]: an invalid key, or a key without its colon) or whose name is not known
+     * ([com.davidseptimus.maml.lang.psi.MamlNamedElement.isNameKnown]).
      */
     fun steps(element: PsiElement): List<MamlPathStep>? {
         if (element.containingFile !is MamlFile) return null
@@ -37,7 +38,7 @@ object MamlValuePath {
         while (current !is PsiFile) {
             val parent = current.parent ?: break
             when {
-                current is MamlKeyValue -> steps.add(MamlPathStep.Key(current.key?.takeIf { it.isNameKnown }?.name ?: return null))
+                current is MamlKeyValue -> steps.add(MamlPathStep.Key(MamlPsiUtil.propertyKey(current)?.takeIf { it.isNameKnown }?.name ?: return null))
                 current is MamlValue && parent is MamlArray -> steps.add(MamlPathStep.Index(parent.valueList.indexOf(current)))
                 current is MamlValue && parent is PsiErrorElement -> return null
             }

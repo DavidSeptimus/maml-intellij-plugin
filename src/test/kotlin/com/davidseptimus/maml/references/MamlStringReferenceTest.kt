@@ -10,6 +10,7 @@ import com.intellij.psi.ElementManipulators
 import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.util.ProcessingContext
 
 /**
  * Path-like strings carry soft file references, URLs carry web references, both over the text inside
@@ -51,11 +52,9 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("{ a: \"$renamed\", u: \"file://$renamed\" }", myFixture.editor.document.text)
     }
 
-    // The drive is the root: no reference covers "C:", and the path is absolute from the '/' after it.
     fun testWindowsDrivePath() {
         for (prefix in listOf("", "file:///")) {
-            configure("{ p: \"${prefix}C:/data/config.json\" }")
-            val references = value().references.filterIsInstance<FileReference>()
+            val references = fileReferences("${prefix}C:/data/config.json", windows = true)
             assertEquals(listOf("data", "config.json"), references.map { it.rangeInElement.substring(value().text) })
             assertTrue(references.first().fileReferenceSet.isAbsolutePathReference)
         }
@@ -64,10 +63,8 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
     // The new path replaces the drive too, so a drive written in another case is not repeated.
     fun testRebindingAnAbsolutePathReplacesTheDrive() {
         val target = myFixture.addFileToProject("sub/config.json", "{}")
-        configure("{ p: \"c:/sub/config.json\" }")
-        WriteCommandAction.runWriteCommandAction(project) {
-            value().references.filterIsInstance<FileReference>().last().bindToElement(target)
-        }
+        val reference = fileReferences("c:/sub/config.json", windows = true).last()
+        WriteCommandAction.runWriteCommandAction(project) { reference.bindToElement(target) }
         assertEquals("{ p: \"${target.virtualFile.path}\" }", myFixture.editor.document.text)
     }
 
@@ -94,9 +91,21 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         for (text in listOf("text/html", "application/json", "utf-8/strict", "a/b")) {
             assertEmpty(text, fileReferences(text))
         }
-        for (text in listOf("./text/html", "/text/html", "C:/text/html", "text/page.html")) {
+        for (text in listOf("./text/html", "/text/html", "text/page.html")) {
             assertTrue(text, fileReferences(text).isNotEmpty())
         }
+        assertTrue(fileReferences("C:/text/html", windows = true).isNotEmpty())
+        assertEmpty(fileReferences("C:/text/html", windows = false))
+    }
+
+    fun testDriveLikeFolderOffWindows() {
+        val target = myFixture.addFileToProject("x:/data/a.txt", "")
+        for ((text, absolute) in listOf("/x:/data/a.txt" to true, "file:///x:/data/a.txt" to true, "x:/data/a.txt" to false)) {
+            val references = fileReferences(text, windows = false)
+            assertEquals(text, listOf("x:", "data", "a.txt"), references.map { it.rangeInElement.substring(value().text) })
+            assertEquals(text, absolute, references.first().fileReferenceSet.isAbsolutePathReference)
+        }
+        assertEquals(target, fileReferences("x:/data/a.txt", windows = false).last().resolve())
     }
 
     fun testSlashWordNamingAnExistingFileIsAPath() {
@@ -261,6 +270,13 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
     private fun fileReferences(content: String): List<FileReference> {
         configure("{ p: \"$content\" }")
         return value().references.filterIsInstance<FileReference>()
+    }
+
+    /** The file references of [content] where a drive letter is a drive ([windows]) or a folder name. */
+    private fun fileReferences(content: String, windows: Boolean): List<FileReference> {
+        configure("{ p: \"$content\" }")
+        val provider = MamlStringReferenceContributor.StringReferenceProvider(windows)
+        return provider.getReferencesByElement(value(), ProcessingContext()).filterIsInstance<FileReference>()
     }
 
     private fun value(): MamlValue =

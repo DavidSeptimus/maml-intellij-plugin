@@ -148,6 +148,12 @@ class MamlStructuralRenameTest : BasePlatformTestCase() {
         """[{ "\\u{263a}": { y: 1 } }, { "\u{263a}": { x: 2 } }]""",
     )
 
+    fun testKeyUnderAParentWithoutItsColonIsNotAUsage() = doTest(
+        "{ a { b: 1 }, a: { <caret>b: 2 } }",
+        "c",
+        "{ a { b: 1 }, a: { c: 2 } }",
+    )
+
     // Inside quotes the typed text is MAML; an invalid escape in it is not a name.
     fun testInplaceRenameRefusesAnInvalidEscape() {
         myFixture.configureByText("test.maml", """{ "i<caret>d": 1 }""")

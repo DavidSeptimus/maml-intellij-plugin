@@ -12,7 +12,7 @@ import java.awt.datatransfer.StringSelection
 
 /**
  * Copy Reference and Copy mx Query format the same path ([MamlValuePath.steps]) on the same inputs, and the mx action
- * is offered in MAML files only, enabled where there is a path.
+ * is offered in MAML files only. Where there is no path it copies the file name and line, as Copy JSON Pointer does.
  */
 class MamlCopyMxQueryTest : BasePlatformTestCase() {
 
@@ -47,6 +47,12 @@ class MamlCopyMxQueryTest : BasePlatformTestCase() {
     fun testInAStrayObject() = assertFormats("{ x: 1, { y<caret>: 2 } }", null, null)
 
     fun testRoot() = assertFormats("<caret>{ a: 1 }", null, null)
+
+    fun testKeyWithoutItsColon() {
+        assertFormats("{ a: { <caret>b } }", null, null)
+        assertFormats("{ a: { b <caret>1 } }", null, null)
+        assertFormats("{ a { b<caret>: 1 } }", null, null)
+    }
 
     // The action is registered where the JSON plugin puts Copy JSON Pointer.
     fun testRegisteredNextToCopyReference() {
@@ -111,15 +117,20 @@ class MamlCopyMxQueryTest : BasePlatformTestCase() {
         assertTrue(presentation.isEnabledAndVisible)
     }
 
-    // Where there is no query the action is shown but disabled, and copies nothing (not the file name and line).
-    fun testDisabledWhereThereIsNoQuery() {
-        myFixture.configureByText("test.maml", "{ \"a\\u{e9}\": { b<caret>: 1 } }")
+    fun testCopiesTheFileAndLineWhereThereIsNoQuery() {
+        myFixture.configureByText("test.maml", "{\n  \"a\\u{e9}\": { b<caret>: 1 }\n}")
         val presentation = myFixture.testAction(ActionManager.getInstance().getAction(ACTION_ID))
-        assertTrue(presentation.isVisible)
-        assertFalse(presentation.isEnabled)
+        assertTrue(presentation.isEnabledAndVisible)
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals("test.maml:2", clipboard())
+    }
+
+    fun testCopiesTheFileAndLineRightAfterTypingWhereThereIsNoQuery() {
+        myFixture.configureByText("test.maml", "{ a: 1<caret> }")
+        myFixture.type(", b")
         CopyPasteManager.getInstance().setContents(StringSelection("unchanged"))
         myFixture.performEditorAction(ACTION_ID)
-        assertEquals("unchanged", clipboard())
+        assertEquals("test.maml:1", clipboard())
     }
 
     fun testHiddenOutsideMamlFiles() {

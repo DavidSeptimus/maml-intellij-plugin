@@ -37,6 +37,17 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         assertEmpty(variants.filter { it.startsWith("a") || it.startsWith("\"a") })
     }
 
+    fun testKeyWhoseNameIsNotKnownHidesNoKnownKey() {
+        myFixture.configureByText("test.maml", "[\n  { \"a\\\\u{e9}\": 1 }\n  { \"a\\u{e9}\": 1, <caret> }\n]")
+        assertContainsElements(completionVariants(), "a\\\\u{e9}")
+    }
+
+    fun testCurrentKeyWhoseNameIsNotKnownHidesNoKnownKey() {
+        myFixture.configureByText("test.maml", "[\n  { \"a\\\\u{e9}\": 1 }\n  { \"a\\u{e9}<caret>\": 1 }\n]")
+        myFixture.completeBasic()
+        assertEquals("[\n  { \"a\\\\u{e9}\": 1 }\n  { \"a\\\\u{e9}\": 1 }\n]", myFixture.editor.document.text)
+    }
+
     fun testExcludeUniqueCurrentKey() {
         myFixture.testCompletionVariants("excludeUniqueCurrentKey.maml", "uniqueKeyWithSuffix", "uniqueKeyWithSuffix2")
     }

@@ -6,6 +6,7 @@ import com.davidseptimus.maml.lang.psi.MamlValue
 import com.intellij.codeInsight.completion.CompletionUtilCore
 import com.intellij.openapi.paths.GlobalPathReferenceProvider
 import com.intellij.openapi.paths.WebReference
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.TextRange
 import com.intellij.patterns.PlatformPatterns.psiElement
 import com.intellij.psi.ElementManipulators
@@ -21,23 +22,23 @@ import com.intellij.util.ProcessingContext
 
 /**
  * References in string values, over their content ([MamlStringManipulator]): a web reference for a URL, and
- * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A slash-separated word with no file
- * extension and no `./`, `../`, `/` or drive in front (`text/html`) is a path only when its first part exists next to
- * the MAML file ([isExplicitPath]). A relative path starts at the file's directory, an absolute one at the root of the
- * file system, or on Windows, when it has no drive, at the root of the MAML file's drive ([absoluteRootPath]). Names
- * match with the case sensitivity of the MAML file's folder, for every part of the path.
+ * soft file references for a path-like string ([isPathLike]) or a `file:` URL. A relative path starts at the file's
+ * directory, an absolute one at the root of the file system, or on Windows, when it has no drive, at the root of the
+ * MAML file's drive ([absoluteRootPath]). Names match with the case sensitivity of the MAML file's folder, for every
+ * part of the path.
  */
 class MamlStringReferenceContributor : PsiReferenceContributor() {
 
     override fun registerReferenceProviders(registrar: PsiReferenceRegistrar) {
         registrar.registerReferenceProvider(
             psiElement(MamlValue::class.java),
-            StringReferenceProvider,
+            StringReferenceProvider(SystemInfo.isWindows),
             PsiReferenceRegistrar.LOWER_PRIORITY,
         )
     }
 
-    private object StringReferenceProvider : PsiReferenceProvider() {
+    /** [windows] is whether a letter and a colon at the start of a path (`C:/data`) is a drive: elsewhere it is a folder. */
+    internal class StringReferenceProvider(private val windows: Boolean) : PsiReferenceProvider() {
         override fun getReferencesByElement(element: PsiElement, context: ProcessingContext): Array<PsiReference> {
             if (element !is MamlStringLiteral && element !is MamlRawStringLiteral || element.textLength > MAX_LENGTH) {
                 return PsiReference.EMPTY_ARRAY
@@ -61,11 +62,11 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
             if (!isPathLike(typed)) return PsiReference.EMPTY_ARRAY
             // While its first part is being completed, it cannot name an existing file or folder yet.
             val completingFirstPart = path.substringBefore('/').contains(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED)
-            if (schemeLength == 0 && !isExplicitPath(typed) && !completingFirstPart && !firstSegmentExists(element, typed)) {
+            if (schemeLength == 0 && !isExplicitPath(typed, windows) && !completingFirstPart && !firstSegmentExists(element, typed)) {
                 return PsiReference.EMPTY_ARRAY
             }
             // A drive (C:/data, or /C:/data in a file: URL) is the root; the references start at the '/' after it.
-            val drive = DRIVE.find(path)?.groups?.get(1)
+            val drive = if (windows) DRIVE.find(path)?.groups?.get(1) else null
             val pathStart = drive?.range?.last?.plus(1) ?: 0
             return MamlFileReferenceSet(path.substring(pathStart), element, range.startOffset + schemeLength + pathStart, drive?.value.orEmpty())
                 .allReferences.toList().toTypedArray()
@@ -171,14 +172,11 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
 
         private val PATH_DRIVE = Regex("""^([A-Za-z]:)/""")
 
-        private val EXPLICIT_START = Regex("""^(\.{1,2}/|/|[A-Za-z]:/)""")
+        private val EXPLICIT_START = Regex("""^(\.{1,2}/|/)""")
 
-        /**
-         * Whether path-like [text] is a path whatever exists on disk: it starts with `./`, `../`, `/` or a drive, or
-         * ends in a file extension. Other slash-separated words (`text/html`, `utf-8/strict`) are paths only when
-         * [firstSegmentExists].
-         */
-        fun isExplicitPath(text: String): Boolean = EXPLICIT_START.containsMatchIn(text) || FILE_EXTENSION.containsMatchIn(text)
+        fun isExplicitPath(text: String, windows: Boolean): Boolean =
+            EXPLICIT_START.containsMatchIn(text) || windows && PATH_DRIVE.containsMatchIn(text) ||
+                FILE_EXTENSION.containsMatchIn(text)
 
         /** Whether the part of [text] before its first `/` names a file or folder next to the MAML file of [element]. */
         private fun firstSegmentExists(element: PsiElement, text: String): Boolean {
