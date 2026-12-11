@@ -1,0 +1,77 @@
+# JetBrains Marketplace slides for the MAML plugin, built with mpshots v0.1.0.
+#
+#   npx --yes github:jreznot/mpshots#v0.1.0 validate --strict
+#   npx --yes github:jreznot/mpshots#v0.1.0 build --strict
+#
+# The raw captures in screenshots/ come from ./gradlew :screenshot-tests:captureMarketplaceShots
+# (screenshot-tests/README.md). They are 3840×2160: a Retina display with the IDE zoomed to 150%, so uiScale is 3.
+# Crops and overlay rectangles are in those source pixels.
+
+output:
+  width: 2560
+  dir: out
+theme: dark
+brand:
+  name: MAML
+  logo: ../../src/main/resources/META-INF/pluginIcon_dark.svg
+  # The icon is black and white; its white is the accent.
+  accent: "#FFFFFF"
+defaults:
+  uiScale: 3
+
+slides:
+  - id: overview
+    layout: hero
+    headline: MAML language support
+    body: Syntax highlighting, including escape sequences, code folding and the structure view.
+    screenshot:
+      src: screenshots/overview.png
+      crop: [0, 104, 2930, 1282]
+
+  - id: errors
+    layout: text-left
+    headline: Errors and quick fixes
+    body: Invalid values are underlined, with the error message and a quick fix.
+    screenshot:
+      src: screenshots/invalid-value.png
+      crop: [104, 112, 1600, 1633]
+
+  - id: json-schema
+    layout: text-left
+    headline: JSON Schema
+    body: Completion, documentation and validation from a JSON Schema mapped to MAML files.
+    screenshot:
+      src: screenshots/schema-completion.png
+      crop: [104, 112, 2200, 2000]
+    overlay:
+      src: screenshots/schema-warning.png
+      crop: [709, 557, 939, 482]
+      x: 1160
+      y: 770
+      width: 560
+
+  - id: rename
+    layout: text-left
+    headline: Rename and Find Usages
+    body: Renaming a key renames the keys at the same path in each array item. Find Usages finds the same keys.
+    screenshot:
+      src: screenshots/rename.png
+      crop: [104, 112, 1900, 2000]
+
+  - id: copy-paths
+    layout: text-left
+    headline: Copy key paths
+    body:
+      - Copy the path of the key at the caret, as a reference or as a query for the mx command line tool.
+      - "For rate-limit in the second route: routes[1].rate-limit and .routes[1][\"rate-limit\"]"
+    screenshot:
+      src: screenshots/copy-menu.png
+      crop: [320, 224, 1950, 1936]
+
+  - id: formatting
+    layout: hero
+    headline: Configurable formatter
+    body: Set indents, spacing, wrapping, commas and key quotes for Reformat Code.
+    screenshot:
+      src: screenshots/code-style.png
+      crop: [685, 417, 3070, 1343]

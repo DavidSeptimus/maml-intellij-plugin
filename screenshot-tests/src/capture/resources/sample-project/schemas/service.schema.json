@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Service deployment",
+  "type": "object",
+  "required": [
+    "name",
+    "image"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the service, unique in its namespace."
+    },
+    "image": {
+      "type": "string",
+      "description": "Container image and tag to run."
+    },
+    "replicas": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2,
+      "description": "Number of instances to keep running."
+    },
+    "log-level": {
+      "enum": [
+        "debug",
+        "info",
+        "warn",
+        "error"
+      ],
+      "default": "info",
+      "description": "Lowest level of log messages the service writes. Use `debug` only while you investigate a problem."
+    },
+    "resources": {
+      "type": "object",
+      "description": "CPU and memory reserved for each instance.",
+      "properties": {
+        "cpu": {
+          "type": "string",
+          "description": "CPU in millicores, such as `500m`."
+        },
+        "memory": {
+          "type": "string",
+          "description": "Memory, such as `512Mi`."
+        }
+      },
+      "additionalProperties": false
+    },
+    "health-check": {
+      "type": "object",
+      "description": "How the platform checks that an instance is ready.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "HTTP path that answers 200 when the instance is ready."
+        },
+        "interval-seconds": {
+          "type": "integer",
+          "default": 10,
+          "description": "Seconds between checks."
+        },
+        "timeout-seconds": {
+          "type": "integer",
+          "default": 2,
+          "description": "Seconds to wait for an answer."
+        },
+        "failure-threshold": {
+          "type": "integer",
+          "default": 3,
+          "description": "Failed checks in a row before the instance is restarted."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -152,6 +152,38 @@ intellijPlatform {
     }
 }
 
+// The sandbox that :screenshot-tests:captureMarketplaceShots drives through Remote Robot. It takes over the
+// screen, so it is only ever started by hand: nothing in check, build or CI depends on it.
+intellijPlatformTesting {
+    runIde {
+        register("runIdeForUiTests") {
+            version = providers.gradleProperty("uiTestIdeVersion")
+            task {
+                val robotPort = providers.gradleProperty("robotServerPort").orElse("8082")
+                jvmArgumentProviders += CommandLineArgumentProvider {
+                    listOf(
+                        "-Drobot-server.port=${robotPort.get()}",
+                        "-Dide.mac.message.dialogs.as.sheets=false",
+                        "-Djb.privacy.policy.text=<!--999.999-->",
+                        "-Djb.consents.confirmation.enabled=false",
+                        "-Didea.trust.all.projects=true",
+                        "-Dide.show.tips.on.startup.default.value=false",
+                    )
+                }
+
+            }
+            // Air adds its own editor tab and toolbar widget to every project, which has nothing to do with MAML.
+            prepareSandboxTask {
+                disabledPlugins.add("com.intellij.air")
+            }
+            plugins {
+                // The same version as the Remote Robot client in screenshot-tests, so the protocol matches.
+                robotServerPlugin(libs.versions.remoteRobot)
+            }
+        }
+    }
+}
+
 // Configure Gradle Changelog Plugin - read more: https://github.com/JetBrains/gradle-changelog-plugin
 changelog {
     groups.empty()
