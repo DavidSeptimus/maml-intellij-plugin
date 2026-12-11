@@ -79,6 +79,7 @@
 - Where there is no path, Copy mx Query copies the file name and line, as Copy JSON Pointer does, also right after typing. Before, it was disabled there, and a click right after typing copied nothing and showed no message.
 - Off Windows, a path whose first folder is named like a drive (`/x:/data`, `x:/data`) is read as folders. Before, `x:` was taken for a drive, so the path linked to nothing.
 - Known-key completion ignores keys whose name is not known when it leaves out the keys an object already has and the key being typed, as it does when it collects the known keys. Before, `"a\u{e9}"`, whose escape is invalid, hid the known key `"a\\u{e9}"`.
+- The folding preview of a raw string with no closing `"""` keeps the quotes at the end of its text: `"""second""` folds to `"""second""...`. Before, they were dropped.
 
 ## [0.7.4] - 2026-06-30
 
