@@ -11,8 +11,8 @@ import com.intellij.psi.PsiElement
  * quote is written in brackets as a MAML quoted string, so the path stays unambiguous. `{ "a.b": { c: 1 } }` gives
  * `$["a.b"].c`, while `{ a: { b: { c: 1 } } }` gives `a.b.c`; the JSON plugin writes such names as they are.
  *
- * The path comes from [MamlValuePath.steps], which Copy mx Query shares; a key in a stray object, under an invalid key
- * or under a key whose name is not known has none.
+ * The path comes from [MamlValuePath.steps], which Copy mx Query shares; a key in a stray object, in or under a key
+ * without its colon, or under an invalid key or a key whose name is not known has none.
  */
 class MamlQualifiedNameProvider : QualifiedNameProvider {
 

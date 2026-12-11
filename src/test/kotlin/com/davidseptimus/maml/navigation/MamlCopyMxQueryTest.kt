@@ -48,6 +48,13 @@ class MamlCopyMxQueryTest : BasePlatformTestCase() {
 
     fun testRoot() = assertFormats("<caret>{ a: 1 }", null, null)
 
+    // A key typed without its colon is no property yet, so it, its value and the keys under it have no path.
+    fun testKeyWithoutItsColon() {
+        assertFormats("{ a: { <caret>b } }", null, null)
+        assertFormats("{ a: { b <caret>1 } }", null, null)
+        assertFormats("{ a { b<caret>: 1 } }", null, null)
+    }
+
     // The action is registered where the JSON plugin puts Copy JSON Pointer.
     fun testRegisteredNextToCopyReference() {
         val manager = ActionManager.getInstance()
