@@ -85,8 +85,6 @@ class MamlKnownKeysCompletionContributor : CompletionContributor(), DumbAware {
                 CachedValueProvider.Result.create(occurrences, PsiModificationTracker.MODIFICATION_COUNT)
             }
 
-            // Get existing keys in the current object. A key whose name is not known stands for no name, so it hides
-            // no known key, as it counts for none above.
             val currentObject = position.parentOfType<MamlObject>()
             val existingKeys = MamlPsiUtil.propertyKeys(currentObject).filter { it.isNameKnown }.map { it.name }.toSet()
 

@@ -37,12 +37,12 @@ class MamlKnownKeysCompletionTest : MamlCodeInsightTestCase() {
         assertEmpty(variants.filter { it.startsWith("a") || it.startsWith("\"a") })
     }
 
-    // A key whose name is not known does not stand for a name, so it hides no known key written the same way:
-    // "a\\u{e9}" (a backslash, then u{e9}) is offered next to "a\u{e9}", whose escape is invalid.
     fun testKeyWhoseNameIsNotKnownHidesNoKnownKey() {
         myFixture.configureByText("test.maml", "[\n  { \"a\\\\u{e9}\": 1 }\n  { \"a\\u{e9}\": 1, <caret> }\n]")
         assertContainsElements(completionVariants(), "a\\\\u{e9}")
-        // Nor does it count as the key being typed, which is left out when the file has it once.
+    }
+
+    fun testCurrentKeyWhoseNameIsNotKnownHidesNoKnownKey() {
         myFixture.configureByText("test.maml", "[\n  { \"a\\\\u{e9}\": 1 }\n  { \"a\\u{e9}<caret>\": 1 }\n]")
         myFixture.completeBasic()
         assertEquals("[\n  { \"a\\\\u{e9}\": 1 }\n  { \"a\\\\u{e9}\": 1 }\n]", myFixture.editor.document.text)

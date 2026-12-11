@@ -18,9 +18,8 @@ import com.intellij.psi.util.elementType
 /**
  * Copies the path of the key or value at the caret as a query for mx, the MAML command line tool
  * (`mx file.maml .a.list[1].c`). Built like the JSON plugin's `JsonCopyPointerAction`: a Copy Reference with its own
- * format ([MamlValuePath.mxQuery]), shown only in MAML files, scratch files included. Where there is no path (the
- * root, a stray value, a key without its colon, under an invalid key or a key whose name is not known) it copies the
- * file name and line, as Copy JSON Pointer does.
+ * format ([MamlValuePath.mxQuery]), shown only in MAML files, scratch files included. Where there is no path, the
+ * platform's Copy Reference copies the file name and line, as it does for Copy JSON Pointer.
  */
 class MamlCopyMxQueryAction : CopyReferenceAction() {
 
@@ -31,7 +30,6 @@ class MamlCopyMxQueryAction : CopyReferenceAction() {
         if (mamlFile(e.getData(CommonDataKeys.EDITOR)) == null) e.presentation.isEnabledAndVisible = false
     }
 
-    // Right after typing, the tree lags behind the caret.
     override fun actionPerformed(e: AnActionEvent) {
         val editor = e.getData(CommonDataKeys.EDITOR)
         editor?.project?.let { PsiDocumentManager.getInstance(it).commitDocument(editor.document) }

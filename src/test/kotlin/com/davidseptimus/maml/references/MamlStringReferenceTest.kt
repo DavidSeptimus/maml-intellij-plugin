@@ -10,6 +10,7 @@ import com.intellij.psi.ElementManipulators
 import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.source.resolve.reference.impl.providers.FileReference
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.util.ProcessingContext
 
 /**
  * Path-like strings carry soft file references, URLs carry web references, both over the text inside
@@ -51,23 +52,19 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("{ a: \"$renamed\", u: \"file://$renamed\" }", myFixture.editor.document.text)
     }
 
-    // On Windows the drive is the root: no reference covers "C:", and the path is absolute from the '/' after it.
-    fun testWindowsDrivePath() = withDrives(true) {
+    fun testWindowsDrivePath() {
         for (prefix in listOf("", "file:///")) {
-            configure("{ p: \"${prefix}C:/data/config.json\" }")
-            val references = value().references.filterIsInstance<FileReference>()
+            val references = fileReferences("${prefix}C:/data/config.json", windows = true)
             assertEquals(listOf("data", "config.json"), references.map { it.rangeInElement.substring(value().text) })
             assertTrue(references.first().fileReferenceSet.isAbsolutePathReference)
         }
     }
 
     // The new path replaces the drive too, so a drive written in another case is not repeated.
-    fun testRebindingAnAbsolutePathReplacesTheDrive() = withDrives(true) {
+    fun testRebindingAnAbsolutePathReplacesTheDrive() {
         val target = myFixture.addFileToProject("sub/config.json", "{}")
-        configure("{ p: \"c:/sub/config.json\" }")
-        WriteCommandAction.runWriteCommandAction(project) {
-            value().references.filterIsInstance<FileReference>().last().bindToElement(target)
-        }
+        val reference = fileReferences("c:/sub/config.json", windows = true).last()
+        WriteCommandAction.runWriteCommandAction(project) { reference.bindToElement(target) }
         assertEquals("{ p: \"${target.virtualFile.path}\" }", myFixture.editor.document.text)
     }
 
@@ -97,22 +94,18 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         for (text in listOf("./text/html", "/text/html", "text/page.html")) {
             assertTrue(text, fileReferences(text).isNotEmpty())
         }
-        withDrives(true) { assertTrue(fileReferences("C:/text/html").isNotEmpty()) }
-        withDrives(false) { assertEmpty(fileReferences("C:/text/html")) }
+        assertTrue(fileReferences("C:/text/html", windows = true).isNotEmpty())
+        assertEmpty(fileReferences("C:/text/html", windows = false))
     }
 
-    // Off Windows a letter and a colon is a folder name, not a drive: /x:/ is a folder at the root, and x:/ a folder
-    // next to the MAML file.
-    fun testDriveLikeFolderOffWindows() = withDrives(false) {
+    fun testDriveLikeFolderOffWindows() {
+        val target = myFixture.addFileToProject("x:/data/a.txt", "")
         for ((text, absolute) in listOf("/x:/data/a.txt" to true, "file:///x:/data/a.txt" to true, "x:/data/a.txt" to false)) {
-            configure("{ p: \"$text\" }")
-            val references = value().references.filterIsInstance<FileReference>()
+            val references = fileReferences(text, windows = false)
             assertEquals(text, listOf("x:", "data", "a.txt"), references.map { it.rangeInElement.substring(value().text) })
             assertEquals(text, absolute, references.first().fileReferenceSet.isAbsolutePathReference)
         }
-        val target = myFixture.addFileToProject("x:/data/a.txt", "")
-        configure("{ p: \"x:/data/a.t<caret>xt\" }")
-        assertEquals(target, myFixture.getReferenceAtCaretPositionWithAssertion().resolve())
+        assertEquals(target, fileReferences("x:/data/a.txt", windows = false).last().resolve())
     }
 
     fun testSlashWordNamingAnExistingFileIsAPath() {
@@ -274,25 +267,16 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("sub/a.txt", ElementManipulators.getValueTextRange(value).substring(value.text))
     }
 
-    /**
-     * Runs [test] with a drive letter read as a drive, as on Windows ([drives]), or as a folder name, as elsewhere. The
-     * setting is fixed in a running IDE, so references cached under the other setting are dropped.
-     */
-    private fun withDrives(drives: Boolean, test: () -> Unit) {
-        val old = MamlStringReferenceContributor.drivesAreRoots
-        MamlStringReferenceContributor.drivesAreRoots = drives
-        PsiManager.getInstance(project).dropPsiCaches()
-        try {
-            test()
-        } finally {
-            MamlStringReferenceContributor.drivesAreRoots = old
-            PsiManager.getInstance(project).dropPsiCaches()
-        }
-    }
-
     private fun fileReferences(content: String): List<FileReference> {
         configure("{ p: \"$content\" }")
         return value().references.filterIsInstance<FileReference>()
+    }
+
+    /** The file references of [content] where a drive letter is a drive ([windows]) or a folder name. */
+    private fun fileReferences(content: String, windows: Boolean): List<FileReference> {
+        configure("{ p: \"$content\" }")
+        val provider = MamlStringReferenceContributor.StringReferenceProvider(windows)
+        return provider.getReferencesByElement(value(), ProcessingContext()).filterIsInstance<FileReference>()
     }
 
     private fun value(): MamlValue =
