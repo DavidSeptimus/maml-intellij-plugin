@@ -8,7 +8,7 @@
 ## Description
 
 <!-- Plugin description -->
-A plugin for JetBrains IDE's providing comprehensive language support for MAML (Minimal Abstract Markup Language) files.
+A plugin for JetBrains IDEs providing comprehensive language support for MAML (Minimal Abstract Markup Language) files.
 
 ### Core Features
 - Syntax Highlighting
