@@ -66,18 +66,16 @@ slides:
 
   - id: copy-paths
     layout: text-left
-    headline: Copy Reference and Copy mx Query
-    body:
-      - "Copy Reference: routes[1].rate-limit"
-      - "Copy mx Query: .routes[1][\"rate-limit\"]"
+    headline: Copy key paths
+    body: Copy the path of the key at the caret, as a reference or as a query for the mx command line tool.
     screenshot:
       src: screenshots/copy-menu.png
       crop: [320, 224, 1950, 1936]
 
   - id: formatting
     layout: hero
-    headline: Code style settings
-    body: Indentation, spacing, blank lines, wrapping, commas and key quoting, with a preview.
+    headline: Configurable formatter
+    body: Set indents, spacing, wrapping, commas and key quotes for Reformat Code.
     screenshot:
       src: screenshots/code-style.png
       crop: [685, 417, 3070, 1343]
