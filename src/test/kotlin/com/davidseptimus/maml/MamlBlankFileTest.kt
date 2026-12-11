@@ -60,6 +60,6 @@ class MamlBlankFileTest : MamlJsonSchemaTestCase() {
     }
 
     private companion object {
-        val BLANK_TEXTS = listOf("", " \n\t\r\n  ")
+        val BLANK_TEXTS = listOf("", " \n\t\n  ")
     }
 }

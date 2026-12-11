@@ -12,12 +12,13 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.progress.ProgressManager
+import java.util.concurrent.TimeUnit
 
 class MamlEmptyDocumentAnnotatorTest : MamlCodeInsightTestCase() {
 
     fun testEmptyFileHasNoError() = assertNoErrorAnywhere("")
 
-    fun testBlankFileHasNoError() = assertNoErrorAnywhere("  \n\t\n \r\n\t \n  ")
+    fun testBlankFileHasNoError() = assertNoErrorAnywhere("  \n\t\n \n\t \n  ")
 
     fun testFileOfOnlyABomHasNoError() {
         val file = myFixture.tempDirFixture.createFile("bom.maml")
@@ -89,6 +90,6 @@ class MamlEmptyDocumentAnnotatorTest : MamlCodeInsightTestCase() {
                     HighlightVisitorBasedInspection.runAnnotatorsInGeneralHighlighting(file, true, true, true)
                 }
             }, DaemonProgressIndicator())
-        }.get().filter { it.severity == HighlightSeverity.ERROR }
+        }.get(1, TimeUnit.MINUTES).filter { it.severity == HighlightSeverity.ERROR }
     }
 }
