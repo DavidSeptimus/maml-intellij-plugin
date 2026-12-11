@@ -76,6 +76,7 @@
 - Changing a MAML option on the Code Folding page no longer unfolds every region you folded by hand in open MAML files.
 - The preview of the array item count hint in Settings shows hints instead of marker text.
 - Copy Reference and Copy mx Query give no path for a key typed without its colon, for its value or for the keys under it, as for a key whose name is not known. Before, `b` in `{ a: { b } }` gave `a.b`.
+- Where there is no path, Copy mx Query copies the file name and line, as Copy JSON Pointer does, also right after typing. Before, it was disabled there, and a click right after typing copied nothing and showed no message.
 
 ## [0.7.4] - 2026-06-30
 

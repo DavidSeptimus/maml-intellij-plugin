@@ -19,8 +19,8 @@ import com.intellij.psi.util.elementType
  * Copies the path of the key or value at the caret as a query for mx, the MAML command line tool
  * (`mx file.maml .a.list[1].c`). Built like the JSON plugin's `JsonCopyPointerAction`: a Copy Reference with its own
  * format ([MamlValuePath.mxQuery]), shown only in MAML files, scratch files included. Where there is no path (the
- * root, a stray value, under an invalid key or a key whose name is not known) it is disabled and copies nothing, where
- * Copy Reference would fall back to the file name and line.
+ * root, a stray value, a key without its colon, under an invalid key or a key whose name is not known) it copies the
+ * file name and line, as Copy JSON Pointer does.
  */
 class MamlCopyMxQueryAction : CopyReferenceAction() {
 
@@ -28,19 +28,13 @@ class MamlCopyMxQueryAction : CopyReferenceAction() {
         super.update(e)
         e.presentation.text = MamlBundle.message("action.MamlCopyMxQuery.text")
         e.presentation.description = MamlBundle.message("action.MamlCopyMxQuery.description")
-        val editor = e.getData(CommonDataKeys.EDITOR)
-        val inMaml = mamlFile(editor) != null
-        e.presentation.isVisible = inMaml
-        // Right after typing, the tree lags behind the caret; actionPerformed commits and checks again.
-        val project = editor?.project
-        val committed = project != null && PsiDocumentManager.getInstance(project).isCommitted(editor.document)
-        e.presentation.isEnabled = inMaml && (!committed || query(e.dataContext, editor) != null)
+        if (mamlFile(e.getData(CommonDataKeys.EDITOR)) == null) e.presentation.isEnabledAndVisible = false
     }
 
+    // Right after typing, the tree lags behind the caret.
     override fun actionPerformed(e: AnActionEvent) {
         val editor = e.getData(CommonDataKeys.EDITOR)
         editor?.project?.let { PsiDocumentManager.getInstance(it).commitDocument(editor.document) }
-        if (query(e.dataContext, editor) == null) return
         super.actionPerformed(e)
     }
 
@@ -66,8 +60,6 @@ class MamlCopyMxQueryAction : CopyReferenceAction() {
         val element = elements.singleOrNull() ?: return null
         return MamlValuePath.steps(element)?.let(MamlValuePath::mxQuery)
     }
-
-    private fun query(dataContext: DataContext, editor: Editor?): String? = getQualifiedName(editor, getPsiElements(dataContext, editor))
 
     private companion object {
         val SEPARATORS = TokenSet.create(MamlTypes.COMMA, MamlTypes.COLON, MamlTypes.RBRACE, MamlTypes.RBRACKET)

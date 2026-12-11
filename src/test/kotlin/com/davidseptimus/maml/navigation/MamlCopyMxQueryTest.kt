@@ -118,15 +118,22 @@ class MamlCopyMxQueryTest : BasePlatformTestCase() {
         assertTrue(presentation.isEnabledAndVisible)
     }
 
-    // Where there is no query the action is shown but disabled, and copies nothing (not the file name and line).
-    fun testDisabledWhereThereIsNoQuery() {
-        myFixture.configureByText("test.maml", "{ \"a\\u{e9}\": { b<caret>: 1 } }")
+    // Where there is no query, the action copies the file name and line, as Copy JSON Pointer does.
+    fun testCopiesTheFileAndLineWhereThereIsNoQuery() {
+        myFixture.configureByText("test.maml", "{\n  \"a\\u{e9}\": { b<caret>: 1 }\n}")
         val presentation = myFixture.testAction(ActionManager.getInstance().getAction(ACTION_ID))
-        assertTrue(presentation.isVisible)
-        assertFalse(presentation.isEnabled)
+        assertTrue(presentation.isEnabledAndVisible)
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals("test.maml:2", clipboard())
+    }
+
+    // Right after typing, a path that is gone is not copied: the file name and line are.
+    fun testCopiesTheFileAndLineRightAfterTypingWhereThereIsNoQuery() {
+        myFixture.configureByText("test.maml", "{ a: 1<caret> }")
+        myFixture.type(", b")
         CopyPasteManager.getInstance().setContents(StringSelection("unchanged"))
         myFixture.performEditorAction(ACTION_ID)
-        assertEquals("unchanged", clipboard())
+        assertEquals("test.maml:1", clipboard())
     }
 
     fun testHiddenOutsideMamlFiles() {
