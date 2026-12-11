@@ -7,6 +7,7 @@
 ### Fixed
 
 - The MAML code style settings showed each quote twice in three option names. `After ''#'' in comments` on the Wrapping and Braces tab now reads `After '#' in comments`, and `Before '':''` and `After '':''` on the Spaces tab now read `Before ':'` and `After ':'`.
+- The examples in the descriptions of the "Duplicate keys in object" and "JSON schema compliance" inspections used `//` comments, which MAML does not have. They now use `#`.
 
 ## [1.0.0] - 2026-12-11
 
