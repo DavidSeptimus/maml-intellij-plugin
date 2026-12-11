@@ -55,10 +55,15 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
 
             val schemeLength = if (content.startsWith(FILE_SCHEME)) FILE_SCHEME.length else 0
             val path = content.substring(schemeLength)
-            // During completion the path holds the completion's placeholder, which ends in a space.
-            val typed = path.replace(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED, "").trimEnd()
+            // During completion the path holds the completion's placeholder, which ends in a space, at the caret.
+            val typed = path.replace(CompletionUtilCore.DUMMY_IDENTIFIER, "").replace(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED, "")
+                .trimEnd()
             if (!isPathLike(typed)) return PsiReference.EMPTY_ARRAY
-            if (schemeLength == 0 && !isExplicitPath(typed) && !firstSegmentExists(element, typed)) return PsiReference.EMPTY_ARRAY
+            // While its first part is being completed, it cannot name an existing file or folder yet.
+            val completingFirstPart = path.substringBefore('/').contains(CompletionUtilCore.DUMMY_IDENTIFIER_TRIMMED)
+            if (schemeLength == 0 && !isExplicitPath(typed) && !completingFirstPart && !firstSegmentExists(element, typed)) {
+                return PsiReference.EMPTY_ARRAY
+            }
             // A drive (C:/data, or /C:/data in a file: URL) is the root; the references start at the '/' after it.
             val drive = DRIVE.find(path)?.groups?.get(1)
             val pathStart = drive?.range?.last?.plus(1) ?: 0
@@ -93,7 +98,9 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
                     if (!absolute || file == null) return super.bindToElement(element, absolute)
                     val pathRange = TextRange(fileReferenceSet.startInElement - drive.length, rangeInElement.endOffset)
                     val containingPath = getElement().containingFile.originalFile.virtualFile?.path.orEmpty()
-                    return ElementManipulators.handleContentChange(getElement(), pathRange, reboundPath(drive, file.path, containingPath))
+                    val inFileUrl = getElement().text.substring(0, pathRange.startOffset).endsWith(FILE_SCHEME)
+                    val newPath = reboundPath(drive, file.path, containingPath, inFileUrl)
+                    return ElementManipulators.handleContentChange(getElement(), pathRange, newPath)
                 }
             }
     }
@@ -149,12 +156,14 @@ class MamlStringReferenceContributor : PsiReferenceContributor() {
         /**
          * The path an absolute reference is rewritten to when its file moves to [targetPath]: the full path, but without
          * the drive when the reference had none ([drive] is empty) and the file stays on the MAML file's drive, so a
-         * drive-less path stays drive-less.
+         * drive-less path stays drive-less. In a `file:` URL ([inFileUrl]) the text replaced starts at the path's own
+         * `/`, so a drive the path gains keeps a `/` in front of it (`file:///D:/x`).
          */
-        fun reboundPath(drive: String, targetPath: String, containingFilePath: String): String {
+        fun reboundPath(drive: String, targetPath: String, containingFilePath: String, inFileUrl: Boolean = false): String {
             if (drive.isNotEmpty()) return targetPath
             val targetDrive = driveOf(targetPath) ?: return targetPath
-            return if (targetDrive.equals(driveOf(containingFilePath), ignoreCase = true)) targetPath.substring(targetDrive.length) else targetPath
+            if (targetDrive.equals(driveOf(containingFilePath), ignoreCase = true)) return targetPath.substring(targetDrive.length)
+            return if (inFileUrl) "/$targetPath" else targetPath
         }
 
         /** The drive a file system path starts with (`C:` in `C:/proj`), or null. */

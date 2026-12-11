@@ -56,10 +56,14 @@ class MamlStringEscapeAnnotator : Annotator, DumbAware {
                         } else {
                             MamlBundle.message("annotator.invalid.escape", content.substring(i, i + length))
                         }
-                        holder.newAnnotation(HighlightSeverity.ERROR, message)
+                        val annotation = holder.newAnnotation(HighlightSeverity.ERROR, message)
                             .range(TextRange(startOffset, startOffset + length))
                             .textAttributes(MamlTokenAttributes.INVALID_ESCAPE)
-                            .create()
+                        // The fix writes the backslash and the control character as that character's escape
+                        if (MamlStringUtil.isControlCharacter(nextChar)) {
+                            annotation.withFix(MamlEscapeControlCharacterQuickFix(element, i + 1, withBackslash = true))
+                        }
+                        annotation.create()
 
                         i += length
                     }

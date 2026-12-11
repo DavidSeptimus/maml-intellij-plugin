@@ -279,6 +279,16 @@ class MamlStringEscapeAnnotatorTest : BasePlatformTestCase() {
         myFixture.checkHighlighting()
     }
 
+    // A backslash before a control character becomes that character's escape: `\<TAB>` is `\t`.
+    fun testControlCharacterAfterABackslashQuickFix() {
+        myFixture.configureByText("test.maml", "{ a: \"x<caret>\\\ty\\\u007Fz\" }")
+        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX))
+        myFixture.checkResult("{ a: \"x\\ty\\\u007Fz\" }")
+        myFixture.editor.caretModel.moveToOffset(myFixture.editor.document.text.indexOf('\u007F') - 1)
+        myFixture.launchAction(myFixture.findSingleIntention(CONTROL_FIX))
+        myFixture.checkResult("{ a: \"x\\ty\\u{7F}z\" }")
+    }
+
     fun testControlCharactersInAKey() {
         myFixture.configureByText(
             "test.maml",

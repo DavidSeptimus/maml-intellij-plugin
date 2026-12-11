@@ -158,6 +158,23 @@ class MamlStringReferenceTest : MamlCodeInsightTestCase() {
         assertEquals("https://example.org/a%20b?q=%22x%22&r=é", reference.url)
     }
 
+    // With the caret inside the first part of a slash path, completion's placeholder and its space are not part of the
+    // name looked up, so the path keeps its references.
+    fun testFileCompletionInTheFirstPartOfASlashPath() {
+        myFixture.addFileToProject("sub/x", "")
+        myFixture.addFileToProject("subway.txt", "")
+        configure("{ p: \"su<caret>/x\" }")
+        assertContainsElements(completionVariants(), "sub", "subway.txt")
+        // Outside completion the same text, naming no existing folder, is no path.
+        assertEmpty(fileReferences("su/x"))
+    }
+
+    // A drive-less file: URL that gains a drive keeps a '/' before it.
+    fun testReboundFileUrlKeepsItsSlash() {
+        assertEquals("/D:/x/a.txt", MamlStringReferenceContributor.reboundPath("", "D:/x/a.txt", "C:/proj/a.maml", inFileUrl = true))
+        assertEquals("/x/a.txt", MamlStringReferenceContributor.reboundPath("", "C:/x/a.txt", "C:/proj/a.maml", inFileUrl = true))
+    }
+
     fun testFileCompletionInsideAPath() {
         myFixture.addFileToProject("sub/config.json", "{}")
         myFixture.addFileToProject("sub/other.txt", "")

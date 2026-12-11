@@ -83,17 +83,17 @@ class MamlFoldingBuilder : FoldingBuilderEx(), DumbAware {
 
     private fun getMultilineStringPlaceholder(node: ASTNode): String {
         val settings = MamlSettings.getInstance()
-        val text = node.text
         // A raw string with no closing quotes shows none
         val closing = if (node.elementType == MamlTypes.MULTILINE_STRING) "\"\"\"" else ""
 
-        // Remove the triple quotes; an unclosed raw string may end in one or two quotes of its own
-        val content = text.removePrefix("\"\"\"").let {
+        // Remove the triple quotes; an unclosed raw string may end in one or two quotes of its own. An unclosed one runs
+        // to the end of the file, so its lines are read lazily, up to the first with text.
+        val content = node.chars.removePrefix("\"\"\"").let {
             if (closing.isEmpty()) it.removeSuffix("\"\"").removeSuffix("\"") else it.removeSuffix(closing)
         }
 
         // The first line with text, so a raw string that starts with a line break shows its first words too
-        val firstLine = content.lines().firstOrNull { it.isNotBlank() }?.trim() ?: ""
+        val firstLine = content.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.toString() ?: ""
 
         if (firstLine.isEmpty()) {
             return "\"\"\"...$closing"

@@ -1,6 +1,8 @@
 package com.davidseptimus.maml.navigation
 
 import com.davidseptimus.maml.MamlBundle
+import com.davidseptimus.maml.lang.MamlLanguage
+import com.intellij.ide.scratch.ScratchRootType
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.ide.CopyPasteManager
@@ -63,6 +65,27 @@ class MamlCopyMxQueryTest : BasePlatformTestCase() {
         assertEquals(MamlBundle.message("action.MamlCopyMxQuery.text"), presentation.text)
         myFixture.performEditorAction(ACTION_ID)
         assertEquals(".a.list[1].c", clipboard())
+    }
+
+    // On a value with no reference of its own (a number, a keyword) the action still has the element at the caret.
+    fun testCopiesTheQueryOfAPlainValue() {
+        myFixture.configureByText("test.maml", "{ m: [1, 200], a: tr<caret>ue }")
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals(".a", clipboard())
+        myFixture.configureByText("test.maml", "{ m: [1, 2<caret>00] }")
+        myFixture.performEditorAction(ACTION_ID)
+        assertEquals(".m[1]", clipboard())
+    }
+
+    // A MAML scratch file is not of the MAML file type, but its PSI is MAML.
+    fun testShownInAMamlScratchFile() {
+        val scratch = ScratchRootType.getInstance().createScratchFile(project, "s.txt", MamlLanguage, "{ a: { b: 1 } }")!!
+        myFixture.openFileInEditor(scratch)
+        assertInstanceOf(myFixture.file, com.davidseptimus.maml.lang.psi.MamlFile::class.java)
+        assertFalse(scratch.fileType == com.davidseptimus.maml.lang.MamlFileType)
+        myFixture.editor.caretModel.moveToOffset(myFixture.editor.document.text.indexOf('b'))
+        val presentation = myFixture.testAction(ActionManager.getInstance().getAction(ACTION_ID))
+        assertTrue(presentation.isEnabledAndVisible)
     }
 
     // Where there is no query the action is shown but disabled, and copies nothing (not the file name and line).
